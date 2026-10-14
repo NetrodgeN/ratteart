@@ -1,14 +1,11 @@
 .back-top {
-    display: block;
-    min-width: 210px;
-    height: 48px;
+    display: flex;
+    justify-content: center;
     margin: 0 auto 60px;
-    border: var(--line);
-    background: var(--orange);
-    border-radius: 5px 7px 5px 8px;
-    box-shadow: 4px 4px var(--ink);
-    font: 21px var(--sketch);
-    cursor: pointer;
+}
+
+.back-top .btn {
+    min-width: 210px;
 }
 
 @media (max-width: 680px) {

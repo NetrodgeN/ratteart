@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import SketchButton from "@/components/SketchButton/SketchButton";
+import Button from "@/components/Button/Button";
 import "./Order.css";
 
 export default function Order() {
@@ -22,11 +22,11 @@ export default function Order() {
                     <label>Как тебя зовут?<input required name="name" placeholder="Твоё имя"/></label>
                     <label>Куда написать?<input required name="contact" placeholder="@telegram или почта"/></label>
                     <label>Твоя идея<textarea required name="idea" placeholder="Герой, модель телефона, пожелания..."/></label>
-                    <SketchButton color="green" type="submit">отправить заявку →</SketchButton>
+                    <Button color="green" type="submit" iconEnd="→">отправить заявку</Button>
                 </form>
             )}
             {submitted &&
-                <SketchButton color="yellow" onClick={() => setSubmitted(false)}>создать ещё одну</SketchButton>}
+                <Button color="yellow" onClick={() => setSubmitted(false)}>создать ещё одну</Button>}
         </section>
     );
 }

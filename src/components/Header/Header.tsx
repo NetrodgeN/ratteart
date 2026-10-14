@@ -6,12 +6,8 @@ import "./Header.css";
 const menu = [
     ["Главная", "top"],
     ["Портфолио", "portfolio"],
-    ["Цены", "prices"],
     ["Отзывы", "reviews"],
     ["Купить", "order"],
-    ["Конструктор", "customizer"],
-    ["Вопросы", "faq"],
-    ["Мой аккаунт", "account"],
 ];
 
 export default function Header() {

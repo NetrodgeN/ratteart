@@ -13,17 +13,6 @@
     min-height: 240px;
 }
 
-.review-arrow {
-    width: 44px;
-    height: 43px;
-    background: #8ce5a8;
-    border: var(--line);
-    border-radius: 7px 9px 6px 8px;
-    font-size: 24px;
-    cursor: pointer;
-    box-shadow: 2px 3px var(--ink);
-}
-
 .review-text {
     font-family: var(--sketch);
     font-size: 22px;
@@ -111,9 +100,9 @@
         display: none;
     }
 
-    .review-arrow {
-        width: 34px;
-        height: 37px;
+    .review-content .review-arrow {
+        --btn-height: 36px;
+        --btn-font: 18px;
     }
 
     .review-text {

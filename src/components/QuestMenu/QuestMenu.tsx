@@ -1,9 +1,10 @@
 "use client";
 
+import Button, {type ButtonColor} from "@/components/Button/Button";
 import {scrollTo} from "@/lib/scrollTo";
 import "./QuestMenu.css";
 
-const quests = [
+const quests: { label: string; text: string; color: ButtonColor; target: string }[] = [
     {
         label: "Новый заказ",
         text: "Заполнить форму для оформления заказа",
@@ -41,9 +42,10 @@ export default function QuestMenu() {
         <section className="quest-menu" aria-label="Основные разделы">
             {quests.map((item) => (
                 <div className="quest-row" key={item.label}>
-                    <button className={`quest-button ${item.color}`} onClick={() => scrollTo(item.target)}>
-                        {item.label}<span>↗</span>
-                    </button>
+                    <Button color={item.color} size="lg" className="quest-button"
+                            onClick={() => scrollTo(item.target)}>
+                        {item.label}
+                    </Button>
                     <i className="connector"/>
                     <button className="quest-note" onClick={() => scrollTo(item.target)}>
                         {item.text}

@@ -68,6 +68,8 @@
     flex-wrap: wrap;
     column-gap: 23px;
     row-gap: 2px;
+    margin-right: 0;
+    margin-left: auto;
 }
 
 .site-header nav button {

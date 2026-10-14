@@ -47,7 +47,7 @@
     resize: vertical;
 }
 
-.order form .sketch-button {
+.order form .btn {
     grid-column: 1 / -1;
     justify-self: start;
 }
@@ -71,7 +71,7 @@
         grid-template-columns: 1fr;
     }
 
-    .order label:nth-child(3), .order form .sketch-button {
+    .order label:nth-child(3), .order form .btn {
         grid-column: auto;
     }
 }

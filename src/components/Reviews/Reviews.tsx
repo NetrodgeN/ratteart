@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import Button from "@/components/Button/Button";
 import CaseArt from "@/components/CaseArt/CaseArt";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
 import "./Reviews.css";
@@ -37,8 +38,8 @@ export default function Reviews() {
         <section className="reviews paper-panel" id="reviews">
             <SectionTitle variant="orange">Отзывы</SectionTitle>
             <div className="review-content">
-                <button className="review-arrow" onClick={() => changeReview(-1)} aria-label="Предыдущий отзыв">←
-                </button>
+                <Button color="green" size="icon" className="review-arrow" onClick={() => changeReview(-1)}
+                        aria-label="Предыдущий отзыв">←</Button>
                 <div className="review-text">
                     <span>Имя: <b>{reviews[activeReview].name}</b></span>
                     <span>Оценка: <b className="stars">{reviews[activeReview].score}</b></span>
@@ -47,7 +48,8 @@ export default function Reviews() {
                 <div className="review-photo">
                     <CaseArt color={reviews[activeReview].case} symbol="♥"/>
                 </div>
-                <button className="review-arrow" onClick={() => changeReview(1)} aria-label="Следующий отзыв">→</button>
+                <Button color="green" size="icon" className="review-arrow" onClick={() => changeReview(1)}
+                        aria-label="Следующий отзыв">→</Button>
             </div>
             <div className="review-dots">
                 {reviews.map((review, index) => (

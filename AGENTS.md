@@ -16,6 +16,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/app/page.tsx` - Home page; composes section components (hidden sections are kept commented out here)
 - `src/app/globals.css` - Tailwind CSS v4 import, CSS variables (colors, fonts), base element styles and shared utilities (`.paper-panel`, `.mini-kicker`)
 - `src/components/<Name>/<Name>.tsx` + `<Name>.css` - One folder per component; each component imports its own CSS file (including its media queries)
+- `src/components/Button/` - Shared UI-kit button: props `color`, `size` (`sm`/`md`/`lg`/`icon`), `fullWidth`, `iconStart`/`iconEnd`. Base styles and sizes in `Button.css`, color variants in `Button.colors.css`. Use it for all button-looking buttons
+- `src/app/ui-kit/page.tsx` - Showcase page (`/ui-kit`) with all Button variants
 - `src/lib/scrollTo.ts` - Smooth scroll helper (client-only)
 - `next.config.ts` - Next.js config (`basePath` from `PUBLIC_URL`)
 - `postcss.config.mjs` - Tailwind CSS v4 via `@tailwindcss/postcss`

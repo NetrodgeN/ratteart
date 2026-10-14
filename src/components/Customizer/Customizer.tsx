@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 import CaseArt from "@/components/CaseArt/CaseArt";
-import SketchButton from "@/components/SketchButton/SketchButton";
+import Button from "@/components/Button/Button";
 import {scrollTo} from "@/lib/scrollTo";
 import "./Customizer.css";
 
@@ -33,7 +33,7 @@ export default function Customizer() {
             ))}
           </span>
                 </label>
-                <SketchButton color="blue" onClick={() => scrollTo("order")}>сохранить идею →</SketchButton>
+                <Button color="blue" iconEnd="→" onClick={() => scrollTo("order")}>сохранить идею</Button>
             </div>
             <div className="customizer-preview">
                 <span className="preview-caption">{style} · {model}</span>

@@ -12,9 +12,9 @@ export default function Hero() {
                     Рисую персонажей из аниме, игр и комиксов вручную.
                     Ты участвуешь в создании от первой идеи до последнего штриха.
                 </p>
-                {/*<SketchButton color="orange" onClick={() => scrollTo("order")}>*/}
-                {/*  начать квест <span>→</span>*/}
-                {/*</SketchButton>*/}
+                {/*<Button color="orange" iconEnd="→" onClick={() => scrollTo("order")}>*/}
+                {/*  начать квест*/}
+                {/*</Button>*/}
             </div>
             <div className="hero-scene">
                 <span className="doodle-star star-one">✦</span>

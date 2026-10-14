@@ -1,0 +1,51 @@
+/* Цветовые варианты кнопки.
+   --btn-bg — заливка, --btn-fg — текст, --btn-shade — тень внутри снизу.
+   Чтобы добавить цвет: новый класс здесь + значение в buttonColors (Button.tsx). */
+
+.btn--purple {
+    --btn-bg: #8f74f2;
+    --btn-fg: #2a2350;
+    --btn-shade: rgba(45, 20, 120, .28);
+}
+
+.btn--green {
+    --btn-bg: #4fd487;
+    --btn-fg: #153a25;
+    --btn-shade: rgba(10, 90, 45, .25);
+}
+
+.btn--yellow {
+    --btn-bg: #ffd84d;
+    --btn-fg: #3d3108;
+    --btn-shade: rgba(150, 100, 0, .22);
+}
+
+.btn--pink {
+    --btn-bg: #fb8593;
+    --btn-fg: #451a22;
+    --btn-shade: rgba(140, 20, 50, .22);
+}
+
+.btn--blue {
+    --btn-bg: #5cb8f0;
+    --btn-fg: #12324a;
+    --btn-shade: rgba(10, 70, 140, .25);
+}
+
+.btn--orange {
+    --btn-bg: #ff9a3c;
+    --btn-fg: #422208;
+    --btn-shade: rgba(150, 60, 0, .25);
+}
+
+.btn--mint {
+    --btn-bg: #82e3d3;
+    --btn-fg: #143b35;
+    --btn-shade: rgba(10, 100, 85, .22);
+}
+
+.btn--paper {
+    --btn-bg: var(--paper-light);
+    --btn-fg: var(--ink);
+    --btn-shade: rgba(120, 90, 50, .14);
+}
