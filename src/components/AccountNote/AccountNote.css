@@ -1,0 +1,10 @@
+.account-note {
+    text-align: center;
+    margin: -25px auto 40px;
+    color: var(--soft-ink);
+    font: 17px var(--sketch);
+}
+
+.account-note span {
+    border-bottom: 1.5px dashed var(--ink);
+}

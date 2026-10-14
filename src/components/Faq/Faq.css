@@ -1,0 +1,92 @@
+.help-panel {
+    padding: 55px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    margin-bottom: 100px;
+}
+
+.help-intro h2 {
+    margin: 13px 0 20px;
+}
+
+.help-intro > p {
+    color: var(--soft-ink);
+    line-height: 1.7;
+}
+
+.contact-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.contact-links a {
+    color: var(--ink);
+    text-decoration: none;
+    border: 1.5px solid var(--ink);
+    background: var(--yellow);
+    padding: 4px 9px;
+    font: 17px var(--sketch);
+    transform: rotate(-1deg);
+}
+
+.contact-links a:nth-child(2) {
+    background: var(--mint);
+    transform: rotate(1deg);
+}
+
+.contact-links a:nth-child(3) {
+    background: var(--pink);
+}
+
+.faq-list article {
+    border-bottom: 1.5px solid var(--ink);
+}
+
+.faq-list article > button {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 17px 0;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--sketch);
+    font-size: 22px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.faq-list article > button span {
+    font-size: 27px;
+}
+
+.faq-list p {
+    max-height: 0;
+    overflow: hidden;
+    margin: 0;
+    color: var(--soft-ink);
+    line-height: 1.5;
+    transition: .25s;
+}
+
+.faq-list article.open p {
+    max-height: 100px;
+    padding-bottom: 17px;
+}
+
+@media (max-width: 900px) {
+    .help-panel {
+        gap: 40px;
+        padding: 45px 35px;
+    }
+}
+
+@media (max-width: 680px) {
+    .help-panel {
+        margin-inline: 7px;
+        padding: 35px 22px;
+        grid-template-columns: 1fr;
+        gap: 33px;
+    }
+}

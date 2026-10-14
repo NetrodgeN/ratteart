@@ -1,0 +1,198 @@
+h1 {
+    font-size: clamp(54px, 7vw, 91px);
+    line-height: .9;
+    letter-spacing: -.035em;
+    margin: 18px 0 27px;
+}
+
+h1 em {
+    font-style: normal;
+    color: var(--coral);
+    position: relative;
+    white-space: nowrap;
+}
+
+h1 em:after {
+    content: "";
+    position: absolute;
+    left: 2%;
+    right: 0;
+    bottom: -7px;
+    border-top: 3px solid var(--ink);
+    transform: rotate(-1deg);
+}
+
+.hero-panel {
+    min-height: 520px;
+    margin-top: 25px;
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    overflow: hidden;
+}
+
+.hero-copy {
+    padding: 65px 20px 55px 68px;
+    position: relative;
+    z-index: 2;
+}
+
+.scribble-label {
+    display: inline-block;
+    font-family: var(--sketch);
+    font-size: 16px;
+    letter-spacing: .12em;
+}
+
+.scribble-label {
+    background: var(--yellow);
+    border: 1.5px solid var(--ink);
+    padding: 5px 10px;
+    transform: rotate(-1deg);
+}
+
+.hero-copy p {
+    max-width: 555px;
+    color: var(--soft-ink);
+    font-size: 17px;
+    line-height: 1.65;
+}
+
+.hero-scene {
+    position: relative;
+    min-height: 500px;
+}
+
+.hero-scene:before {
+    content: "";
+    position: absolute;
+    width: 390px;
+    height: 390px;
+    right: 28px;
+    top: 63px;
+    background: var(--mint);
+    border-radius: 48% 52% 50% 46%;
+    transform: rotate(-4deg);
+}
+
+.hero-scene .case-art {
+    position: absolute;
+    width: 142px;
+    height: 277px;
+    right: 34px;
+    top: 117px;
+    transform: rotate(12deg);
+    z-index: 3;
+}
+
+.npc-note {
+    position: absolute;
+    z-index: 6;
+    right: 23px;
+    bottom: 20px;
+    width: 245px;
+    padding: 13px 16px;
+    background: var(--paper-light);
+    border: var(--line);
+    border-radius: 6px 10px 7px 9px;
+    transform: rotate(1deg);
+}
+
+.npc-note b, .npc-note span {
+    display: block;
+}
+
+.npc-note b {
+    font-family: var(--sketch);
+    font-size: 20px;
+}
+
+.npc-note span {
+    color: var(--soft-ink);
+    font-size: 12px;
+}
+
+.doodle-star {
+    position: absolute;
+    z-index: 5;
+    font-family: var(--sketch);
+    font-size: 37px;
+}
+
+.star-one {
+    left: 7px;
+    top: 57px;
+    color: var(--orange);
+}
+
+.star-two {
+    right: 20px;
+    top: 44px;
+    color: var(--purple);
+}
+
+@media (max-width: 900px) {
+    .hero-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-copy {
+        padding: 55px 50px 20px;
+    }
+
+    .hero-scene {
+        min-height: 480px;
+        width: min(540px, 100%);
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 680px) {
+    h1 {
+        font-size: 47px;
+    }
+
+    .hero-panel {
+        margin-top: 12px;
+        border-radius: 22px;
+    }
+
+    .hero-copy {
+        padding: 32px 20px 0;
+        text-align: center;
+    }
+
+    .hero-copy p {
+        font-size: 14px;
+    }
+
+    .scribble-label {
+        font-size: 12px;
+    }
+
+    .hero-scene {
+        min-height: 390px;
+        transform: scale(.88);
+        margin-top: -15px;
+        margin-bottom: -24px;
+    }
+
+    .hero-scene:before {
+        width: 315px;
+        height: 315px;
+        right: calc(50% - 170px);
+        top: 49px;
+    }
+
+    .hero-scene .case-art {
+        right: calc(50% - 162px);
+        top: 98px;
+        width: 112px;
+        height: 220px;
+    }
+
+    .npc-note {
+        width: 210px;
+        bottom: 12px;
+        right: calc(50% - 119px);
+    }
+}

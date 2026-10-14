@@ -1,0 +1,45 @@
+.title-wrap {
+    display: inline-block;
+    position: relative;
+    margin-bottom: 18px;
+}
+
+.title-wrap h2 {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    background: var(--mint);
+    border: var(--line);
+    padding: 10px 42px 8px;
+    border-radius: 9px 13px 8px 12px;
+    font-size: 38px;
+}
+
+.title-shadow {
+    position: absolute;
+    inset: 6px -6px -6px 7px;
+    background: var(--ink);
+    border-radius: 9px;
+}
+
+.orange-title {
+    display: block;
+    width: fit-content;
+    margin: -24px auto 40px;
+}
+
+.orange-title h2 {
+    background: var(--orange);
+    font-size: 35px;
+}
+
+@media (max-width: 680px) {
+    .title-wrap h2 {
+        font-size: 30px;
+        padding: 8px 27px;
+    }
+
+    .orange-title {
+        margin-bottom: 17px;
+    }
+}

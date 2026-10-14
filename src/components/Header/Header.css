@@ -1,0 +1,128 @@
+.site-header {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    border: var(--line);
+    border-radius: 18px 15px 19px 14px;
+    padding: 7px 13px;
+    position: relative;
+    z-index: 20;
+    background: rgba(255, 245, 230, .94);
+    box-shadow: 2px 3px 0 rgba(39, 37, 34, .12);
+}
+
+.mouse-logo {
+    position: relative;
+    width: 39px;
+    height: 35px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.mouse-logo span {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: var(--ink);
+    border-radius: 50%;
+    top: 3px;
+}
+
+.mouse-logo span:first-child {
+    left: 3px;
+}
+
+.mouse-logo span:nth-child(2) {
+    right: 3px;
+}
+
+.mouse-logo i {
+    position: absolute;
+    width: 25px;
+    height: 24px;
+    background: var(--ink);
+    border-radius: 50% 50% 45% 45%;
+    left: 7px;
+    top: 9px;
+}
+
+.mouse-logo i:after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: var(--paper);
+    border-radius: 50%;
+    left: 7px;
+    top: 8px;
+    box-shadow: 8px 0 var(--paper);
+}
+
+.site-header nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    column-gap: 23px;
+    row-gap: 2px;
+}
+
+.site-header nav button {
+    border: 0;
+    background: transparent;
+    padding: 2px 0;
+    font-family: var(--sketch);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    position: relative;
+}
+
+.site-header nav button:hover:after, .site-header nav button.active:after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    right: -5px;
+    bottom: -2px;
+    height: 7px;
+    background: var(--yellow);
+    z-index: -1;
+    transform: rotate(-2deg);
+}
+
+@media (max-width: 900px) {
+    .site-header {
+        align-items: flex-start;
+    }
+
+    .site-header nav {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 680px) {
+    .site-header {
+        min-height: 72px;
+        padding: 7px 9px;
+        gap: 9px;
+    }
+
+    .mouse-logo {
+        width: 30px;
+        transform: scale(.82);
+        transform-origin: top left;
+        margin-right: -4px;
+    }
+
+    .site-header nav {
+        column-gap: 12px;
+        row-gap: 1px;
+    }
+
+    .site-header nav button {
+        font-size: 14px;
+    }
+}
