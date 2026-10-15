@@ -1,198 +1,150 @@
-h1 {
-    font-size: clamp(54px, 7vw, 91px);
-    line-height: .9;
-    letter-spacing: -.035em;
-    margin: 18px 0 27px;
-}
-
-h1 em {
-    font-style: normal;
-    color: var(--coral);
+.hero {
     position: relative;
-    white-space: nowrap;
-}
-
-h1 em:after {
-    content: "";
-    position: absolute;
-    left: 2%;
-    right: 0;
-    bottom: -7px;
-    border-top: 3px solid var(--ink);
-    transform: rotate(-1deg);
-}
-
-.hero-panel {
-    min-height: 520px;
-    margin-top: 25px;
+    margin-top: 16px;
     display: grid;
-    grid-template-columns: 1.05fr .95fr;
+    grid-template-columns: 1fr minmax(260px, 1fr);
+    align-items: center;
+    min-height: 260px;
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
     overflow: hidden;
+    color: var(--navy);
+    /* Акварельные пятна */
+    background: radial-gradient(ellipse at 12% 20%, rgba(255, 255, 255, .65), transparent 45%),
+    radial-gradient(ellipse at 78% 85%, rgba(122, 160, 235, .45), transparent 50%),
+    radial-gradient(ellipse at 55% 10%, rgba(160, 190, 245, .5), transparent 40%),
+    radial-gradient(ellipse at 30% 95%, rgba(185, 205, 248, .7), transparent 45%),
+    var(--sky);
 }
 
 .hero-copy {
-    padding: 65px 20px 55px 68px;
+    padding: 30px 10px 30px 34px;
     position: relative;
     z-index: 2;
 }
 
-.scribble-label {
+.hero h1 {
+    position: relative;
     display: inline-block;
-    font-family: var(--sketch);
-    font-size: 16px;
-    letter-spacing: .12em;
+    margin: 0 0 18px;
+    font-size: clamp(48px, 7vw, 72px);
+    line-height: .95;
+    letter-spacing: -.01em;
+    -webkit-text-stroke: 1.2px currentColor;
+    transform: rotate(-3deg);
 }
 
-.scribble-label {
-    background: var(--yellow);
-    border: 1.5px solid var(--ink);
-    padding: 5px 10px;
+/* Мазок кистью под заголовком */
+.hero h1:after {
+    content: "";
+    position: absolute;
+    left: 2%;
+    right: 4%;
+    bottom: -8px;
+    height: 5px;
+    border-radius: 999px;
+    background: currentColor;
     transform: rotate(-1deg);
 }
 
 .hero-copy p {
-    max-width: 555px;
-    color: var(--soft-ink);
-    font-size: 17px;
-    line-height: 1.65;
+    max-width: 380px;
+    margin: 0 0 12px;
+    font-family: var(--sketch);
+    font-size: 21px;
+    line-height: 1.25;
+}
+
+.hero-copy p:last-child {
+    margin-bottom: 0;
+}
+
+.hero-lead {
+    transform: rotate(-3deg);
 }
 
 .hero-scene {
     position: relative;
-    min-height: 500px;
+    align-self: stretch;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    min-height: 240px;
 }
 
-.hero-scene:before {
+.hero-mascot {
+    width: min(230px, 75%);
+    margin: 0 0 4px 0;
+}
+
+/* Облачко с репликой маскота */
+.hero-bubble {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 150px;
+    margin: 0;
+    padding: 16px 14px 12px;
+    background: var(--paper-light);
+    border: 2px solid var(--ink);
+    border-radius: 50% 46% 48% 44% / 46% 50% 44% 48%;
+    font-family: var(--sketch);
+    font-size: 18px;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--navy);
+    transform: rotate(-6deg);
+}
+
+.hero-bubble:after {
     content: "";
     position: absolute;
-    width: 390px;
-    height: 390px;
-    right: 28px;
-    top: 63px;
-    background: var(--mint);
-    border-radius: 48% 52% 50% 46%;
-    transform: rotate(-4deg);
-}
-
-.hero-scene .case-art {
-    position: absolute;
-    width: 142px;
-    height: 277px;
-    right: 34px;
-    top: 117px;
-    transform: rotate(12deg);
-    z-index: 3;
-}
-
-.npc-note {
-    position: absolute;
-    z-index: 6;
-    right: 23px;
-    bottom: 20px;
-    width: 245px;
-    padding: 13px 16px;
+    left: 26px;
+    bottom: -9px;
+    width: 16px;
+    height: 16px;
     background: var(--paper-light);
-    border: var(--line);
-    border-radius: 6px 10px 7px 9px;
-    transform: rotate(1deg);
+    border: solid var(--ink);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) skew(12deg, 12deg);
 }
 
-.npc-note b, .npc-note span {
+.hero-bubble-heart {
     display: block;
-}
-
-.npc-note b {
-    font-family: var(--sketch);
-    font-size: 20px;
-}
-
-.npc-note span {
-    color: var(--soft-ink);
-    font-size: 12px;
-}
-
-.doodle-star {
-    position: absolute;
-    z-index: 5;
-    font-family: var(--sketch);
-    font-size: 37px;
-}
-
-.star-one {
-    left: 7px;
-    top: 57px;
-    color: var(--orange);
-}
-
-.star-two {
-    right: 20px;
-    top: 44px;
-    color: var(--purple);
-}
-
-@media (max-width: 900px) {
-    .hero-panel {
-        grid-template-columns: 1fr;
-    }
-
-    .hero-copy {
-        padding: 55px 50px 20px;
-    }
-
-    .hero-scene {
-        min-height: 480px;
-        width: min(540px, 100%);
-        margin: 0 auto;
-    }
+    margin: 4px auto 0;
+    color: var(--pink);
 }
 
 @media (max-width: 680px) {
-    h1 {
-        font-size: 47px;
-    }
-
-    .hero-panel {
-        margin-top: 12px;
-        border-radius: 22px;
+    .hero {
+        grid-template-columns: 1fr;
+        margin-top: 10px;
     }
 
     .hero-copy {
-        padding: 32px 20px 0;
-        text-align: center;
+        padding: 26px 20px 0;
+    }
+
+    .hero h1 {
+        font-size: 50px;
     }
 
     .hero-copy p {
-        font-size: 14px;
-    }
-
-    .scribble-label {
-        font-size: 12px;
+        font-size: 18px;
     }
 
     .hero-scene {
-        min-height: 390px;
-        transform: scale(.88);
-        margin-top: -15px;
-        margin-bottom: -24px;
+        min-height: 220px;
     }
 
-    .hero-scene:before {
-        width: 315px;
-        height: 315px;
-        right: calc(50% - 170px);
-        top: 49px;
+    .hero-mascot {
+        width: 200px;
+        margin-left: 10px;
     }
 
-    .hero-scene .case-art {
-        right: calc(50% - 162px);
-        top: 98px;
-        width: 112px;
-        height: 220px;
-    }
-
-    .npc-note {
-        width: 210px;
-        bottom: 12px;
-        right: calc(50% - 119px);
+    .hero-bubble {
+        width: 130px;
+        font-size: 16px;
+        top: 30px;
     }
 }

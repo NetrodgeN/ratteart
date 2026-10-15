@@ -1,3 +1,4 @@
+import Link from "next/link";
 import "./Button.css";
 import "./Button.colors.css";
 
@@ -16,6 +17,8 @@ type ButtonProps = React.ComponentProps<"button"> & {
     fullWidth?: boolean;
     iconStart?: React.ReactNode;
     iconEnd?: React.ReactNode;
+    /** Если задан — кнопка рендерится ссылкой (next/link) с тем же видом */
+    href?: string;
 };
 
 export default function Button({
@@ -24,6 +27,7 @@ export default function Button({
                                    fullWidth = false,
                                    iconStart,
                                    iconEnd,
+                                   href,
                                    type = "button",
                                    className,
                                    children,
@@ -33,11 +37,17 @@ export default function Button({
         .filter(Boolean)
         .join(" ");
 
-    return (
-        <button type={type} className={classes} {...props}>
+    const content = (
+        <>
             {iconStart && <span className="btn__icon" aria-hidden="true">{iconStart}</span>}
             {children}
             {iconEnd && <span className="btn__icon" aria-hidden="true">{iconEnd}</span>}
-        </button>
+        </>
     );
+
+    if (href) {
+        return <Link href={href} className={classes} aria-label={props["aria-label"]}>{content}</Link>;
+    }
+
+    return <button type={type} className={classes} {...props}>{content}</button>;
 }

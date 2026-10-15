@@ -1,34 +1,32 @@
 .quest-menu {
-    width: min(810px, 90%);
-    margin: 45px auto 65px;
+    margin: 22px auto 34px;
     display: grid;
     gap: 14px;
 }
 
 .quest-row {
     display: grid;
-    grid-template-columns: 280px 34px 1fr;
+    grid-template-columns: minmax(230px, 46%) 30px 1fr;
     align-items: center;
 }
 
-.quest-note {
-    min-height: 53px;
-    border: 1.8px solid var(--ink);
-    font-family: var(--sketch);
-    cursor: pointer;
+.quest-button .btn__icon {
+    position: absolute;
+    left: 22px;
+    font-size: 1.15em;
 }
 
 .connector {
-    height: 16px;
-    border-bottom: 1.5px solid var(--ink);
+    height: 1.5px;
+    background: var(--ink);
     position: relative;
 }
 
-.connector:after {
+.connector:before {
     content: "";
     position: absolute;
-    right: -1px;
-    bottom: -4px;
+    left: -2px;
+    top: -3px;
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -36,39 +34,49 @@
 }
 
 .quest-note {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 18px;
+    border: 1.8px solid var(--ink);
+    border-radius: 12px;
     background: var(--paper-light);
-    border-radius: 5px;
-    padding: 6px 22px;
+    color: inherit;
+    text-decoration: none;
+    font-family: var(--sketch);
     font-size: 17px;
-    line-height: 1;
-    text-align: left;
+    line-height: 1.15;
 }
 
-.quest-row:nth-child(2n) .quest-note {
-    transform: rotate(-.5deg);
+a.quest-note:hover {
+    background: #fff;
 }
 
 @media (max-width: 680px) {
     .quest-menu {
-        width: 93%;
-        margin-block: 32px 55px;
         gap: 10px;
     }
 
     .quest-row {
-        grid-template-columns: 43% 18px 1fr;
+        grid-template-columns: 47% 14px 1fr;
     }
 
     .quest-row .quest-button {
-        --btn-height: 41px;
-        --btn-font: 17px;
-        --btn-px: 9px;
+        --btn-height: 46px;
+        --btn-font: 18px;
+        --btn-px: 8px;
         --btn-lift: 3px;
+        padding-left: 34px;
+    }
+
+    .quest-button .btn__icon {
+        left: 10px;
     }
 
     .quest-note {
-        min-height: 38px;
-        font-size: 12px;
-        padding: 4px 8px;
+        min-height: 42px;
+        padding: 4px 9px;
+        font-size: 13px;
     }
 }

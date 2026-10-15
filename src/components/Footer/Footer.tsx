@@ -1,10 +1,10 @@
+import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import "./Footer.css";
 
 export default function Footer() {
     return (
-        <footer>
-            <span>MOUSEMADE · ручная роспись чехлов</span>
-            <span>Сделано Мией и маленькой мышью · 2025</span>
+        <footer className="line-divider">
+            <MouseLogo size={34}/>
         </footer>
     );
 }

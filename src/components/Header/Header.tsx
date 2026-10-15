@@ -1,32 +1,71 @@
 "use client";
 
+import Link from "next/link";
+import {usePathname} from "next/navigation";
+import {useEffect, useState} from "react";
+import Icon from "@/components/Icon/Icon";
+import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import {scrollTo} from "@/lib/scrollTo";
 import "./Header.css";
 
-const menu = [
-    ["Главная", "top"],
-    ["Портфолио", "portfolio"],
-    ["Отзывы", "reviews"],
-    ["Купить", "order"],
+/** Отдельные страницы — путь, секции главной — "/#id". Без href — раздел ещё не готов */
+const menu: { label: string; href?: string }[] = [
+    {label: "Главная", href: "/"},
+    {label: "Портфолио", href: "/portfolio"},
+    {label: "Цены"},
+    {label: "Отзывы", href: "/#reviews"},
+    {label: "Купить", href: "/order"},
+    {label: "Конструктор"},
+    {label: "Вопросы"},
+    {label: "Мой аккаунт"},
 ];
 
 export default function Header() {
+    const pathname = usePathname();
+    const [open, setOpen] = useState(false);
+
+    // Закрываем выпадающее меню при переходе на другую страницу
+    useEffect(() => setOpen(false), [pathname]);
+
+    // На той же странице плавно прокручиваем к секции, иначе — обычный переход по ссылке
+    const handleClick = (href: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+        setOpen(false);
+        const [path, hash] = href.split("#");
+        if (path === pathname) {
+            event.preventDefault();
+            scrollTo(hash ?? "top");
+        }
+    };
+
+    const links = menu.map(({label, href}) => href ? (
+        <Link
+            key={label}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            onClick={handleClick(href)}
+        >
+            {label}
+        </Link>
+    ) : (
+        <span key={label} className="is-soon" title="Скоро">{label}</span>
+    ));
+
     return (
         <header className="site-header">
-            <button className="mouse-logo" onClick={() => scrollTo("top")} aria-label="Наверх">
-                <span/><span/><i/>
+            <Link href="/" className="header-logo" onClick={handleClick("/")} aria-label="На главную">
+                <MouseLogo size={30}/>
+            </Link>
+            <nav className="header-nav" aria-label="Навигация по сайту">{links}</nav>
+            <button
+                type="button"
+                className="header-burger"
+                aria-label={open ? "Закрыть меню" : "Открыть меню"}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <Icon name="menu" size={22}/>
             </button>
-            <nav aria-label="Навигация по сайту">
-                {menu.map(([label, id], index) => (
-                    <button
-                        className={index === 0 ? "active" : ""}
-                        key={id}
-                        onClick={() => scrollTo(id)}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </nav>
+            {open && <nav className="header-dropdown" aria-label="Меню">{links}</nav>}
         </header>
     );
 }

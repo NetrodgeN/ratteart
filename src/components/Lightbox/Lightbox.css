@@ -1,0 +1,141 @@
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "bar  bar   bar"
+        "prev stage next"
+        "hint hint  hint";
+    align-items: center;
+    gap: 14px 22px;
+    padding: 18px 24px;
+    background-color: rgba(39, 37, 34, .86);
+    background-image: radial-gradient(rgba(255, 245, 230, .07) 1px, transparent 1px);
+    background-size: 9px 9px;
+    animation: lightbox-in .2s ease-out;
+}
+
+@keyframes lightbox-in {
+    from { opacity: 0; }
+}
+
+.lightbox-bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.lightbox-title {
+    padding: 6px 14px 8px;
+    background: var(--paper-light);
+    border: var(--line);
+    border-radius: 7px 10px 6px 9px;
+    transform: rotate(-1deg);
+}
+
+.lightbox-title span {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--soft-ink);
+}
+
+.lightbox-title b {
+    font-family: var(--sketch);
+    font-size: 24px;
+    font-weight: 400;
+}
+
+.lightbox-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.lightbox-nav.prev { grid-area: prev; }
+.lightbox-nav.next { grid-area: next; }
+
+.lightbox-stage {
+    grid-area: stage;
+    justify-self: center;
+    position: relative;
+    height: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    border: 3px solid var(--ink);
+    border-radius: 18px 14px 20px 15px;
+    background: var(--paper-light);
+    box-shadow: 0 6px 0 var(--ink);
+    cursor: zoom-in;
+}
+
+.lightbox-stage.is-zoomed {
+    cursor: zoom-out;
+    touch-action: none;
+}
+
+.lightbox-zoom {
+    position: absolute;
+    inset: 0;
+    transition: transform .2s ease-out;
+}
+
+.lightbox-stage .portfolio-photo {
+    object-fit: contain;
+}
+
+.lightbox-stage .portfolio-photo-placeholder .case-art {
+    width: 30%;
+}
+
+.lightbox-hint {
+    grid-area: hint;
+    margin: 0;
+    text-align: center;
+    color: var(--paper);
+    font-family: var(--sketch);
+    font-size: 16px;
+    opacity: .8;
+}
+
+@media (max-width: 680px) {
+    .lightbox {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "bar   bar"
+            "stage stage"
+            "prev  next"
+            "hint  hint";
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .lightbox-title b {
+        font-size: 19px;
+    }
+
+    .lightbox-actions {
+        gap: 8px;
+    }
+
+    .lightbox-stage {
+        height: auto;
+        width: 100%;
+        max-height: 100%;
+    }
+
+    .lightbox-nav.prev { justify-self: end; }
+    .lightbox-nav.next { justify-self: start; }
+
+    .lightbox-hint {
+        font-size: 13px;
+    }
+}

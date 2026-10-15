@@ -17,6 +17,7 @@
     line-height: 1;
     white-space: nowrap;
     color: var(--btn-fg);
+    text-decoration: none;
     background: var(--btn-bg);
     border: var(--btn-border-width) solid var(--btn-border);
     border-radius: var(--btn-radius);

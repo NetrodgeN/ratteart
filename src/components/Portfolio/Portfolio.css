@@ -1,148 +1,33 @@
-.section-block {
-    padding: 60px 0 100px;
-    text-align: center;
-}
-
-.section-intro {
-    color: var(--soft-ink);
-    margin: 0 auto 36px;
-    max-width: 530px;
-}
-
 .portfolio-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 46px;
+    gap: 16px;
 }
 
-.work-card {
+.portfolio-card {
     position: relative;
-    min-height: 480px;
+    display: block;
+    aspect-ratio: 4 / 5;
     border: var(--line);
-    border-radius: 28px 24px 30px 25px / 24px 30px 22px 29px;
+    border-radius: 12px;
     overflow: hidden;
-    background: rgba(255, 251, 243, .3);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 25px;
+    background: var(--paper-light);
 }
 
-.work-card:nth-child(2) {
-    transform: rotate(.5deg);
+.portfolio-card .portfolio-photo {
+    transition: transform .4s ease;
 }
 
-.work-card:nth-child(3) {
-    transform: rotate(-.45deg);
-}
-
-.work-card .case-art {
-    position: absolute;
-    top: 41px;
-    width: 150px;
-    height: 293px;
-    transform: rotate(-5deg);
-}
-
-.work-card:nth-child(2) .case-art {
-    transform: rotate(5deg);
-}
-
-.work-index {
-    position: absolute;
-    left: 17px;
-    top: 15px;
-    font-family: var(--sketch);
-    font-size: 20px;
-    border-bottom: 2px solid var(--ink);
-}
-
-.work-caption {
-    width: 100%;
-    text-align: left;
-    border-top: 1.5px dashed var(--ink);
-    padding-top: 15px;
-}
-
-.work-caption > span {
-    color: var(--soft-ink);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .1em;
-}
-
-.work-caption h3 {
-    margin: 2px 0;
-}
-
-.work-caption button, .plain-link {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    font-family: var(--sketch);
-    font-size: 18px;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-}
-
-.plain-link {
-    margin-top: 35px;
-    font-size: 21px;
-}
-
-@media (max-width: 900px) {
-    .portfolio-grid {
-        gap: 18px;
-    }
-
-    .work-card {
-        min-height: 440px;
-    }
+.portfolio-card:hover .portfolio-photo {
+    transform: scale(1.05);
 }
 
 @media (max-width: 680px) {
-    .section-block {
-        padding: 30px 15px 75px;
-    }
-
     .portfolio-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 11px;
+        gap: 8px;
     }
 
-    .work-card {
-        min-height: 300px;
-        padding: 9px;
-        border-radius: 17px;
-    }
-
-    .work-card .case-art {
-        width: 75px;
-        height: 148px;
-        top: 46px;
-    }
-
-    .work-card .case-camera {
-        transform: scale(.5);
-        transform-origin: top left;
-    }
-
-    .work-index {
-        font-size: 14px;
-    }
-
-    .work-caption h3 {
-        font-size: 17px;
-    }
-
-    .work-caption > span {
-        font-size: 8px;
-    }
-
-    .work-caption button {
-        font-size: 13px;
+    .portfolio-card {
+        border-radius: 9px;
     }
 }

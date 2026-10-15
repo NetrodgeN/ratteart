@@ -1,0 +1,26 @@
+.portfolio-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Заглушка вместо фото: чехол на цветном фоне */
+.portfolio-photo-placeholder {
+    display: grid;
+    place-items: center;
+    background-image: radial-gradient(rgba(39, 37, 34, .07) 1px, transparent 1px);
+    background-size: 9px 9px;
+}
+
+.portfolio-photo-placeholder .case-art {
+    width: 34%;
+    height: auto;
+    aspect-ratio: 1 / 1.95;
+    transform: rotate(-6deg);
+}
+
+.portfolio-photo-placeholder .case-art strong {
+    font-size: clamp(28px, 4vw, 54px);
+}

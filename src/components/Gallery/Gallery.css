@@ -1,0 +1,78 @@
+/* Сетка 3×3 одинаковых карточек */
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.gallery-item {
+    position: relative;
+    margin: 0;
+}
+
+.gallery-open {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    border: var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper-light);
+    box-shadow: 2px 3px 0 rgba(31, 33, 64, .12);
+    cursor: zoom-in;
+}
+
+.gallery-open .portfolio-photo {
+    transition: transform .4s ease;
+}
+
+.gallery-open:hover .portfolio-photo {
+    transform: scale(1.04);
+}
+
+.gallery-like {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+.gallery-pager {
+    margin-top: 22px;
+}
+
+.gallery-dots {
+    display: flex;
+    gap: 10px;
+}
+
+.gallery-dots button {
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.gallery-dots button.active {
+    background: var(--navy);
+    border-color: var(--navy);
+}
+
+@media (max-width: 680px) {
+    .gallery {
+        gap: 8px;
+    }
+
+    .gallery-open {
+        border-radius: 8px;
+    }
+
+    .gallery-like {
+        top: 5px;
+        right: 5px;
+    }
+}

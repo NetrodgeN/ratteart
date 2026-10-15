@@ -16,15 +16,26 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/app/page.tsx` - Home page; composes section components (hidden sections are kept commented out here)
 - `src/app/globals.css` - Tailwind CSS v4 import, CSS variables (colors, fonts), base element styles and shared utilities (`.paper-panel`, `.mini-kicker`)
 - `src/components/<Name>/<Name>.tsx` + `<Name>.css` - One folder per component; each component imports its own CSS file (including its media queries)
-- `src/components/Button/` - Shared UI-kit button: props `color`, `size` (`sm`/`md`/`lg`/`icon`), `fullWidth`, `iconStart`/`iconEnd`. Base styles and sizes in `Button.css`, color variants in `Button.colors.css`. Use it for all button-looking buttons
+- `src/components/Button/` - Shared UI-kit button: props `color`, `size` (`sm`/`md`/`lg`/`icon`), `fullWidth`, `iconStart`/`iconEnd`, `href` (renders a `next/link`). Base styles and sizes in `Button.css`, color variants in `Button.colors.css`. Use it for all button-looking buttons
 - `src/app/ui-kit/page.tsx` - Showcase page (`/ui-kit`) with all Button variants
+- `src/app/portfolio/page.tsx` - Portfolio page (`/portfolio`): `Hero`, 3×3 `Gallery` (pages of 9) with likes and a zoomable `Lightbox`, `MascotBanner`
+- `src/app/order/page.tsx` - Order form page (`/order`), target of all "заказ / написать нам" buttons
+- Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.jpg` (character sheet), `price-page.jpg` in the repo root
+- `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` are cut from `mascot.jpg`
+- `src/components/Hero/` - Reusable blue page header: `title`, `mascot` pose, speech `bubble`, text as children
+- `src/components/MascotBanner/` - Lavender banner with mascot, text and an action button (`inline` puts the button on the right)
+- `src/components/Icon/` - Inline SVG icon set (`name` prop)
+- `src/data/portfolio.ts` - Portfolio items; set `src` (path in `public/`) to show a real photo instead of the placeholder. Current photos in `public/portfolio/` are low-res crops from the mockup
+- `src/lib/asset.ts` - Prefix `public/` paths with basePath for `next/image`
+- `src/lib/useLikes.ts` - Visitor likes, stored in localStorage (no backend yet)
+- `src/components/Header/Header.tsx` - Nav uses `next/link`; pages as paths, home sections as `/#id`; active page gets `aria-current="page"`
 - `src/lib/scrollTo.ts` - Smooth scroll helper (client-only)
 - `next.config.ts` - Next.js config (`basePath` from `PUBLIC_URL`)
 - `postcss.config.mjs` - Tailwind CSS v4 via `@tailwindcss/postcss`
 - `package.json` - Dependencies and the dev, build, start, and formatting scripts
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
 
-Components not currently rendered on the page: `Prices`, `Customizer`, `Timeline`, `Faq`, `AccountNote`.
+Components not currently rendered: `Prices`, `Customizer`, `Timeline`, `Faq`, `AccountNote`, `MouseGuide`. Header items and quest buttons without `href` are sections that don't exist yet.
 
 ## Dependencies
 

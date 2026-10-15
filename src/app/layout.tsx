@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({children}: { children: React.ReactNode }) {
     return (
-        <html lang="ru" className={`${neucha.variable} ${nunito.variable}`}>
+        <html lang="ru" data-scroll-behavior="smooth" className={`${neucha.variable} ${nunito.variable}`}>
         <body>{children}</body>
         </html>
     );

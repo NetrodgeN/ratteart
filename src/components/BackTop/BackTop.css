@@ -1,15 +1,13 @@
 .back-top {
-    display: flex;
-    justify-content: center;
-    margin: 0 auto 60px;
+    margin: 10px auto 50px;
 }
 
 .back-top .btn {
-    min-width: 210px;
+    min-width: 150px;
 }
 
 @media (max-width: 680px) {
     .back-top {
-        margin-bottom: 42px;
+        margin-bottom: 36px;
     }
 }
