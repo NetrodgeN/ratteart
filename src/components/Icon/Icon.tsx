@@ -45,6 +45,46 @@ const icons = {
     arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6"/>,
     arrowRight: <path d="M5 12h14M13 6l6 6-6 6"/>,
     arrowUp: <path d="M12 19V5M6 11l6-6 6 6"/>,
+    upload: (
+        <>
+            <path d="M7 17.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9"/>
+            <path d="M12 20v-8M9 15l3-3 3 3"/>
+        </>
+    ),
+    download: <path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>,
+    phone: (
+        <>
+            <rect x="7" y="2.5" width="10" height="19" rx="2.5"/>
+            <path d="M11 18.5h2"/>
+        </>
+    ),
+    resize: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/>,
+    move: <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>,
+    flip: <path d="M12 3v18M9 6 3 17h6zM15 6l6 11h-6z"/>,
+    rotate: (
+        <>
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"/>
+            <path d="M20 4v5h-5"/>
+        </>
+    ),
+    reset: (
+        <>
+            <path d="M4 12a8 8 0 1 0 2.34-5.66"/>
+            <path d="M4 4v5h5"/>
+        </>
+    ),
+    undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>,
+    redo: <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/>,
+    trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>,
+    close: <path d="M6 6l12 12M18 6 6 18"/>,
+    image: (
+        <>
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <circle cx="9" cy="10" r="1.8"/>
+            <path d="m21 16-5-5-9 9"/>
+        </>
+    ),
+    plus: <path d="M12 5v14M5 12h14"/>,
 };
 
 export type IconName = keyof typeof icons;

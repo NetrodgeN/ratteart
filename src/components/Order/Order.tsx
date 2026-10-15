@@ -1,11 +1,17 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import Button from "@/components/Button/Button";
+import CaseCanvas from "@/components/CaseCanvas/CaseCanvas";
+import {type CaseDesign, clearOrderDesign, loadOrderDesign} from "@/lib/caseDesign";
 import "./Order.css";
 
 export default function Order() {
     const [submitted, setSubmitted] = useState(false);
+    // Макет из конструктора («Добавить в заказ»)
+    const [design, setDesign] = useState<CaseDesign | null>(null);
+
+    useEffect(() => setDesign(loadOrderDesign()), []);
 
     return (
         <section className="order paper-panel" id="order">
@@ -13,6 +19,20 @@ export default function Order() {
                 <span className="mini-kicker">НОВЫЙ КВЕСТ</span>
                 <h2>{submitted ? "Заявка сохранена!" : "Для связи со мной"}</h2>
                 <p>{submitted ? "Мия скоро напишет тебе для уточнения деталей." : "Оставь контакты и пару слов об идее. Я отвечу в течение дня."}</p>
+                {design && (
+                    <div className="order-design">
+                        <CaseCanvas design={design}/>
+                        <div>
+                            <b>Макет из конструктора</b>
+                            <span>{design.phone.width} × {design.phone.height} мм</span>
+                            <button type="button" className="plain-link" onClick={() => {
+                                clearOrderDesign();
+                                setDesign(null);
+                            }}>убрать из заказа
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
             {!submitted && (
                 <form onSubmit={(event) => {

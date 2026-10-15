@@ -19,7 +19,12 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/components/Button/` - Shared UI-kit button: props `color`, `size` (`sm`/`md`/`lg`/`icon`), `fullWidth`, `iconStart`/`iconEnd`, `href` (renders a `next/link`). Base styles and sizes in `Button.css`, color variants in `Button.colors.css`. Use it for all button-looking buttons
 - `src/app/ui-kit/page.tsx` - Showcase page (`/ui-kit`) with all Button variants
 - `src/app/portfolio/page.tsx` - Portfolio page (`/portfolio`): `Hero`, 3×3 `Gallery` (pages of 9) with likes and a zoomable `Lightbox`, `MascotBanner`
-- `src/app/order/page.tsx` - Order form page (`/order`), target of all "заказ / написать нам" buttons
+- `src/app/order/page.tsx` - Order form page (`/order`), target of all "заказ / написать нам" buttons; shows the design added from the constructor
+- `src/app/constructor/page.tsx` - Case constructor (`/constructor`, mockup `constructor-page.png`)
+- `src/components/Constructor/` - Constructor UI: phone size, camera cutout, image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
+- `src/components/CaseCanvas/` - SVG case editor (units = mm): drag, corner resize (Shift = free), rotate handle (Shift = 15°), images masked by case shape minus camera cutout; `exportCasePng`. Non-interactive mode for thumbnails
+- `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
+- `src/components/NumberField/`, `src/components/StepCard/` - mm input field and numbered panel card
 - Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.jpg` (character sheet), `price-page.jpg` in the repo root
 - `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` are cut from `mascot.jpg`
 - `src/components/Hero/` - Reusable blue page header: `title`, `mascot` pose, speech `bubble`, text as children

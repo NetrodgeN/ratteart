@@ -1,0 +1,30 @@
+.step-card {
+    padding: 12px 14px 14px;
+    border: var(--line);
+    border-radius: 14px;
+    background: rgba(255, 250, 240, .7);
+}
+
+.step-card-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 12px;
+    font-size: 19px;
+    line-height: 1.1;
+}
+
+.step-card-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--sky);
+    color: var(--navy);
+    font-family: var(--body);
+    font-size: 14px;
+    font-weight: 800;
+}

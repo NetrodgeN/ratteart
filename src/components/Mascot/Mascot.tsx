@@ -13,6 +13,8 @@ const poses = {
     purposeful: {src: "/mascot/purposeful.png", width: 215, height: 112},
     /** Помощница с палитрой: отвечает на вопросы */
     helper: {src: "/mascot/helper.png", width: 137, height: 95},
+    /** Голова с улыбкой — выглядывает из-за края блока */
+    peek: {src: "/mascot/peek.png", width: 140, height: 92},
 };
 
 export type MascotPose = keyof typeof poses;

@@ -75,3 +75,41 @@
         grid-column: auto;
     }
 }
+
+.order-design {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.order-design .case-canvas {
+    width: 90px;
+    height: auto;
+    flex: 0 0 auto;
+}
+
+.order-design b, .order-design span {
+    display: block;
+}
+
+.order-design b {
+    font-family: var(--sketch);
+    font-size: 20px;
+}
+
+.order-design span {
+    color: var(--soft-ink);
+    font-size: 13px;
+}
+
+.order-design .plain-link {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--sketch);
+    font-size: 16px;
+    text-decoration: underline;
+    cursor: pointer;
+}
