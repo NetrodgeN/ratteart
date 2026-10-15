@@ -20,6 +20,17 @@
     stroke: #1f2140;
 }
 
+/* Рамка чехла — как тёмный силиконовый бортик */
+.case-frame {
+    fill: none;
+    stroke: #2e3040;
+}
+
+.camera-hit {
+    fill: transparent;
+    cursor: move;
+}
+
 .case-ghost {
     opacity: .28;
     pointer-events: none;

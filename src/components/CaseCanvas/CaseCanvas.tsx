@@ -1,19 +1,23 @@
 "use client";
 
 import {useEffect, useId, useRef, useState} from "react";
-import type {Camera, CaseDesign, Layer} from "@/lib/caseDesign";
+import {type Camera, type CaseDesign, clampCamera, frameOf, type Layer} from "@/lib/caseDesign";
 import "./CaseCanvas.css";
 
 /* Холст чехла на SVG. Единицы — миллиметры.
    В интерактивном режиме картинки можно таскать, масштабировать за углы (Shift — без сохранения пропорций)
-   и вращать за верхнюю ручку (Shift — шаг 15°), как в Excalidraw. */
+   и вращать за верхнюю ручку (Shift — шаг 15°), как в Excalidraw. Вырез под камеру тоже можно таскать. */
+
+/** selectedId для выделенного выреза под камеру */
+export const CAMERA_ID = "camera";
 
 type Point = { x: number; y: number };
 
 type Drag =
     | { mode: "move"; start: Point; layer: Layer; moved: boolean }
     | { mode: "resize"; start: Point; layer: Layer; moved: boolean; corner: Point; fixed: Point }
-    | { mode: "rotate"; start: Point; layer: Layer; moved: boolean };
+    | { mode: "rotate"; start: Point; layer: Layer; moved: boolean }
+    | { mode: "camera"; start: Point; camera: Camera; moved: boolean };
 
 type CaseCanvasProps = {
     design: CaseDesign;
@@ -22,6 +26,8 @@ type CaseCanvasProps = {
     onSelect?: (id: string | null) => void;
     /** Живое изменение слоёв во время перетаскивания */
     onLayersChange?: (layers: Layer[]) => void;
+    /** Живое перемещение выреза под камеру */
+    onCameraChange?: (camera: Camera) => void;
     /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
     onInteractionStart?: () => void;
     svgRef?: React.Ref<SVGSVGElement>;
@@ -52,11 +58,13 @@ export default function CaseCanvas({
                                        selectedId = null,
                                        onSelect,
                                        onLayersChange,
+                                       onCameraChange,
                                        onInteractionStart,
                                        svgRef,
                                        className,
                                    }: CaseCanvasProps) {
     const {phone, camera, layers} = design;
+    const frame = frameOf(phone);
     const uid = useId().replace(/:/g, "");
     const ownRef = useRef<SVGSVGElement>(null);
     const drag = useRef<Drag | null>(null);
@@ -90,7 +98,15 @@ export default function CaseCanvas({
         return {x: point.x, y: point.y};
     };
 
-    const startDrag = (event: React.PointerEvent, layer: Layer, mode: Drag["mode"], corner?: Point) => {
+    const startCameraDrag = (event: React.PointerEvent) => {
+        if (!interactive || event.button !== 0) return;
+        event.stopPropagation();
+        onSelect?.(CAMERA_ID);
+        ownRef.current?.setPointerCapture(event.pointerId);
+        drag.current = {mode: "camera", start: toSvgPoint(event), camera, moved: false};
+    };
+
+    const startDrag = (event: React.PointerEvent, layer: Layer, mode: Exclude<Drag["mode"], "camera">, corner?: Point) => {
         if (!interactive || event.button !== 0) return;
         event.stopPropagation();
         onSelect?.(layer.id);
@@ -116,6 +132,18 @@ export default function CaseCanvas({
             current.moved = true;
             onInteractionStart?.();
         }
+        if (current.mode === "camera") {
+            const base = current.camera;
+            let x = base.x + point.x - current.start.x;
+            const y = base.y + point.y - current.start.y;
+            // Примагничиваем центр выреза к вертикальной оси чехла
+            const snapX = Math.abs(x + base.width / 2 - phone.width / 2) < SNAP_PX / pxPerMm;
+            if (snapX) x = phone.width / 2 - base.width / 2;
+            setGuides({x: snapX, y: false});
+            onCameraChange?.(clampCamera({...base, x, y}, phone));
+            return;
+        }
+
         const base = current.layer;
         let next: Layer = base;
 
@@ -186,7 +214,8 @@ export default function CaseCanvas({
                 {/* Белое — где картинку видно: чехол минус вырез под камеру с бортиком */}
                 <mask id={`case-mask-${uid}`} maskUnits="userSpaceOnUse"
                       x={viewBox[0]} y={viewBox[1]} width={viewBox[2]} height={viewBox[3]}>
-                    <rect width={phone.width} height={phone.height} rx={phone.radius} fill="#fff"/>
+                    <rect x={frame} y={frame} width={phone.width - frame * 2} height={phone.height - frame * 2}
+                          rx={Math.max(phone.radius - frame, 0)} fill="#fff"/>
                     <CameraRect camera={camera} grow={CAMERA_RIM} fill="#000"/>
                 </mask>
             </defs>
@@ -207,6 +236,12 @@ export default function CaseCanvas({
                     </g>
                 ))}
             </g>
+
+            {/* Рамка (бортик) по краю чехла */}
+            {frame > 0 && (
+                <rect className="case-frame" x={frame / 2} y={frame / 2} width={phone.width - frame}
+                      height={phone.height - frame} rx={Math.max(phone.radius - frame / 2, 0)} strokeWidth={frame}/>
+            )}
 
             <CameraBlock camera={camera}/>
 
@@ -233,6 +268,14 @@ export default function CaseCanvas({
                             onPointerDown={(event) => startDrag(event, layer, "move")}
                         />
                     ))}
+
+                    {/* Вырез поверх картинок — его можно схватить даже на картинке */}
+                    <CameraRect camera={camera} grow={CAMERA_RIM} className="camera-hit"
+                                onPointerDown={startCameraDrag}/>
+                    {selectedId === CAMERA_ID && (
+                        <CameraRect camera={camera} grow={CAMERA_RIM + 4 / pxPerMm} className="selection-box"
+                                    strokeWidth={stroke} strokeDasharray={`${stroke * 4} ${stroke * 3}`}/>
+                    )}
 
                     {selected && (
                         <g transform={layerTransform(selected)}>
@@ -347,7 +390,7 @@ export async function exportCasePng(svg: SVGSVGElement, design: CaseDesign, pxPe
     clone.setAttribute("height", String(height));
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     // Стили из CSS в отдельный файл не попадут — переносим нужные прямо в атрибуты
-    clone.querySelectorAll<SVGElement>(".case-base, .case-outline, .camera-rim, .camera-hole, .camera-lens, .camera-glass, .camera-glint")
+    clone.querySelectorAll<SVGElement>(".case-base, .case-outline, .case-frame, .camera-rim, .camera-hole, .camera-lens, .camera-glass, .camera-glint")
         .forEach((node) => {
             const original = svg.querySelector(`.${node.getAttribute("class")?.split(" ")[0]}`);
             if (!original) return;

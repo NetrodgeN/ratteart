@@ -6,6 +6,8 @@ export type PhoneSize = {
     height: number;
     /** Скругление углов чехла */
     radius: number;
+    /** Толщина рамки (бортика) по краю чехла; картинка начинается внутри неё */
+    frame: number;
 };
 
 export type CameraShape = "square" | "pill" | "bar" | "circle";
@@ -42,10 +44,10 @@ export type CaseDesign = {
 };
 
 export const phonePresets: { id: string; label: string; size: PhoneSize }[] = [
-    {id: "iphone-15", label: "iPhone 15 / 15 Pro", size: {width: 72, height: 148, radius: 10}},
-    {id: "iphone-15-max", label: "iPhone 15 Plus / Pro Max", size: {width: 78, height: 161, radius: 11}},
-    {id: "galaxy-s24", label: "Samsung Galaxy S24", size: {width: 71, height: 147, radius: 9}},
-    {id: "pixel-8", label: "Google Pixel 8", size: {width: 71, height: 151, radius: 10}},
+    {id: "iphone-15", label: "iPhone 15 / 15 Pro", size: {width: 72, height: 148, radius: 10, frame: 3}},
+    {id: "iphone-15-max", label: "iPhone 15 Plus / Pro Max", size: {width: 78, height: 161, radius: 11, frame: 3}},
+    {id: "galaxy-s24", label: "Samsung Galaxy S24", size: {width: 71, height: 147, radius: 9, frame: 3}},
+    {id: "pixel-8", label: "Google Pixel 8", size: {width: 71, height: 151, radius: 10, frame: 3}},
 ];
 
 export const cameraShapes: { shape: CameraShape; label: string }[] = [
@@ -56,6 +58,11 @@ export const cameraShapes: { shape: CameraShape; label: string }[] = [
 ];
 
 export const SIZE_LIMITS = {min: 40, max: 250};
+/** Рамка чехла не тоньше 3 мм для всех размеров телефона */
+export const FRAME_LIMITS = {min: 3, max: 8};
+
+/** Толщина рамки не меньше минимума — в том числе у макетов, сохранённых раньше (без поля или с тонкой рамкой) */
+export const frameOf = (phone: PhoneSize) => Math.max(phone.frame ?? FRAME_LIMITS.min, FRAME_LIMITS.min);
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -82,24 +89,27 @@ export function cameraPreset(shape: CameraShape, phone: PhoneSize): Camera {
     }
 }
 
-/** Масштабирует вырез вокруг его центра (ползунок «Размер выреза») */
-export function resizeCamera(camera: Camera, width: number): Camera {
-    const k = width / camera.width;
-    const height = round(camera.height * k);
+/** Пределы размеров выреза: ширина — до ширины телефона, высота — до половины его высоты */
+export const cameraLimits = (phone: PhoneSize) => ({min: 5, maxWidth: phone.width, maxHeight: phone.height / 2});
+
+/** Новый размер выреза с сохранением его центра */
+export function resizeCamera(camera: Camera, size: { width?: number; height?: number }): Camera {
+    const width = size.width ?? camera.width;
+    const height = size.height ?? camera.height;
     return {
         ...camera,
-        x: round(camera.x + (camera.width - width) / 2),
-        y: round(camera.y + (camera.height - height) / 2),
-        width: round(width),
+        x: camera.x + (camera.width - width) / 2,
+        y: camera.y + (camera.height - height) / 2,
+        width,
         height,
-        radius: round(camera.radius * k),
     };
 }
 
-/** Не даём вырезу выйти за пределы чехла */
+/** Не даём вырезу выйти за пределы чехла и допустимых размеров */
 export function clampCamera(camera: Camera, phone: PhoneSize): Camera {
-    const width = Math.min(Math.max(camera.width, 5), phone.width);
-    const height = Math.min(Math.max(camera.height, 5), phone.height);
+    const limits = cameraLimits(phone);
+    const width = Math.min(Math.max(camera.width, limits.min), limits.maxWidth);
+    const height = Math.min(Math.max(camera.height, limits.min), limits.maxHeight);
     return {
         ...camera,
         width,
@@ -210,5 +220,7 @@ export const clearOrderDesign = () => {
 };
 
 export type Variant = { id: string; design: CaseDesign };
+/** Больше вариантов сохранить нельзя, пока не удалишь один из старых */
+export const MAX_VARIANTS = 4;
 export const saveVariants = (variants: Variant[]) => save(VARIANTS_KEY, variants);
-export const loadVariants = () => load<Variant[]>(VARIANTS_KEY) ?? [];
+export const loadVariants = () => (load<Variant[]>(VARIANTS_KEY) ?? []).slice(0, MAX_VARIANTS);

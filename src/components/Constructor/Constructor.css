@@ -86,18 +86,8 @@
     color: var(--ink);
 }
 
-.constructor-range {
-    display: grid;
-    gap: 4px;
-    margin: 12px 0 10px;
-    font-family: var(--sketch);
-    font-size: 14px;
-    color: var(--soft-ink);
-}
-
-.constructor-range input {
-    width: 100%;
-    accent-color: var(--yellow);
+.constructor-ranges {
+    margin-top: 12px;
 }
 
 /* --- Шаг 3 --- */
@@ -324,8 +314,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     margin-top: 10px;
-    max-height: 330px;
-    overflow-y: auto;
     padding: 8px 6px 2px 2px;
 }
 

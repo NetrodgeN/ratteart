@@ -3,13 +3,15 @@
 import {useRouter} from "next/navigation";
 import {useCallback, useEffect, useRef, useState} from "react";
 import Button from "@/components/Button/Button";
-import CaseCanvas, {exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
+import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
 import Icon, {type IconName} from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import NumberField from "@/components/NumberField/NumberField";
+import RangeField from "@/components/RangeField/RangeField";
 import StepCard from "@/components/StepCard/StepCard";
 import {
     ACCEPTED_TYPES,
+    cameraLimits,
     cameraPreset,
     cameraShapes,
     type CameraShape,
@@ -17,9 +19,12 @@ import {
     clampCamera,
     coverLayer,
     defaultDesign,
+    FRAME_LIMITS,
+    frameOf,
     type Layer,
     layerFromFile,
     loadVariants,
+    MAX_VARIANTS,
     phonePresets,
     type PhoneSize,
     resizeCamera,
@@ -118,7 +123,8 @@ export default function Constructor() {
 
     const choosePreset = (id: string) => {
         const preset = phonePresets.find((item) => item.id === id);
-        if (preset) changePhone(preset.size, id);
+        // Толщину рамки пользователь выбирает сам — пресет её не сбрасывает
+        if (preset) changePhone({...preset.size, frame: frameOf(phone)}, id);
         else setPresetId(CUSTOM);
     };
 
@@ -128,8 +134,9 @@ export default function Constructor() {
 
     /* --- Шаг 2: вырез под камеру --- */
 
-    const changeCamera = (next: Partial<typeof camera>) => {
-        commit({...design, camera: clampCamera({...camera, ...next}, phone)});
+    /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
+    const changeCamera = (next: typeof camera) => {
+        setDesign({...design, camera: clampCamera(next, phone)});
     };
 
     /* --- Шаг 3: загрузка картинок --- */
@@ -176,7 +183,7 @@ export default function Constructor() {
             } else if (ctrl && (key === "y" || (key === "z" && event.shiftKey))) {
                 event.preventDefault();
                 redo();
-            } else if (selectedId && (event.key === "Delete" || event.key === "Backspace")) {
+            } else if (selectedId && selectedId !== CAMERA_ID && (event.key === "Delete" || event.key === "Backspace")) {
                 event.preventDefault();
                 removeLayer(selectedId);
             } else if (selectedId && event.key === "Escape") {
@@ -186,6 +193,11 @@ export default function Constructor() {
                 const step = event.shiftKey ? 5 : .5;
                 const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
                 const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+                if (selectedId === CAMERA_ID) {
+                    const {camera} = design;
+                    commit({...design, camera: clampCamera({...camera, x: camera.x + dx, y: camera.y + dy}, design.phone)});
+                    return;
+                }
                 commit({
                     ...design,
                     layers: design.layers.map((layer) =>
@@ -211,7 +223,10 @@ export default function Constructor() {
 
     /* --- Варианты и готовый макет --- */
 
+    const variantsFull = variants.length >= MAX_VARIANTS;
+
     const saveVariant = () => {
+        if (variantsFull) return;
         const next = [{id: crypto.randomUUID(), design}, ...variants];
         setVariants(next);
         setMessage(saveVariants(next) ? null : "Вариант сохранён только до перезагрузки страницы: картинки слишком большие для браузера");
@@ -251,13 +266,11 @@ export default function Constructor() {
     };
 
     const tools: { label: string; icon: IconName; hint: string; action: (layer: Layer) => Layer }[] = [
-        {label: "Размер", icon: "resize", hint: "Растянуть на весь чехол", action: (layer) => ({...coverLayer(layer, phone), rotation: layer.rotation, flipX: layer.flipX})},
-        {label: "Положение", icon: "move", hint: "Поставить по центру", action: (layer) => ({...layer, cx: phone.width / 2, cy: phone.height / 2})},
         {label: "Зеркало", icon: "flip", hint: "Отразить по горизонтали", action: (layer) => ({...layer, flipX: !layer.flipX})},
         {label: "Поворот", icon: "rotate", hint: "Повернуть на 90°", action: (layer) => ({...layer, rotation: (layer.rotation + 90) % 360})},
     ];
 
-    const maxCamera = Math.min(phone.width, phone.height);
+    const limits = cameraLimits(phone);
 
     return (
         <div className="constructor">
@@ -281,6 +294,11 @@ export default function Constructor() {
                         <NumberField label="Углы" value={phone.radius} min={0} max={30}
                                      onChange={(value) => changePhoneField("radius", value)}/>
                     </div>
+                    <div className="constructor-ranges">
+                        <RangeField label="Толщина рамки чехла" value={frameOf(phone)} min={FRAME_LIMITS.min}
+                                    max={FRAME_LIMITS.max} onStart={remember}
+                                    onChange={(frame) => setDesign({...design, phone: {...phone, frame}})}/>
+                    </div>
                 </StepCard>
 
                 <StepCard step={2} title="Настрой вырез под камеру">
@@ -300,33 +318,16 @@ export default function Constructor() {
                             </button>
                         ))}
                     </div>
-                    <label className="constructor-range">
-                        <span>Размер выреза</span>
-                        <input
-                            type="range"
-                            min={8}
-                            max={maxCamera}
-                            step={.5}
-                            value={Math.min(camera.width, maxCamera)}
-                            onPointerDown={remember}
-                            onKeyDown={remember}
-                            onChange={(event) => setDesign({
-                                ...design,
-                                camera: clampCamera(resizeCamera(camera, Number(event.target.value)), phone),
-                            })}
-                        />
-                    </label>
-                    <div className="constructor-fields">
-                        <NumberField label="X" value={camera.x} min={0} max={phone.width}
-                                     onChange={(x) => changeCamera({x})}/>
-                        <NumberField label="Y" value={camera.y} min={0} max={phone.height}
-                                     onChange={(y) => changeCamera({y})}/>
-                        <NumberField label="Углы" value={camera.radius} min={0} max={maxCamera / 2}
-                                     onChange={(radius) => changeCamera({radius})}/>
-                        <NumberField label="Ширина" value={camera.width} min={5} max={phone.width}
-                                     onChange={(width) => changeCamera({width})}/>
-                        <NumberField label="Высота" value={camera.height} min={5} max={phone.height}
-                                     onChange={(height) => changeCamera({height})}/>
+                    <div className="constructor-ranges">
+                        <RangeField label="Ширина" value={camera.width} min={limits.min} max={limits.maxWidth}
+                                    onStart={remember}
+                                    onChange={(width) => changeCamera(resizeCamera(camera, {width}))}/>
+                        <RangeField label="Высота" value={camera.height} min={limits.min} max={limits.maxHeight}
+                                    onStart={remember}
+                                    onChange={(height) => changeCamera(resizeCamera(camera, {height}))}/>
+                        <RangeField label="Углы" value={camera.radius} min={0}
+                                    max={Math.min(camera.width, camera.height) / 2} onStart={remember}
+                                    onChange={(radius) => changeCamera({...camera, radius})}/>
                     </div>
                 </StepCard>
 
@@ -412,6 +413,7 @@ export default function Constructor() {
                         selectedId={selectedId}
                         onSelect={setSelectedId}
                         onLayersChange={(next) => setDesign((current) => ({...current, layers: next}))}
+                        onCameraChange={(next) => setDesign((current) => ({...current, camera: next}))}
                         onInteractionStart={remember}
                         svgRef={svgRef}
                     />
@@ -423,7 +425,7 @@ export default function Constructor() {
                     )}
                 </div>
                 <p className="preview-help">
-                    Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Shift — точнее.
+                    Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Вырез под камеру тоже можно двигать. Shift — точнее.
                 </p>
                 {message && <p className="constructor-message" role="alert">{message}</p>}
                 <Mascot pose="peek" className="preview-peek"/>
@@ -432,9 +434,14 @@ export default function Constructor() {
             <aside className="constructor-aside">
                 <StepCard title={<><Icon name="sparkle"/> Варианты</>} className="variants">
                     <Button color="paper" size="sm" fullWidth iconStart={<Icon name="plus"/>} onClick={saveVariant}
-                            disabled={!layers.length}>
+                            disabled={!layers.length || variantsFull}>
                         Сохранить вариант
                     </Button>
+                    {variantsFull && (
+                        <p className="constructor-hint">
+                            Можно сохранить не больше {MAX_VARIANTS} вариантов — удали один, чтобы добавить новый
+                        </p>
+                    )}
                     <div className="variants-list">
                         {variants.length === 0 && <p className="constructor-hint">Сохраняй удачные варианты, чтобы сравнить их</p>}
                         {variants.map((variant, index) => (
