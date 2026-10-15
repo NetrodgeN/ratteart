@@ -112,20 +112,28 @@ export default function Constructor() {
 
     /* --- Шаг 1: размер телефона --- */
 
-    const changePhone = (nextPhone: PhoneSize, nextPreset: string) => {
+    const changePhone = (nextPhone: PhoneSize, nextPreset: string, shape: CameraShape = camera.shape) => {
         setPresetId(nextPreset);
         commit({
             phone: nextPhone,
-            camera: cameraPreset(camera.shape, nextPhone),
+            camera: cameraPreset(shape, nextPhone),
             layers: fitLayers(layers, phone, nextPhone),
         });
     };
 
     const choosePreset = (id: string) => {
         const preset = phonePresets.find((item) => item.id === id);
+        if (!preset) return setPresetId(CUSTOM);
+        // Плато бывает только у моделей, где оно задано; у остальных возвращаем обычный блок
+        const shape = preset.camera ?? (camera.shape === "plateau" ? "square" : camera.shape);
         // Толщину рамки пользователь выбирает сам — пресет её не сбрасывает
-        if (preset) changePhone({...preset.size, frame: frameOf(phone)}, id);
-        else setPresetId(CUSTOM);
+        changePhone({...preset.size, frame: frameOf(phone)}, id, shape);
+    };
+
+    /** Плато прилегает к рамке, поэтому при смене её толщины пересчитываем вырез */
+    const changeFrame = (frame: number) => {
+        const nextPhone = {...phone, frame};
+        setDesign({...design, phone: nextPhone, camera: camera.shape === "plateau" ? cameraPreset("plateau", nextPhone) : camera});
     };
 
     const changePhoneField = (field: keyof PhoneSize, value: number) => {
@@ -297,7 +305,7 @@ export default function Constructor() {
                     <div className="constructor-ranges">
                         <RangeField label="Толщина рамки чехла" value={frameOf(phone)} min={FRAME_LIMITS.min}
                                     max={FRAME_LIMITS.max} onStart={remember}
-                                    onChange={(frame) => setDesign({...design, phone: {...phone, frame}})}/>
+                                    onChange={changeFrame}/>
                     </div>
                 </StepCard>
 
@@ -485,6 +493,7 @@ function CameraShapeIcon({shape}: { shape: CameraShape }) {
     return (
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="4" y="2" width="16" height="20" rx="4"/>
+            {shape === "plateau" && <rect x="5.5" y="3.5" width="13" height="6.5" rx="2" fill="currentColor"/>}
             {shape === "square" && <rect x="6.5" y="4.5" width="7" height="7" rx="2" fill="currentColor"/>}
             {shape === "pill" && <rect x="6.5" y="4.5" width="3.5" height="9" rx="1.75" fill="currentColor"/>}
             {shape === "bar" && <rect x="6" y="6" width="12" height="3.5" rx="1.75" fill="currentColor"/>}

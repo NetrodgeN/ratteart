@@ -346,7 +346,15 @@ function CameraBlock({camera}: { camera: Camera }) {
     const min = Math.min(width, height);
     let lenses: { cx: number; cy: number; r: number }[];
 
-    if (shape === "circle") {
+    if (shape === "plateau") {
+        // Треугольник объективов слева, как у iPhone 17 Pro
+        const r = height * .2;
+        lenses = [
+            {cx: x + height * .3, cy: y + height * .28, r},
+            {cx: x + height * .3, cy: y + height * .72, r},
+            {cx: x + height * .72, cy: y + height * .5, r},
+        ];
+    } else if (shape === "circle") {
         lenses = [{cx: x + width / 2, cy: y + height / 2, r: min * .3}];
     } else if (shape === "bar" || (shape !== "square" && width > height)) {
         const r = height * .3;

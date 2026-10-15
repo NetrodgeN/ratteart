@@ -10,7 +10,8 @@ export type PhoneSize = {
     frame: number;
 };
 
-export type CameraShape = "square" | "pill" | "bar" | "circle";
+/** plateau — слот во всю ширину внутри рамки, как у iPhone 17 Pro */
+export type CameraShape = "plateau" | "square" | "pill" | "bar" | "circle";
 
 export type Camera = {
     shape: CameraShape;
@@ -43,14 +44,57 @@ export type CaseDesign = {
     layers: Layer[];
 };
 
-export const phonePresets: { id: string; label: string; size: PhoneSize }[] = [
-    {id: "iphone-15", label: "iPhone 15 / 15 Pro", size: {width: 72, height: 148, radius: 10, frame: 3}},
-    {id: "iphone-15-max", label: "iPhone 15 Plus / Pro Max", size: {width: 78, height: 161, radius: 11, frame: 3}},
+export type PhonePreset = {
+    id: string;
+    label: string;
+    size: PhoneSize;
+    /** Форма выреза, которая ставится при выборе модели; без неё сохраняется текущая */
+    camera?: CameraShape;
+};
+
+/** Пресет айфона по габаритам корпуса; скругление зависит от ширины: mini — 9 мм, обычные — 10, большие — 11 */
+const iphone = (id: string, label: string, height: number, width: number, camera?: CameraShape): PhonePreset => ({
+    id,
+    label,
+    size: {width, height, radius: width < 68 ? 9 : width < 74 ? 10 : 11, frame: 3},
+    camera,
+});
+
+/** Первый пресет открывается в конструкторе по умолчанию */
+export const phonePresets: PhonePreset[] = [
+    iphone("iphone-18-pro-max", "iPhone 18 Pro Max", 163.4, 78, "plateau"),
+    iphone("iphone-18-pro", "iPhone 18 Pro", 150, 71.9, "plateau"),
+    iphone("iphone-17-pro-max", "iPhone 17 Pro Max", 163.4, 78, "plateau"),
+    iphone("iphone-17-pro", "iPhone 17 Pro", 150, 71.9, "plateau"),
+    iphone("iphone-17-air", "iPhone 17 Air", 156.2, 74.7),
+    iphone("iphone-17", "iPhone 17", 149.6, 71.5),
+    iphone("iphone-16e", "iPhone 16e", 146.7, 71.5),
+    iphone("iphone-16-pro-max", "iPhone 16 Pro Max", 163, 77.6),
+    iphone("iphone-16-pro", "iPhone 16 Pro", 149.6, 71.5),
+    iphone("iphone-16-plus", "iPhone 16 Plus", 160.9, 77.8),
+    iphone("iphone-16", "iPhone 16", 147.6, 71.6),
+    iphone("iphone-15-pro-max", "iPhone 15 Pro Max", 159.9, 76.7),
+    iphone("iphone-15-pro", "iPhone 15 Pro", 146.6, 70.6),
+    iphone("iphone-15-plus", "iPhone 15 Plus", 160.9, 77.8),
+    iphone("iphone-15", "iPhone 15", 147.6, 71.6),
+    iphone("iphone-14-pro-max", "iPhone 14 Pro Max", 160.7, 77.6),
+    iphone("iphone-14-pro", "iPhone 14 Pro", 147.5, 71.5),
+    iphone("iphone-14-plus", "iPhone 14 Plus", 160.8, 78.1),
+    iphone("iphone-14", "iPhone 14", 146.7, 71.5),
+    iphone("iphone-13-pro-max", "iPhone 13 Pro Max", 160.8, 78.1),
+    iphone("iphone-13-pro", "iPhone 13 Pro", 146.7, 71.5),
+    iphone("iphone-13", "iPhone 13", 146.7, 71.5),
+    iphone("iphone-13-mini", "iPhone 13 mini", 131.5, 64.2),
+    iphone("iphone-12-pro-max", "iPhone 12 Pro Max", 160.8, 78.1),
+    iphone("iphone-12-pro", "iPhone 12 Pro", 146.7, 71.5),
+    iphone("iphone-12", "iPhone 12", 146.7, 71.5),
+    iphone("iphone-12-mini", "iPhone 12 mini", 131.5, 64.2),
     {id: "galaxy-s24", label: "Samsung Galaxy S24", size: {width: 71, height: 147, radius: 9, frame: 3}},
     {id: "pixel-8", label: "Google Pixel 8", size: {width: 71, height: 151, radius: 10, frame: 3}},
 ];
 
 export const cameraShapes: { shape: CameraShape; label: string }[] = [
+    {shape: "plateau", label: "Плато во всю ширину"},
     {shape: "square", label: "Квадратный блок"},
     {shape: "pill", label: "Вертикальная полоса"},
     {shape: "bar", label: "Горизонтальная полоса"},
@@ -70,6 +114,14 @@ const round = (value: number) => Math.round(value * 10) / 10;
 export function cameraPreset(shape: CameraShape, phone: PhoneSize): Camera {
     const w = phone.width;
     switch (shape) {
+        case "plateau": {
+            // Прилегает к рамке сверху и с боков, углы повторяют внутреннее скругление рамки
+            const frame = frameOf(phone);
+            return {
+                shape, x: frame, y: frame, width: round(w - frame * 2), height: round(w * .5),
+                radius: round(Math.max(phone.radius - frame, 2)),
+            };
+        }
         case "square": {
             const size = round(w * .46);
             return {shape, x: round(w * .06), y: round(w * .06), width: size, height: size, radius: round(size * .26)};
@@ -183,8 +235,8 @@ export function loadImage(src: string) {
 }
 
 export function defaultDesign(): CaseDesign {
-    const phone = phonePresets[0].size;
-    return {phone, camera: cameraPreset("square", phone), layers: []};
+    const {size: phone, camera} = phonePresets[0];
+    return {phone, camera: cameraPreset(camera ?? "square", phone), layers: []};
 }
 
 /* Сохранение в браузере. Картинки лежат внутри как data URL, поэтому может не хватить места — тогда false */
