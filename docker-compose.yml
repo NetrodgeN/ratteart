@@ -1,0 +1,17 @@
+# Локальная база для разработки: docker compose up -d
+# Порт 5433, чтобы не конфликтовать с Postgres, если он уже установлен на машине
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chehole
+      POSTGRES_PASSWORD: chehole
+      POSTGRES_DB: chehole
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
