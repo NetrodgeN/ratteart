@@ -1,11 +1,10 @@
 import type {Metadata} from "next";
 import Button from "@/components/Button/Button";
-import Footer from "@/components/Footer/Footer";
 import Gallery from "@/components/Gallery/Gallery";
-import Header from "@/components/Header/Header";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
+import PageLayout from "@/components/PageLayout/PageLayout";
 import {portfolio} from "@/data/portfolio";
 import "./portfolio.css";
 
@@ -15,8 +14,7 @@ export const metadata: Metadata = {
 
 export default function PortfolioPage() {
     return (
-        <main id="top">
-            <Header/>
+        <PageLayout>
             <Hero title="Портфолио" mascot="curious" bubble="Каждая работа — это маленькая история!">
                 <p>
                     Здесь собраны все работы, которые я нарисовал.
@@ -35,7 +33,6 @@ export default function PortfolioPage() {
             >
                 <p>Наши работы — это не просто изображения, а уникальные истории, созданные специально для тебя!</p>
             </MascotBanner>
-            <Footer/>
-        </main>
+        </PageLayout>
     );
 }

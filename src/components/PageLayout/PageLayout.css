@@ -1,0 +1,13 @@
+/* Ширина контента всех страниц задаётся здесь — через --page-width из globals.css */
+.page-layout {
+    width: min(var(--page-width), calc(100% - 36px));
+    margin: 0 auto;
+    padding: 14px 0 0;
+}
+
+@media (max-width: 680px) {
+    .page-layout {
+        width: min(var(--page-width), calc(100% - 20px));
+        padding-top: 7px;
+    }
+}

@@ -12,7 +12,7 @@ import "./Header.css";
 const menu: { label: string; href?: string }[] = [
     {label: "Главная", href: "/"},
     {label: "Портфолио", href: "/portfolio"},
-    {label: "Цены"},
+    {label: "Цены", href: "/prices"},
     {label: "Отзывы", href: "/#reviews"},
     {label: "Купить", href: "/order"},
     {label: "Конструктор", href: "/constructor"},

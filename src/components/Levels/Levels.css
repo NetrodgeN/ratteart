@@ -1,0 +1,136 @@
+.levels-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 40px;
+}
+
+.levels-head > p {
+    max-width: 330px;
+    margin: 6px 0 0 auto;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.levels-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: var(--line);
+    border-radius: 12px;
+    background: var(--paper-light);
+}
+
+.level {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 18px;
+}
+
+.level + .level {
+    border-left: var(--line);
+}
+
+.level-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 0 0 18px;
+    padding: 8px 14px;
+    border: var(--line);
+    border-radius: 10px;
+    background: var(--level-color);
+    box-shadow: 2px 3px 0 rgba(31, 33, 64, .18);
+    font-size: 28px;
+    line-height: 1;
+    text-align: center;
+}
+
+.level-title small {
+    display: block;
+    margin-top: 2px;
+    font-size: 17px;
+}
+
+.level-stars {
+    display: flex;
+    font-size: 28px;
+}
+
+.level-stars svg {
+    fill: var(--paper-light);
+}
+
+.level-body {
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    gap: 14px;
+    flex: 1;
+}
+
+.level-photo {
+    position: relative;
+    aspect-ratio: 4 / 7;
+    border: var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.level-photo img {
+    object-fit: cover;
+}
+
+.level-text {
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.level-text p {
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.level-text ul {
+    margin: 0;
+    padding-left: 16px;
+}
+
+.level-text li + li {
+    margin-top: 6px;
+}
+
+.level-rating {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    width: min(190px, 90%);
+    margin: 18px auto 0;
+    padding: 5px 10px;
+    border: var(--line);
+    border-radius: 9px;
+    background: var(--level-color);
+    font-size: 22px;
+}
+
+.level-rating .is-on {
+    fill: var(--navy);
+    color: var(--navy);
+}
+
+@media (max-width: 900px) {
+    .levels-head {
+        display: block;
+    }
+
+    .levels-head > p {
+        margin: 0 0 14px;
+    }
+
+    .levels-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .level + .level {
+        border-left: 0;
+        border-top: var(--line);
+    }
+}

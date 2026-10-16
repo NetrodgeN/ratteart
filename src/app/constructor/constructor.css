@@ -1,15 +1,4 @@
-/* Конструктору нужно больше места, чем остальным страницам */
-main.constructor-page {
-    width: min(1180px, calc(100% - 36px));
-}
-
 .constructor-tip-title {
     font-weight: 700;
     font-size: 20px !important;
-}
-
-@media (max-width: 680px) {
-    main.constructor-page {
-        width: min(100% - 20px, 1180px);
-    }
 }

@@ -1,17 +1,15 @@
-import BackTop from "@/components/BackTop/BackTop";
 import Button from "@/components/Button/Button";
-import Header from "@/components/Header/Header";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
+import PageLayout from "@/components/PageLayout/PageLayout";
 import Portfolio from "@/components/Portfolio/Portfolio";
 import QuestMenu from "@/components/QuestMenu/QuestMenu";
 import Reviews from "@/components/Reviews/Reviews";
 
 export default function Home() {
     return (
-        <main id="top">
-            <Header/>
+        <PageLayout end="backTop">
             <Hero title="Привет!" mascot="friendly" bubble="Создавай чехол своей мечты!">
                 <p className="hero-lead">Я — твой проводник в мир уникальных чехлов!</p>
                 <p>Выбирай, создавай, воплощай свои идеи вместе со мной!</p>
@@ -33,9 +31,8 @@ export default function Home() {
                     Поможем с выбором, расскажем о процессе и подскажем, что лучше подойдёт именно вам.
                 </p>
             </MascotBanner>
-            <BackTop/>
             {/* Форма заказа переехала на /order */}
             {/*<Order/>*/}
-        </main>
+        </PageLayout>
     );
 }

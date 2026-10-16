@@ -27,6 +27,25 @@
     background: var(--orange);
 }
 
+.title-wrap--navy {
+    margin-left: 0;
+}
+
+.title-wrap--navy h2 {
+    padding: 6px 26px 5px 16px;
+    gap: 12px;
+    background: var(--navy);
+    color: var(--paper-light);
+}
+
+.title-wrap--navy .title-shadow {
+    display: none;
+}
+
+.title-logo {
+    flex: 0 0 auto;
+}
+
 .title-shadow {
     position: absolute;
     inset: 4px -4px -4px 4px;
