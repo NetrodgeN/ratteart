@@ -1,6 +1,6 @@
 import Icon from "@/components/Icon/Icon";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
-import type {FaqTopic} from "@/data/faq";
+import type {FaqTopic} from "@/lib/content";
 import "./FaqList.css";
 
 /** Вопросы по темам: слева оглавление, справа раскрывающиеся вопросы (нативный details, без JS) */

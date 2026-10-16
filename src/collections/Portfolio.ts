@@ -1,0 +1,45 @@
+import type {CollectionConfig} from "payload";
+import {isAdmin, isLoggedIn} from "../access";
+
+/** Работы для портфолио. Порядок на сайте — как в списке админки (перетаскиванием) */
+export const Portfolio: CollectionConfig = {
+    slug: "portfolio",
+    labels: {singular: "Работа", plural: "Портфолио"},
+    orderable: true,
+    admin: {
+        useAsTitle: "title",
+        defaultColumns: ["title", "type", "photo"],
+        group: "Контент",
+        description: "Порядок работ на сайте такой же, как здесь: перетащите строку, чтобы поменять.",
+    },
+    access: {
+        read: () => true,
+        create: isLoggedIn,
+        update: isLoggedIn,
+        delete: isAdmin,
+    },
+    fields: [
+        {name: "title", label: "Название", type: "text", required: true},
+        {
+            name: "type",
+            label: "Категория",
+            type: "select",
+            required: true,
+            defaultValue: "аниме",
+            options: [
+                {label: "Аниме", value: "аниме"},
+                {label: "Игры", value: "игры"},
+                {label: "Другое", value: "другое"},
+            ],
+        },
+        {name: "photo", label: "Фото", type: "upload", relationTo: "media", required: true},
+        {
+            name: "likes",
+            label: "Стартовые лайки",
+            type: "number",
+            defaultValue: 0,
+            min: 0,
+            admin: {description: "Пока нет общего счётчика, сайт показывает это число плюс лайк посетителя"},
+        },
+    ],
+};

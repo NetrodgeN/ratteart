@@ -7,12 +7,17 @@ import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
 import PriceTable from "@/components/PriceTable/PriceTable";
 import Services from "@/components/Services/Services";
+import {getPrices} from "@/lib/content";
 
 export const metadata: Metadata = {
     title: "Цены · Кастомные чехлы",
 };
 
-export default function PricesPage() {
+// Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
+export const dynamic = "force-dynamic";
+
+export default async function PricesPage() {
+    const {levels, rows} = await getPrices();
     return (
         <PageLayout>
             <Hero title="Прайс-лист" mascot="friendly"
@@ -20,8 +25,8 @@ export default function PricesPage() {
                 <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
             </Hero>
             <Services/>
-            <Levels/>
-            <PriceTable/>
+            <Levels levels={levels}/>
+            <PriceTable levels={levels} rows={rows}/>
             <MascotBanner
                 mascot="peek"
                 inline

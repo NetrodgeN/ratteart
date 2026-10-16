@@ -5,10 +5,14 @@ import path from "path";
 import {buildConfig} from "payload";
 import sharp from "sharp";
 import {fileURLToPath} from "url";
+import {FaqTopics} from "./collections/FaqTopics";
 import {Media} from "./collections/Media";
 import {OrderFiles} from "./collections/OrderFiles";
 import {Orders} from "./collections/Orders";
+import {Portfolio} from "./collections/Portfolio";
+import {Reviews} from "./collections/Reviews";
 import {Users} from "./collections/Users";
+import {Prices} from "./globals/Prices";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -29,7 +33,8 @@ export default buildConfig({
         supportedLanguages: {ru},
         fallbackLanguage: "ru",
     },
-    collections: [Orders, OrderFiles, Media, Users],
+    collections: [Orders, OrderFiles, Portfolio, Reviews, FaqTopics, Media, Users],
+    globals: [Prices],
     editor: lexicalEditor(),
     secret: process.env.PAYLOAD_SECRET || "",
     typescript: {

@@ -6,8 +6,13 @@ import PageLayout from "@/components/PageLayout/PageLayout";
 import Portfolio from "@/components/Portfolio/Portfolio";
 import QuestMenu from "@/components/QuestMenu/QuestMenu";
 import Reviews from "@/components/Reviews/Reviews";
+import {getPortfolio, getReviews} from "@/lib/content";
 
-export default function Home() {
+// Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+    const [portfolio, reviews] = await Promise.all([getPortfolio(), getReviews()]);
     return (
         <PageLayout end="backTop">
             <Hero title="Привет!" mascot="friendly" bubble="Создавай чехол своей мечты!">
@@ -15,8 +20,8 @@ export default function Home() {
                 <p>Выбирай, создавай, воплощай свои идеи вместе со мной!</p>
             </Hero>
             <QuestMenu/>
-            <Portfolio/>
-            <Reviews/>
+            <Portfolio items={portfolio}/>
+            <Reviews reviews={reviews}/>
             <MascotBanner
                 mascot="helper"
                 note="Мы здесь, чтобы помочь!"

@@ -5,14 +5,18 @@ import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
-import {portfolio} from "@/data/portfolio";
+import {getPortfolio} from "@/lib/content";
 import "./portfolio.css";
 
 export const metadata: Metadata = {
     title: "Портфолио · Кастомные чехлы",
 };
 
-export default function PortfolioPage() {
+// Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
+export const dynamic = "force-dynamic";
+
+export default async function PortfolioPage() {
+    const portfolio = await getPortfolio();
     return (
         <PageLayout>
             <Hero title="Портфолио" mascot="curious" bubble="Каждая работа — это маленькая история!">

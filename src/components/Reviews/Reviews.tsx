@@ -5,20 +5,15 @@ import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
-import {portfolio} from "@/data/portfolio";
+import type {Review} from "@/lib/content";
 import "./Reviews.css";
 
-/** work — id работы из портфолио, её фото показывается рядом с отзывом */
-const reviews = [
-    {name: "Анна К.", score: 5, text: "Очень довольна результатом! Чехол получился даже лучше, чем я ожидала. Спасибо!", work: "blue-maiden"},
-    {name: "Лера", score: 5, text: "Мой любимый персонаж теперь всегда со мной. Спасибо!", work: "sakura"},
-    {name: "Саша", score: 5, text: "Очень бережная работа и приятное общение на каждом этапе.", work: "silver-swordsman"},
-];
-
-export default function Reviews() {
+/** Карусель отзывов. Рядом с отзывом — фото работы из портфолио, если она указана */
+export default function Reviews({reviews}: { reviews: Review[] }) {
     const [active, setActive] = useState(0);
     const review = reviews[active];
-    const work = portfolio.find((item) => item.id === review.work);
+    if (!review) return null;
+    const work = review.work;
 
     const changeReview = (direction: number) => {
         setActive((active + direction + reviews.length) % reviews.length);

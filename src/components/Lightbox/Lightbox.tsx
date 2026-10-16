@@ -5,7 +5,7 @@ import {createPortal} from "react-dom";
 import Button from "@/components/Button/Button";
 import LikeButton from "@/components/LikeButton/LikeButton";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
-import type {PortfolioItem} from "@/data/portfolio";
+import type {PortfolioItem} from "@/lib/content";
 import "./Lightbox.css";
 
 const MIN_ZOOM = 1;

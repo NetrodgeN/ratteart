@@ -1,12 +1,5 @@
-export type FaqTopic = {
-    /** Якорь раздела: /faq#order */
-    id: string;
-    title: string;
-    questions: { question: string; answer: string }[];
-};
-
-// Ответы — шаблон, заменить на настоящие
-export const faq: FaqTopic[] = [
+/* Стартовые вопросы. Ответы — шаблон, художник заменит их в админке */
+export const faqSeed: { id: string; title: string; questions: { question: string; answer: string }[] }[] = [
     {
         id: "order",
         title: "Заказ",

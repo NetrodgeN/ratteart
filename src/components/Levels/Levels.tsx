@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Icon from "@/components/Icon/Icon";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
-import {levels} from "@/data/prices";
+import type {Level} from "@/lib/content";
 import {asset} from "@/lib/asset";
 import "./Levels.css";
 
 /** Три уровня сложности рисунка с примерами работ */
-export default function Levels() {
+export default function Levels({levels}: { levels: Level[] }) {
     return (
         <section className="levels paper-panel titled-panel" aria-label="Уровни сложности">
             <div className="levels-head">

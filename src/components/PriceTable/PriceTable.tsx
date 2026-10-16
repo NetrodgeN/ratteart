@@ -1,11 +1,11 @@
 import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
-import {formatPrice, levels, priceRows} from "@/data/prices";
+import {formatPrice, type Level, type PriceRow} from "@/lib/content";
 import "./PriceTable.css";
 
 /** Таблица цен по уровням сложности и маскот с формулой итоговой цены */
-export default function PriceTable() {
+export default function PriceTable({levels, rows}: { levels: Level[]; rows: PriceRow[] }) {
     return (
         <section className="price-table paper-panel titled-panel" id="prices" aria-label="Цены">
             <SectionTitle variant="navy">Цены</SectionTitle>
@@ -31,7 +31,7 @@ export default function PriceTable() {
                     </tr>
                     </thead>
                     <tbody>
-                    {priceRows.map((row) => (
+                    {rows.map((row) => (
                         <tr key={row.title}>
                             <td className="price-icon"><Icon name={row.icon} size={24}/></td>
                             <th scope="row">

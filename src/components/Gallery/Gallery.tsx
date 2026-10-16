@@ -4,7 +4,7 @@ import {useState} from "react";
 import LikeButton from "@/components/LikeButton/LikeButton";
 import Lightbox from "@/components/Lightbox/Lightbox";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
-import type {PortfolioItem} from "@/data/portfolio";
+import type {PortfolioItem} from "@/lib/content";
 import {useLikes} from "@/lib/useLikes";
 import "./Gallery.css";
 

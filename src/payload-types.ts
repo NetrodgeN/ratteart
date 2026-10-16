@@ -69,6 +69,9 @@ export interface Config {
   collections: {
     orders: Order;
     'order-files': OrderFile;
+    portfolio: Portfolio;
+    reviews: Review;
+    'faq-topics': FaqTopic;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -80,6 +83,9 @@ export interface Config {
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'order-files': OrderFilesSelect<false> | OrderFilesSelect<true>;
+    portfolio: PortfolioSelect<false> | PortfolioSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    'faq-topics': FaqTopicsSelect<false> | FaqTopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -91,8 +97,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    prices: Price;
+  };
+  globalsSelect: {
+    prices: PricesSelect<false> | PricesSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -171,6 +181,25 @@ export interface OrderFile {
   focalY?: number | null;
 }
 /**
+ * Порядок работ на сайте такой же, как здесь: перетащите строку, чтобы поменять.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolio".
+ */
+export interface Portfolio {
+  id: number;
+  _order?: string | null;
+  title: string;
+  type: 'аниме' | 'игры' | 'другое';
+  photo: number | Media;
+  /**
+   * Пока нет общего счётчика, сайт показывает это число плюс лайк посетителя
+   */
+  likes?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -188,6 +217,43 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  _order?: string | null;
+  name: string;
+  score: number;
+  text: string;
+  /**
+   * Её фото показывается рядом с отзывом
+   */
+  work?: (number | null) | Portfolio;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Порядок тем на странице такой же, как здесь: перетащите строку, чтобы поменять.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faq-topics".
+ */
+export interface FaqTopic {
+  id: number;
+  _order?: string | null;
+  title: string;
+  questions?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -247,6 +313,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'order-files';
         value: number | OrderFile;
+      } | null)
+    | ({
+        relationTo: 'portfolio';
+        value: number | Portfolio;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'faq-topics';
+        value: number | FaqTopic;
       } | null)
     | ({
         relationTo: 'media';
@@ -336,6 +414,49 @@ export interface OrderFilesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolio_select".
+ */
+export interface PortfolioSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  type?: T;
+  photo?: T;
+  likes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  score?: T;
+  text?: T;
+  work?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faq-topics_select".
+ */
+export interface FaqTopicsSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  questions?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -415,6 +536,124 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prices".
+ */
+export interface Price {
+  id: number;
+  easy: {
+    title: string;
+    lead: string;
+    points?:
+      | {
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    photo: number | Media;
+  };
+  medium: {
+    title: string;
+    lead: string;
+    points?:
+      | {
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    photo: number | Media;
+  };
+  hard: {
+    title: string;
+    lead: string;
+    points?:
+      | {
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    photo: number | Media;
+  };
+  sketch: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  painting: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  caseNote: string;
+  deliveryNote: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prices_select".
+ */
+export interface PricesSelect<T extends boolean = true> {
+  easy?:
+    | T
+    | {
+        title?: T;
+        lead?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        photo?: T;
+      };
+  medium?:
+    | T
+    | {
+        title?: T;
+        lead?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        photo?: T;
+      };
+  hard?:
+    | T
+    | {
+        title?: T;
+        lead?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        photo?: T;
+      };
+  sketch?:
+    | T
+    | {
+        easy?: T;
+        medium?: T;
+        hard?: T;
+      };
+  painting?:
+    | T
+    | {
+        easy?: T;
+        medium?: T;
+        hard?: T;
+      };
+  caseNote?: T;
+  deliveryNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

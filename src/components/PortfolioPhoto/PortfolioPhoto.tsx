@@ -1,6 +1,5 @@
 import Image from "next/image";
-import CaseArt from "@/components/CaseArt/CaseArt";
-import type {PortfolioItem} from "@/data/portfolio";
+import type {PortfolioItem} from "@/lib/content";
 import {asset} from "@/lib/asset";
 import "./PortfolioPhoto.css";
 
@@ -10,23 +9,14 @@ export default function PortfolioPhoto({item, sizes, eager = false}: {
     sizes: string;
     eager?: boolean;
 }) {
-    if (item.src) {
-        return (
-            <Image
-                src={asset(item.src)}
-                alt={item.title}
-                fill
-                sizes={sizes}
-                loading={eager ? "eager" : "lazy"}
-                className="portfolio-photo"
-            />
-        );
-    }
-
     return (
-        <div className="portfolio-photo portfolio-photo-placeholder" style={{background: item.bg}} role="img"
-             aria-label={item.title}>
-            <CaseArt color={item.color} symbol={item.symbol}/>
-        </div>
+        <Image
+            src={asset(item.src)}
+            alt={item.title}
+            fill
+            sizes={sizes}
+            loading={eager ? "eager" : "lazy"}
+            className="portfolio-photo"
+        />
     );
 }

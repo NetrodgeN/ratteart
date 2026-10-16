@@ -5,13 +5,17 @@ import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
-import {faq} from "@/data/faq";
+import {getFaq} from "@/lib/content";
 
 export const metadata: Metadata = {
     title: "Вопросы · Кастомные чехлы",
 };
 
-export default function FaqPage() {
+// Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
+export const dynamic = "force-dynamic";
+
+export default async function FaqPage() {
+    const faq = await getFaq();
     return (
         <PageLayout>
             <Hero title="Вопросы" mascot="curious" bubble="Не нашёл ответ? Спроси меня!">
