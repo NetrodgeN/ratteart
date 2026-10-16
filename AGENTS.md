@@ -19,6 +19,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/components/Button/` - Shared UI-kit button: props `color`, `size` (`sm`/`md`/`lg`/`icon`), `fullWidth`, `iconStart`/`iconEnd`, `href` (renders a `next/link`). Base styles and sizes in `Button.css`, color variants in `Button.colors.css`. Use it for all button-looking buttons
 - `src/components/PageLayout/` - Wrapper for every page: `Header`, content width (`--page-width` in `globals.css`), bottom `end` = `footer` / `backTop` / `none`. New pages must use it instead of their own `<main>`
 - `src/app/prices/page.tsx` - Prices page (`/prices`): `Services`, `Levels`, `PriceTable`; data in `src/data/prices.ts`
+- `src/app/faq/page.tsx` - FAQ page (`/faq`): `FaqList` (topics + native `<details>`); questions in `src/data/faq.ts` (answers are placeholders)
 - `src/app/ui-kit/page.tsx` - Showcase page (`/ui-kit`) with all Button variants
 - `src/app/portfolio/page.tsx` - Portfolio page (`/portfolio`): `Hero`, 3×3 `Gallery` (pages of 9) with likes and a zoomable `Lightbox`, `MascotBanner`
 - `src/app/order/page.tsx` - Order form page (`/order`), target of all "заказ / написать нам" buttons; shows the design added from the constructor

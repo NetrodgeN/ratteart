@@ -34,7 +34,7 @@
 .header-nav {
     display: grid;
     grid-template-columns: repeat(4, auto);
-    justify-content: start;
+    margin-left: auto;
     column-gap: 10px;
     row-gap: 2px;
 }
@@ -95,18 +95,17 @@
         height: 42px;
     }
 
-    .header-nav {
-        column-gap: 0;
-    }
+}
 
-    .header-nav a, .header-nav span {
-        font-size: 14px;
-        padding: 1px 6px;
+/* Компьютер — меню в шапке, бургер не нужен */
+@media (min-width: 1025px) {
+    .header-burger, .header-dropdown {
+        display: none;
     }
 }
 
-/* На узких экранах остаётся только бургер */
-@media (max-width: 480px) {
+/* Планшет и телефон — только бургер */
+@media (max-width: 1024px) {
     .header-nav {
         display: none;
     }

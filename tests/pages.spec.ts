@@ -4,6 +4,7 @@ const pages = [
     {path: "/", title: "Привет!"},
     {path: "/portfolio", title: "Портфолио"},
     {path: "/prices", title: "Прайс-лист"},
+    {path: "/faq", title: "Вопросы"},
     {path: "/constructor", title: "Конструктор чехла"},
     {path: "/order"},
 ];
@@ -56,4 +57,26 @@ test("активный пункт меню подсвечен", async ({page, is
     test.skip(isMobile, "на телефоне меню спрятано в бургер");
     await page.goto("/prices");
     await expect(page.locator(".header-nav [aria-current=page]")).toHaveText("Цены");
+});
+
+test("бургер только на планшете и телефоне", async ({page, isMobile}) => {
+    await page.goto("/");
+    const burger = page.getByRole("button", {name: "Открыть меню"});
+    if (isMobile) {
+        await expect(burger).toBeVisible();
+        await expect(page.locator(".header-nav")).toBeHidden();
+        await burger.click();
+        await expect(page.getByRole("navigation", {name: "Меню"}).getByRole("link", {name: "Вопросы"})).toBeVisible();
+    } else {
+        await expect(burger).toBeHidden();
+        await expect(page.locator(".header-nav")).toBeVisible();
+    }
+});
+
+test("вопрос раскрывается по клику", async ({page}) => {
+    await page.goto("/faq");
+    const item = page.locator(".faq-item").first();
+    await expect(item.locator(".faq-answer")).toBeHidden();
+    await item.locator("summary").click();
+    await expect(item.locator(".faq-answer")).toBeVisible();
 });

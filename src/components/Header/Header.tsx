@@ -16,7 +16,7 @@ const menu: { label: string; href?: string }[] = [
     {label: "Отзывы", href: "/#reviews"},
     {label: "Купить", href: "/order"},
     {label: "Конструктор", href: "/constructor"},
-    {label: "Вопросы"},
+    {label: "Вопросы", href: "/faq"},
     {label: "Мой аккаунт"},
 ];
 

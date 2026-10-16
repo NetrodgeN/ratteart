@@ -1,7 +1,9 @@
 import {defineConfig, devices} from "@playwright/test";
 
-// 127.0.0.1, а не localhost: Node резолвит localhost в ::1, а dev-сервер слушает только IPv4
-const baseURL = "http://127.0.0.1:8443";
+// Браузер открывает localhost: dev-сервер Next отдаёт JS только своему origin, на 127.0.0.1 страница не гидрируется.
+// Проверка запуска сервера идёт из Node, а он резолвит localhost в ::1, где dev-сервер не слушает, — поэтому 127.0.0.1
+const baseURL = "http://localhost:8443";
+const serverURL = "http://127.0.0.1:8443";
 
 export default defineConfig({
     testDir: "./tests",
@@ -21,7 +23,7 @@ export default defineConfig({
     // Если dev-сервер уже запущен (pnpm dev) — тесты используют его
     webServer: {
         command: "pnpm dev",
-        url: baseURL,
+        url: serverURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
     },
