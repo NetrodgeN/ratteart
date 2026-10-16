@@ -64,6 +64,13 @@ export const Orders: CollectionConfig = {
                 {name: "level", label: "Уровень сложности", type: "select", options: orderLevels},
             ],
         },
+        {
+            name: "product",
+            label: "Готовый чехол",
+            type: "relationship",
+            relationTo: "products",
+            admin: {description: "Заполнено, если клиент покупает готовый чехол с витрины /shop"},
+        },
         {name: "idea", label: "Идея", type: "textarea", required: true},
         {
             name: "preview",

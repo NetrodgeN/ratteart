@@ -159,3 +159,18 @@
     text-decoration: underline;
     cursor: pointer;
 }
+
+/* Готовый чехол с витрины (/order?product=id) */
+.order-design .order-product-photo {
+    position: relative;
+    width: 90px;
+    aspect-ratio: 4 / 5;
+    flex: 0 0 auto;
+    border: var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.order-product-photo img {
+    object-fit: cover;
+}

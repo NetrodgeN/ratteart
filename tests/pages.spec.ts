@@ -6,6 +6,7 @@ const pages = [
     {path: "/prices", title: "Прайс-лист"},
     {path: "/faq", title: "Вопросы"},
     {path: "/constructor", title: "Конструктор чехла"},
+    {path: "/shop", title: "Готовые чехлы"},
     {path: "/order"},
     {path: "/privacy", title: "Политика конфиденциальности"},
 ];
@@ -52,6 +53,26 @@ test("у всех страниц одна ширина контента", async 
         widths.add(Math.round(box!.width));
     }
     expect(widths.size).toBe(1);
+});
+
+test("у страниц с шапкой одна высота hero", async ({page}) => {
+    const heights = new Set<number>();
+    for (const {path, title} of pages) {
+        if (!title || path === "/privacy") continue;
+        await page.goto(path);
+        const box = await page.locator(".hero").boundingBox();
+        heights.add(Math.round(box!.height));
+    }
+    expect(heights.size).toBe(1);
+});
+
+test("подписи квестов на главной кликабельны", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
+    await expect(page).toHaveURL(/\/prices$/);
+    await page.goto("/");
+    await page.getByRole("link", {name: "Купить готовые"}).click();
+    await expect(page).toHaveURL(/\/shop$/);
 });
 
 test("активный пункт меню подсвечен", async ({page, isMobile}) => {

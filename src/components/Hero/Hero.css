@@ -1,10 +1,13 @@
+/* Высота одинаковая на всех страницах: под самый длинный текст из имеющихся.
+   Если текст не влезает — шапка вырастет, поэтому подписи в hero держим короткими */
 .hero {
+    --hero-height: 280px;
     position: relative;
     margin-top: 16px;
     display: grid;
     grid-template-columns: 1fr minmax(260px, 1fr);
     align-items: center;
-    min-height: 260px;
+    min-height: var(--hero-height);
     border: 2.5px solid var(--ink);
     border-radius: 16px;
     overflow: hidden;
@@ -117,7 +120,11 @@
 
 @media (max-width: 680px) {
     .hero {
+        --hero-height: 430px;
         grid-template-columns: 1fr;
+        /* Лишняя высота уходит под текст, маскот всегда внизу */
+        grid-template-rows: 1fr auto;
+        align-items: start;
         margin-top: 10px;
     }
 

@@ -70,6 +70,7 @@ export interface Config {
     orders: Order;
     'order-files': OrderFile;
     portfolio: Portfolio;
+    products: Product;
     reviews: Review;
     'faq-topics': FaqTopic;
     media: Media;
@@ -84,6 +85,7 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'order-files': OrderFilesSelect<false> | OrderFilesSelect<true>;
     portfolio: PortfolioSelect<false> | PortfolioSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'faq-topics': FaqTopicsSelect<false> | FaqTopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -146,6 +148,10 @@ export interface Order {
   contact: string;
   phoneModel?: string | null;
   level?: ('easy' | 'medium' | 'hard') | null;
+  /**
+   * Заполнено, если клиент покупает готовый чехол с витрины /shop
+   */
+  product?: (number | null) | Product;
   idea: string;
   preview?: (number | null) | OrderFile;
   sources?: (number | OrderFile)[] | null;
@@ -161,6 +167,50 @@ export interface Order {
   consentAt: string;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Порядок чехлов на сайте такой же, как здесь: перетащите строку, чтобы поменять. Проданные остаются на сайте с пометкой «Продан» — скройте их снятием галочки «Показывать на сайте».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  _order?: string | null;
+  /**
+   * Купить можно только чехол «В наличии»
+   */
+  status: 'available' | 'reserved' | 'sold';
+  visible?: boolean | null;
+  title: string;
+  phoneModel: string;
+  price: number;
+  photo: number | Media;
+  /**
+   * Пара предложений: что нарисовано, материал, особенности
+   */
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -198,25 +248,6 @@ export interface Portfolio {
   likes?: number | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -319,6 +350,10 @@ export interface PayloadLockedDocument {
         value: number | Portfolio;
       } | null)
     | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
         relationTo: 'reviews';
         value: number | Review;
       } | null)
@@ -387,6 +422,7 @@ export interface OrdersSelect<T extends boolean = true> {
   contact?: T;
   phoneModel?: T;
   level?: T;
+  product?: T;
   idea?: T;
   preview?: T;
   sources?: T;
@@ -422,6 +458,22 @@ export interface PortfolioSelect<T extends boolean = true> {
   type?: T;
   photo?: T;
   likes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  _order?: T;
+  status?: T;
+  visible?: T;
+  title?: T;
+  phoneModel?: T;
+  price?: T;
+  photo?: T;
+  description?: T;
   updatedAt?: T;
   createdAt?: T;
 }

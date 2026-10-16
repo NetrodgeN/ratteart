@@ -1,11 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {startTransition, useActionState, useEffect, useRef, useState} from "react";
 import {type OrderState, submitOrder} from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
 import CaseCanvas, {exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
+import {asset} from "@/lib/asset";
 import {type CaseDesign, clearOrderDesign, loadOrderDesign} from "@/lib/caseDesign";
+import type {Product} from "@/lib/content";
+import {formatPrice} from "@/lib/formatPrice";
 import "./Order.css";
 
 /** Добавляет к форме макет: JSON без картинок, сами картинки файлами и PNG-превью */
@@ -26,12 +30,15 @@ async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGE
 
 const initialState: OrderState = {status: "idle"};
 
-export default function Order() {
+/** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем */
+export default function Order({product}: { product?: Product }) {
     // Макет из конструктора («Добавить в заказ»)
     const [design, setDesign] = useState<CaseDesign | null>(null);
     const svgRef = useRef<SVGSVGElement>(null);
 
-    useEffect(() => setDesign(loadOrderDesign()), []);
+    useEffect(() => {
+        if (!product) setDesign(loadOrderDesign());
+    }, [product]);
 
     const [state, formAction, pending] = useActionState(async (prev: OrderState, formData: FormData) => {
         if (design) {
@@ -59,6 +66,18 @@ export default function Order() {
                 <span className="mini-kicker">НОВЫЙ КВЕСТ</span>
                 <h2>{sent ? "Заявка отправлена!" : "Для связи со мной"}</h2>
                 <p>{sent ? "Мия скоро напишет тебе для уточнения деталей." : "Оставь контакты и пару слов об идее. Я отвечу в течение дня."}</p>
+                {product && !sent && (
+                    <div className="order-design">
+                        <div className="order-product-photo">
+                            <Image src={asset(product.src)} alt={product.title} fill sizes="90px"/>
+                        </div>
+                        <div>
+                            <b>{product.title}</b>
+                            <span>{product.phoneModel} · {formatPrice(product.price)}</span>
+                            <Link href="/order" className="plain-link">заказать свой дизайн</Link>
+                        </div>
+                    </div>
+                )}
                 {design && !sent && (
                     <div className="order-design">
                         <CaseCanvas design={design} svgRef={svgRef}/>
@@ -85,20 +104,33 @@ export default function Order() {
                 }}>
                     <label>Как тебя зовут?<input required name="name" maxLength={100} placeholder="Твоё имя"/></label>
                     <label>Куда написать?<input required name="contact" maxLength={200} placeholder="@ник или почта"/></label>
-                    <label>Модель телефона<input name="phoneModel" maxLength={100} placeholder="Например, iPhone 16 Pro"/></label>
-                    <label>
-                        Уровень сложности
-                        <select name="level" defaultValue="">
-                            <option value="">Пока не знаю</option>
-                            <option value="easy">Лёгкий</option>
-                            <option value="medium">Средний</option>
-                            <option value="hard">Сложный</option>
-                        </select>
-                    </label>
-                    <label className="order-wide">
-                        Твоя идея
-                        <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания..."/>
-                    </label>
+                    {product ? (
+                        <>
+                            <input type="hidden" name="product" value={product.id}/>
+                            <label className="order-wide">
+                                Комментарий к покупке
+                                <textarea required name="idea" maxLength={3000}
+                                          defaultValue={`Хочу купить готовый чехол «${product.title}» (${product.phoneModel}).`}/>
+                            </label>
+                        </>
+                    ) : (
+                        <>
+                            <label>Модель телефона<input name="phoneModel" maxLength={100} placeholder="Например, iPhone 16 Pro"/></label>
+                            <label>
+                                Уровень сложности
+                                <select name="level" defaultValue="">
+                                    <option value="">Пока не знаю</option>
+                                    <option value="easy">Лёгкий</option>
+                                    <option value="medium">Средний</option>
+                                    <option value="hard">Сложный</option>
+                                </select>
+                            </label>
+                            <label className="order-wide">
+                                Твоя идея
+                                <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания..."/>
+                            </label>
+                        </>
+                    )}
                     {/* Ловушка для ботов: людям не видна */}
                     <label className="order-trap" aria-hidden="true">
                         Сайт<input name="website" tabIndex={-1} autoComplete="off"/>

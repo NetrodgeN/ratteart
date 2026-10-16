@@ -1,4 +1,4 @@
-/* Начальное наполнение базы: портфолио, отзывы, вопросы, цены.
+/* Начальное наполнение базы: портфолио, отзывы, готовые чехлы, вопросы, цены.
    Запуск: pnpm seed. Каждая часть заполняется, только если она пустая, — правки из админки не затираются */
 import config from "@payload-config";
 import path from "path";
@@ -6,6 +6,7 @@ import {getPayload} from "payload";
 import {faqSeed} from "./faq";
 import {portfolioSeed, reviewsSeed} from "./portfolio";
 import {levelsSeed, priceTableSeed} from "./prices";
+import {productsSeed} from "./products";
 
 const payload = await getPayload({config});
 const log = (message: string) => payload.logger.info(`seed: ${message}`);
@@ -44,6 +45,18 @@ if ((await payload.count({collection: "reviews"})).totalDocs === 0) {
         });
     }
     log(`отзывы — ${reviewsSeed.length}`);
+}
+
+// --- Готовые чехлы ---
+if ((await payload.count({collection: "products"})).totalDocs === 0) {
+    // Если стартовые работы из портфолио уже заменены, берём по очереди фото тех работ, что есть сейчас
+    const {docs: works} = await payload.find({collection: "portfolio", sort: "_order", limit: productsSeed.length, depth: 0});
+    for (const [index, {photo, ...product}] of productsSeed.entries()) {
+        const photoId = portfolioIds.get(photo)?.photo ?? (works.length ? works[index % works.length].photo as number : undefined);
+        if (!photoId) throw new Error("Нет фото для готовых чехлов: сначала нужно портфолио");
+        await payload.create({collection: "products", data: {...product, photo: photoId}});
+    }
+    log(`готовые чехлы — ${productsSeed.length}`);
 }
 
 // --- Вопросы ---

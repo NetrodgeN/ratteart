@@ -3,13 +3,14 @@ import Button, {type ButtonColor} from "@/components/Button/Button";
 import Icon, {type IconName} from "@/components/Icon/Icon";
 import "./QuestMenu.css";
 
-/** Без href — раздел ещё не готов, кнопка пока ничего не делает */
+/** Без href — раздел ещё не готов, кнопка пока ничего не делает.
+    Отдельной страницы «Обучение» пока нет — ведёт на вопросы, где описан процесс заказа */
 const quests: { label: string; text: string; color: ButtonColor; icon: IconName; href?: string }[] = [
     {label: "Новый заказ", text: "Заполните форму для оформления заказа", color: "green", icon: "gamepad", href: "/order"},
-    {label: "Обучение", text: "Ознакомьтесь с этапами: от эскиза до готовой работы", color: "yellow", icon: "book"},
-    {label: "Цены", text: "Прайс-лист и руководство по ценообразованию", color: "pink", icon: "tag"},
+    {label: "Обучение", text: "Ознакомьтесь с этапами: от эскиза до готовой работы", color: "yellow", icon: "book", href: "/faq"},
+    {label: "Цены", text: "Прайс-лист и руководство по ценообразованию", color: "pink", icon: "tag", href: "/prices"},
     {label: "Конструктор", text: "Инструмент, который поможет визуализировать твою задумку", color: "blue", icon: "gear", href: "/constructor"},
-    {label: "Купить готовые", text: "Уже расписанные чехлы ищут своих владельцев", color: "purple", icon: "sparkle", href: "/portfolio"},
+    {label: "Купить готовые", text: "Уже расписанные чехлы ищут своих владельцев", color: "purple", icon: "sparkle", href: "/shop"},
 ];
 
 export default function QuestMenu() {

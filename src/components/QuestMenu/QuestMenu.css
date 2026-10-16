@@ -11,8 +11,6 @@
 }
 
 .quest-button .btn__icon {
-    position: absolute;
-    left: 22px;
     font-size: 1.15em;
 }
 
@@ -67,11 +65,6 @@ a.quest-note:hover {
         --btn-font: 18px;
         --btn-px: 8px;
         --btn-lift: 3px;
-        padding-left: 34px;
-    }
-
-    .quest-button .btn__icon {
-        left: 10px;
     }
 
     .quest-note {

@@ -9,14 +9,8 @@ const design = {
     layers: [{id: "l1", name: "dot", src: PIXEL, naturalWidth: 1, naturalHeight: 1, cx: 35, cy: 70, width: 40, height: 40, rotation: 0, flipX: false}],
 };
 
-/** Токен тестового админа (создаётся в tests/global-setup.ts) */
-async function adminToken(request: APIRequestContext) {
-    const response = await request.post("/api/users/login", {
-        data: {email: process.env.TEST_ADMIN_EMAIL, password: process.env.TEST_ADMIN_PASSWORD},
-    });
-    expect(response.ok()).toBe(true);
-    return (await response.json()).token as string;
-}
+/** Токен тестового админа: вход один на все тесты в tests/global-setup.ts — параллельные входы сбивают сессии */
+const adminToken = () => process.env.TEST_ADMIN_TOKEN!;
 
 async function findOrder(request: APIRequestContext, token: string, name: string) {
     const response = await request.get(`/api/orders?where[name][equals]=${encodeURIComponent(name)}&depth=1`, {
@@ -48,7 +42,7 @@ test("заявка с макетом из конструктора попада�
     // Макет после отправки убран из браузера
     expect(await page.evaluate(() => localStorage.getItem("constructor-order-design"))).toBeNull();
 
-    const token = await adminToken(request);
+    const token = adminToken();
     const order = await findOrder(request, token, name);
     expect(order).toMatchObject({status: "new", contact: "@e2e_test", phoneModel: "iPhone 16", level: "medium"});
     expect(order.consentAt).toBeTruthy();
@@ -75,7 +69,7 @@ test("без согласия заявка не отправляется", async
     await page.getByRole("button", {name: "отправить заявку"}).click();
 
     await expect(page.getByRole("heading", {name: "Для связи со мной"})).toBeVisible();
-    expect(await findOrder(request, await adminToken(request), name)).toBeUndefined();
+    expect(await findOrder(request, adminToken(), name)).toBeUndefined();
 });
 
 test("заказы недоступны без входа", async ({request}) => {

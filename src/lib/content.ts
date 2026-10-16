@@ -49,7 +49,7 @@ export type PriceRow = {
     note: string;
 } & ({ prices: Record<LevelId, number> } | { text: string });
 
-export const formatPrice = (value: number) => `${value.toLocaleString("ru-RU")} ₽`;
+export {formatPrice} from "@/lib/formatPrice";
 
 const LEVEL_IDS: LevelId[] = ["easy", "medium", "hard"];
 
@@ -112,4 +112,64 @@ export const getPrices = cache(async (): Promise<{ levels: Level[]; rows: PriceR
         {icon: "truck", title: "Доставка", note: "входит в итоговую цену", text: prices.deliveryNote},
     ];
     return {levels, rows};
+});
+
+export type ProductStatus = "available" | "reserved" | "sold";
+
+export type Product = {
+    id: string;
+    title: string;
+    phoneModel: string;
+    price: number;
+    status: ProductStatus;
+    description: string;
+    /** Пропорции фото (ширина / высота) */
+    ratio: number;
+    src: string;
+};
+
+const toProduct = (doc: {
+    id: number;
+    title: string;
+    phoneModel: string;
+    price: number;
+    status: ProductStatus;
+    description?: string | null;
+    photo: number | Media;
+}): Product => {
+    const photo = typeof doc.photo === "object" ? doc.photo : null;
+    return {
+        id: String(doc.id),
+        title: doc.title,
+        phoneModel: doc.phoneModel,
+        price: doc.price,
+        status: doc.status,
+        description: doc.description ?? "",
+        ratio: photo?.width && photo.height ? photo.width / photo.height : 4 / 5,
+        src: mediaUrl(photo),
+    };
+};
+
+/** Готовые чехлы для витрины — только отмеченные «Показывать на сайте» */
+export const getProducts = cache(async (): Promise<Product[]> => {
+    const {docs} = await (await payload()).find({
+        collection: "products",
+        where: {visible: {equals: true}},
+        sort: "_order",
+        limit: 200,
+        depth: 1,
+    });
+    return docs.map(toProduct);
+});
+
+/** Один чехол для формы заказа (/order?product=id). Скрытый или несуществующий — undefined */
+export const getProduct = cache(async (id: string): Promise<Product | undefined> => {
+    if (!/^\d+$/.test(id)) return undefined;
+    const {docs} = await (await payload()).find({
+        collection: "products",
+        where: {and: [{id: {equals: Number(id)}}, {visible: {equals: true}}]},
+        limit: 1,
+        depth: 1,
+    });
+    return docs[0] ? toProduct(docs[0]) : undefined;
 });

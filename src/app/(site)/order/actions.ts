@@ -66,6 +66,23 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     }
 
     const payload = await getPayload({config});
+
+    // Покупка готового чехла: он должен быть на витрине и ещё не продан
+    let product: { id: number; phoneModel: string } | undefined;
+    const productId = text(formData, "product", 20);
+    if (productId) {
+        const {docs} = /^\d+$/.test(productId) ? await payload.find({
+            collection: "products",
+            where: {and: [{id: {equals: Number(productId)}}, {visible: {equals: true}}]},
+            limit: 1,
+            depth: 0,
+        }) : {docs: []};
+        if (docs[0]?.status !== "available") {
+            return {status: "error", message: "Этот чехол уже забронировали или продали. Загляните на витрину — там есть другие!"};
+        }
+        product = docs[0];
+    }
+
     try {
         const preview = formData.get("preview");
         const previewDoc = isImage(preview)
@@ -86,13 +103,18 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
                 contact,
                 idea,
                 level,
-                phoneModel: text(formData, "phoneModel", 100) || undefined,
+                phoneModel: product?.phoneModel ?? (text(formData, "phoneModel", 100) || undefined),
+                product: product?.id,
                 design,
                 preview: previewDoc?.id,
                 sources: sourceDocs.map((doc) => doc.id),
                 consentAt: new Date().toISOString(),
             },
         });
+        // Чехол один — бронируем, чтобы его не купил кто-то ещё. Художник потом ставит «Продан» или возвращает «В наличии»
+        if (product) {
+            await payload.update({collection: "products", id: product.id, data: {status: "reserved"}});
+        }
     } catch (error) {
         payload.logger.error({err: error}, "Не удалось сохранить заказ");
         return {status: "error", message: "Не получилось отправить заявку. Попробуйте ещё раз чуть позже."};

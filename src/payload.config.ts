@@ -10,6 +10,7 @@ import {Media} from "./collections/Media";
 import {OrderFiles} from "./collections/OrderFiles";
 import {Orders} from "./collections/Orders";
 import {Portfolio} from "./collections/Portfolio";
+import {Products} from "./collections/Products";
 import {Reviews} from "./collections/Reviews";
 import {Users} from "./collections/Users";
 import {Prices} from "./globals/Prices";
@@ -33,7 +34,7 @@ export default buildConfig({
         supportedLanguages: {ru},
         fallbackLanguage: "ru",
     },
-    collections: [Orders, OrderFiles, Portfolio, Reviews, FaqTopics, Media, Users],
+    collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
     globals: [Prices],
     editor: lexicalEditor(),
     secret: process.env.PAYLOAD_SECRET || "",

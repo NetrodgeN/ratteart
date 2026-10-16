@@ -4,10 +4,8 @@ test("правка в админке сразу видна на сайте", asy
     // Меняет общие данные (global «Цены») — запускаем в одном проекте, чтобы desktop и mobile не мешали друг другу
     test.skip(isMobile, "достаточно одного прогона");
 
-    const login = await request.post("/api/users/login", {
-        data: {email: process.env.TEST_ADMIN_EMAIL, password: process.env.TEST_ADMIN_PASSWORD},
-    });
-    const auth = {headers: {Authorization: `JWT ${(await login.json()).token}`}};
+    // Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов
+    const auth = {headers: {Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}`}};
     const original = (await (await request.get("/api/globals/prices", auth)).json()).caseNote as string;
     const changed = `Проверка CMS ${Date.now()}`;
 
