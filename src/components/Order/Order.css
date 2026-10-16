@@ -27,11 +27,11 @@
     font-size: 18px;
 }
 
-.order label:nth-child(3) {
+.order .order-wide {
     grid-column: 1 / -1;
 }
 
-.order input, .order textarea {
+.order input, .order textarea, .order select {
     width: 100%;
     border: 1.7px solid var(--ink);
     background: var(--paper-light);
@@ -45,6 +45,52 @@
 .order textarea {
     min-height: 105px;
     resize: vertical;
+}
+
+.order select {
+    cursor: pointer;
+}
+
+.order .order-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: var(--body);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--soft-ink);
+}
+
+.order .order-consent input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--navy);
+}
+
+.order-consent a {
+    color: var(--navy);
+}
+
+.order-error {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1.5px solid var(--pink);
+    border-radius: 8px;
+    background: #fff0f2;
+    font-size: 14px;
+}
+
+/* Поле-ловушка для ботов: обрезано до нуля на месте (не display: none — такие поля боты пропускают) */
+.order .order-trap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .order form .btn {
@@ -71,7 +117,7 @@
         grid-template-columns: 1fr;
     }
 
-    .order label:nth-child(3), .order form .btn {
+    .order .order-wide, .order form .btn {
         grid-column: auto;
     }
 }

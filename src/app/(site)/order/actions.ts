@@ -1,0 +1,102 @@
+"use server";
+
+import config from "@payload-config";
+import {headers} from "next/headers";
+import {getPayload} from "payload";
+import {orderLevels} from "@/collections/Orders";
+import {rateLimit} from "@/lib/rateLimit";
+
+export type OrderState =
+    | { status: "idle" }
+    | { status: "success" }
+    | { status: "error"; message: string };
+
+const MAX_SOURCES = 10;
+const MAX_FILE_SIZE = 6 * 1024 * 1024;
+
+const text = (formData: FormData, name: string, max: number) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value.trim().slice(0, max) : "";
+};
+
+const isImage = (value: FormDataEntryValue | null): value is File =>
+    value instanceof File && value.size > 0 && value.size <= MAX_FILE_SIZE && value.type.startsWith("image/");
+
+const fileData = async (file: File) => ({
+    data: Buffer.from(await file.arrayBuffer()),
+    mimetype: file.type,
+    name: file.name || "image",
+    size: file.size,
+});
+
+/** Отправка формы заказа. Публичная — вызывается без входа, поэтому всё проверяем здесь */
+export async function submitOrder(_prev: OrderState, formData: FormData): Promise<OrderState> {
+    // Ловушка для ботов: настоящий посетитель это поле не видит. Боту отвечаем «успехом», ничего не сохраняя
+    if (text(formData, "website", 200)) return {status: "success"};
+
+    // IP приходит от прокси (Caddy на VPS ставит X-Real-IP). В разработке и тестах лимит выключен
+    const requestHeaders = await headers();
+    const ip = requestHeaders.get("x-real-ip") ?? "unknown";
+    if (process.env.NODE_ENV === "production" && !rateLimit(`order:${ip}`, 5, 10 * 60 * 1000)) {
+        return {status: "error", message: "Слишком много заявок подряд. Попробуйте через 10 минут."};
+    }
+
+    const name = text(formData, "name", 100);
+    const contact = text(formData, "contact", 200);
+    const idea = text(formData, "idea", 3000);
+    if (!name || !contact || !idea) {
+        return {status: "error", message: "Заполните имя, контакт и идею."};
+    }
+    if (formData.get("consent") !== "on") {
+        return {status: "error", message: "Нужно согласие на обработку персональных данных."};
+    }
+    const levelValue = text(formData, "level", 20);
+    const level = orderLevels.some((item) => item.value === levelValue) ? levelValue as "easy" | "medium" | "hard" : undefined;
+
+    let design: Record<string, unknown> | undefined;
+    const rawDesign = text(formData, "design", 100_000);
+    if (rawDesign) {
+        try {
+            const parsed: unknown = JSON.parse(rawDesign);
+            if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error("not an object");
+            design = parsed as Record<string, unknown>;
+        } catch {
+            return {status: "error", message: "Не удалось прочитать макет из конструктора. Уберите его из заказа и попробуйте снова."};
+        }
+    }
+
+    const payload = await getPayload({config});
+    try {
+        const preview = formData.get("preview");
+        const previewDoc = isImage(preview)
+            ? await payload.create({collection: "order-files", data: {}, file: await fileData(preview)})
+            : undefined;
+
+        const sourceDocs = [];
+        for (const source of formData.getAll("sources").slice(0, MAX_SOURCES)) {
+            if (!isImage(source)) continue;
+            sourceDocs.push(await payload.create({collection: "order-files", data: {}, file: await fileData(source)}));
+        }
+
+        await payload.create({
+            collection: "orders",
+            data: {
+                status: "new",
+                name,
+                contact,
+                idea,
+                level,
+                phoneModel: text(formData, "phoneModel", 100) || undefined,
+                design,
+                preview: previewDoc?.id,
+                sources: sourceDocs.map((doc) => doc.id),
+                consentAt: new Date().toISOString(),
+            },
+        });
+    } catch (error) {
+        payload.logger.error({err: error}, "Не удалось сохранить заказ");
+        return {status: "error", message: "Не получилось отправить заявку. Попробуйте ещё раз чуть позже."};
+    }
+
+    return {status: "success"};
+}

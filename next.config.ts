@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   basePath: basePath || undefined,
   // next/image не добавляет basePath к строковым src — пробрасываем его в код (см. src/lib/asset.ts)
   env: { BASE_PATH: basePath },
+  experimental: {
+    // Форма заказа отправляет картинки клиента из конструктора (они же помещаются в localStorage, т.е. до ~5 МБ)
+    serverActions: { bodySizeLimit: "8mb" },
+    // Своя страница 404: у сайта и админки разные корневые layout (src/app/global-not-found.tsx)
+    globalNotFound: true,
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

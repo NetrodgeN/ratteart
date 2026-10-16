@@ -1,9 +1,12 @@
 import type {CollectionConfig} from "payload";
 
-/** Загруженные картинки: фото работ, превью заказов. Файлы лежат в /media (на VPS — docker volume) */
+/** Публичные картинки сайта (фото работ и т.п.). Файлы лежат в /media (на VPS — docker volume). Файлы заказов — в OrderFiles */
 export const Media: CollectionConfig = {
     slug: "media",
     labels: {singular: "Файл", plural: "Медиафайлы"},
+    admin: {
+        group: "Контент",
+    },
     access: {
         read: () => true,
     },

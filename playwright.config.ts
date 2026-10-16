@@ -5,8 +5,12 @@ import {defineConfig, devices} from "@playwright/test";
 const baseURL = "http://localhost:8443";
 const serverURL = "http://127.0.0.1:8443";
 
+// TEST_ADMIN_* для проверки заказов через API Payload
+process.loadEnvFile(".env");
+
 export default defineConfig({
     testDir: "./tests",
+    globalSetup: "./tests/global-setup.ts",
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,

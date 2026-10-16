@@ -6,6 +6,8 @@ import {buildConfig} from "payload";
 import sharp from "sharp";
 import {fileURLToPath} from "url";
 import {Media} from "./collections/Media";
+import {OrderFiles} from "./collections/OrderFiles";
+import {Orders} from "./collections/Orders";
 import {Users} from "./collections/Users";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,13 +21,15 @@ export default buildConfig({
         meta: {
             titleSuffix: " · Кастомные чехлы",
         },
+        // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
+        dateFormat: "dd.MM.yyyy, HH:mm",
     },
     // Админка только на русском — ей пользуется художник
     i18n: {
         supportedLanguages: {ru},
         fallbackLanguage: "ru",
     },
-    collections: [Users, Media],
+    collections: [Orders, OrderFiles, Media, Users],
     editor: lexicalEditor(),
     secret: process.env.PAYLOAD_SECRET || "",
     typescript: {

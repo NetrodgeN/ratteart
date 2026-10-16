@@ -7,6 +7,7 @@ const pages = [
     {path: "/faq", title: "Вопросы"},
     {path: "/constructor", title: "Конструктор чехла"},
     {path: "/order"},
+    {path: "/privacy", title: "Политика конфиденциальности"},
 ];
 
 for (const {path, title} of pages) {
@@ -79,4 +80,12 @@ test("вопрос раскрывается по клику", async ({page}) => 
     await expect(item.locator(".faq-answer")).toBeHidden();
     await item.locator("summary").click();
     await expect(item.locator(".faq-answer")).toBeVisible();
+});
+
+test("несуществующая страница — 404 в стиле сайта", async ({page}) => {
+    const response = await page.goto("/takoy-stranicy-net");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", {level: 1, name: "Ой, 404"})).toBeVisible();
+    await page.locator(".not-found-actions").getByRole("link", {name: "На главную"}).click();
+    await expect(page).toHaveURL(/\/$/);
 });
