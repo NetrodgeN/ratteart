@@ -18,3 +18,9 @@ logs/
 .idea
 .claude
 
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

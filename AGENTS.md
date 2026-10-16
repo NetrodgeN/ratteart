@@ -37,6 +37,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/lib/useLikes.ts` - Visitor likes, stored in localStorage (no backend yet)
 - `src/components/Header/Header.tsx` - Nav uses `next/link`; pages as paths, home sections as `/#id`; active page gets `aria-current="page"`
 - `src/lib/scrollTo.ts` - Smooth scroll helper (client-only)
+- `tests/*.spec.ts` + `playwright.config.ts` - Playwright e2e tests (`pnpm test`, projects `desktop` and `mobile`); reuse a running `pnpm dev` or start it
 - `next.config.ts` - Next.js config (`basePath` from `PUBLIC_URL`)
 - `postcss.config.mjs` - Tailwind CSS v4 via `@tailwindcss/postcss`
 - `package.json` - Dependencies and the dev, build, start, and formatting scripts
@@ -63,6 +64,11 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/layout.tsx
 - Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
+
+## Tests
+
+- Run `pnpm test` (Playwright) after changes.
+- If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user for permission and wait for an explicit yes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -1,6 +1,7 @@
 .constructor {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr) 210px;
+    /* Правая колонка не уже 230px: в неё должна влезть строка «маскот + Добавить в заказ» */
+    grid-template-columns: 250px minmax(0, 1fr) 230px;
     grid-template-areas: "controls preview aside";
     gap: 14px;
     margin-top: 16px;
