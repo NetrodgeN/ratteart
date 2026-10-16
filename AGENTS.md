@@ -34,6 +34,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/components/CaseCanvas/` - SVG case editor (units = mm): drag, corner resize (Shift = free), rotate handle (Shift = 15°), draggable camera cutout (`CAMERA_ID`), case frame thickness, images masked by the inner frame area minus camera cutout; `exportCasePng`. Non-interactive mode for thumbnails
 - `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
 - `src/components/NumberField/`, `src/components/RangeField/`, `src/components/StepCard/` - mm input field, labelled slider and numbered panel card
+- `docs/roadmap.md` - Backend/CMS/deploy plan with stages and checkboxes; tick items there when they are done. `docs/YYYY-MM-DD-summary.md` - daily work summaries
 - Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.jpg` (character sheet), `price-page.jpg` in the repo root
 - `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` are cut from `mascot.jpg`
 - `src/components/Hero/` - Reusable blue page header: `title`, `mascot` pose, speech `bubble`, text as children
