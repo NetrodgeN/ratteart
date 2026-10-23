@@ -30,7 +30,6 @@
 }
 
 html {
-    scroll-behavior: smooth;
     scrollbar-gutter: stable;
 }
 
@@ -62,8 +61,13 @@ h1, h2, h3, p {
     margin-top: 0;
 }
 
+p {
+    text-wrap: pretty;
+}
+
 h1, h2, h3 {
     font-family: var(--sketch);
+    text-wrap: balance;
     font-weight: 400;
 }
 
@@ -124,9 +128,8 @@ h3 {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    * {
-        scroll-behavior: auto !important;
-        transition: none !important;
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
     }
 }

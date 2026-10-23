@@ -28,7 +28,12 @@
     transform: translateY(calc(var(--btn-lift) - var(--btn-offset)));
     cursor: pointer;
     user-select: none;
-    transition: transform .15s, box-shadow .15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn {
+        transition: transform .15s, box-shadow .15s;
+    }
 }
 
 /* Блики */
@@ -56,8 +61,10 @@
 }
 
 /* Состояния */
-.btn:hover {
-    --btn-offset: calc(var(--btn-lift) / 2);
+@media (hover: hover) {
+    .btn:hover {
+        --btn-offset: calc(var(--btn-lift) / 2);
+    }
 }
 
 .btn:active {

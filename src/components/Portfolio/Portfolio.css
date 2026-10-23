@@ -14,12 +14,16 @@
     background: var(--paper-light);
 }
 
-.portfolio-card .portfolio-photo {
-    transition: transform .4s ease;
+@media (prefers-reduced-motion: no-preference) {
+    .portfolio-card .portfolio-photo {
+        transition: transform .4s ease;
+    }
 }
 
-.portfolio-card:hover .portfolio-photo {
-    transform: scale(1.05);
+@media (hover: hover) {
+    .portfolio-card:hover .portfolio-photo {
+        transform: scale(1.05);
+    }
 }
 
 @media (max-width: 680px) {
