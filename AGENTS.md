@@ -52,7 +52,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `next.config.ts` - Next.js config (`basePath` from `PUBLIC_URL`)
 - `postcss.config.mjs` - Tailwind CSS v4 via `@tailwindcss/postcss`
 - `package.json` - Dependencies and the dev, build, start, and formatting scripts
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
+- `.node-version` - Node.js version for fnm (`fnm use`, auto-switch with `--use-on-cd`); Payload 3.92 needs Node `^22.23.4 || >=24.22.1`, also in `engines` in `package.json`
 
 Components not currently rendered: `Prices`, `Customizer`, `Timeline`, `Faq`, `AccountNote`, `MouseGuide`. Header items and quest buttons without `href` are sections that don't exist yet.
 
