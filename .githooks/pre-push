@@ -1,8 +1,11 @@
 #!/bin/sh
-# Запрет пуша в master: изменения попадают туда только через PR (squash merge на GitHub).
+# Перед пушем: 1) запрет пуша в master — изменения попадают туда только через PR (squash merge на GitHub);
+# 2) e2e-тесты (pnpm test) — в CI их нет, это единственное место, где они обязательны.
 # Ловит любой способ: git push, git push origin HEAD:master, удаление master. Обойти: git push --no-verify
 # Git передаёт на stdin строки: <локальная ссылка> <локальный sha> <удалённая ссылка> <удалённый sha>
 protected="refs/heads/master"
+zero="0000000000000000000000000000000000000000"
+need_tests=0
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   if [ "$remote_ref" = "$protected" ]; then
@@ -11,6 +14,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo "    git push -u origin HEAD" >&2
     exit 1
   fi
+  # Удаление ветки и пуш тегов тесты не запускают
+  case "$remote_ref" in
+    refs/heads/*) [ "$local_sha" != "$zero" ] && need_tests=1 ;;
+  esac
 done
 
-exit 0
+[ "$need_tests" = 1 ] || exit 0
+
+echo "▶ e2e-тесты перед пушем (нужна база: docker compose up -d)…" >&2
+if ! pnpm test; then
+  echo "✖ Тесты не прошли — пуш отменён. Отчёт: pnpm exec playwright show-report" >&2
+  exit 1
+fi

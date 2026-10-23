@@ -1,4 +1,5 @@
-# Проверки PR в master: типы и сборка, e2e-тесты, Conventional Commits.
+# Проверки PR в master: типы и сборка, Conventional Commits.
+# e2e-тесты (Playwright) здесь не запускаются — в Actions они слишком долгие; их гоняет локальный хук .githooks/pre-push.
 # Названия jobs — это обязательные проверки в правилах ветки (.github/rulesets/master.json), не переименовывать без них
 name: CI
 
@@ -37,48 +38,6 @@ jobs:
       - run: pnpm typecheck
       # next build тоже проверяет типы и падает на ошибке (typescript.ignoreBuildErrors не включать)
       - run: pnpm build
-
-  e2e:
-    name: e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: chehole
-          POSTGRES_PASSWORD: chehole
-          POSTGRES_DB: chehole
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U chehole"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: cp .env.example .env
-      # Обе группы тестов (desktop, mobile) идут в Chromium
-      - run: pnpm exec playwright install --with-deps chromium
-      # Сервер (pnpm dev) поднимает сам Playwright, сид и тестовый админ — globalSetup
-      - run: pnpm test
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
 
   commitlint:
     name: commitlint
