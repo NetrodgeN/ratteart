@@ -183,8 +183,10 @@
     cursor: pointer;
 }
 
-.transform-tool:hover:not(:disabled) {
-    background: #fff;
+@media (hover: hover) {
+    .transform-tool:hover:not(:disabled) {
+        background: #fff;
+    }
 }
 
 .transform-tool:disabled {

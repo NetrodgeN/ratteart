@@ -127,7 +127,7 @@ export default function Order({product}: { product?: Product }) {
                             </label>
                             <label className="order-wide">
                                 Твоя идея
-                                <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания..."/>
+                                <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания…"/>
                             </label>
                         </>
                     )}
@@ -144,7 +144,7 @@ export default function Order({product}: { product?: Product }) {
                     </label>
                     {state.status === "error" && <p className="order-error order-wide" role="alert">{state.message}</p>}
                     <Button color="green" type="submit" iconEnd="→" disabled={pending}>
-                        {pending ? "отправляем..." : "отправить заявку"}
+                        {pending ? "отправляем…" : "отправить заявку"}
                     </Button>
                 </form>
             )}

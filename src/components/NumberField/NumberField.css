@@ -31,6 +31,7 @@
     font-size: 14px;
     font-weight: 700;
     color: var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 
 .number-field input:focus-visible {

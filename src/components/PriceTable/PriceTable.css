@@ -55,6 +55,7 @@
 }
 
 .price-table th, .price-table td {
+    font-variant-numeric: tabular-nums;
     padding: 12px 10px;
     border-bottom: 1.5px solid var(--ink);
     text-align: center;

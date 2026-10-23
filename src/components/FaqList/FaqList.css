@@ -32,9 +32,11 @@
     line-height: 1.15;
 }
 
-.faq-topics a:hover {
-    border-color: var(--ink);
-    background: var(--paper-light);
+@media (hover: hover) {
+    .faq-topics a:hover {
+        border-color: var(--ink);
+        background: var(--paper-light);
+    }
 }
 
 .faq-topics-count {
@@ -114,7 +116,12 @@
     flex: 0 0 auto;
     font-size: 22px;
     color: var(--navy);
-    transition: transform .25s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .faq-toggle {
+        transition: transform .25s ease;
+    }
 }
 
 .faq-item[open] .faq-toggle {
@@ -151,7 +158,12 @@
     .faq-item::details-content {
         height: 0;
         overflow: clip;
-        transition: height .25s ease, content-visibility .25s allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .faq-item::details-content {
+            transition: height .25s ease, content-visibility .25s allow-discrete;
+        }
     }
 
     .faq-item[open]::details-content {

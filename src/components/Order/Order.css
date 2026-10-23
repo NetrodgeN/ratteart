@@ -145,6 +145,7 @@
 }
 
 .order-design span {
+    font-variant-numeric: tabular-nums;
     color: var(--soft-ink);
     font-size: 13px;
 }

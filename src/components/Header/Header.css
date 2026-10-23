@@ -51,8 +51,10 @@
     white-space: nowrap;
 }
 
-.header-nav a:hover, .header-dropdown a:hover {
-    border-color: var(--ink);
+@media (hover: hover) {
+    .header-nav a:hover, .header-dropdown a:hover {
+        border-color: var(--ink);
+    }
 }
 
 .header-nav a[aria-current="page"], .header-dropdown a[aria-current="page"] {

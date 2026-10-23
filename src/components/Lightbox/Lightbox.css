@@ -15,7 +15,16 @@
     background-color: rgba(39, 37, 34, .86);
     background-image: radial-gradient(rgba(255, 245, 230, .07) 1px, transparent 1px);
     background-size: 9px 9px;
-    animation: lightbox-in .2s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lightbox {
+        animation: lightbox-in .2s ease-out;
+    }
+
+    .lightbox-zoom {
+        transition: transform .2s ease-out;
+    }
 }
 
 @keyframes lightbox-in {
@@ -84,7 +93,6 @@
 .lightbox-zoom {
     position: absolute;
     inset: 0;
-    transition: transform .2s ease-out;
 }
 
 .lightbox-stage .portfolio-photo {

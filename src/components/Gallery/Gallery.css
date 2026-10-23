@@ -24,12 +24,16 @@
     cursor: zoom-in;
 }
 
-.gallery-open .portfolio-photo {
-    transition: transform .4s ease;
+@media (prefers-reduced-motion: no-preference) {
+    .gallery-open .portfolio-photo {
+        transition: transform .4s ease;
+    }
 }
 
-.gallery-open:hover .portfolio-photo {
-    transform: scale(1.04);
+@media (hover: hover) {
+    .gallery-open:hover .portfolio-photo {
+        transform: scale(1.04);
+    }
 }
 
 .gallery-like {

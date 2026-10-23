@@ -47,8 +47,10 @@
     line-height: 1.15;
 }
 
-a.quest-note:hover {
-    background: #fff;
+@media (hover: hover) {
+    a.quest-note:hover {
+        background: #fff;
+    }
 }
 
 @media (max-width: 680px) {
