@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     title: "Страница не найдена · Кастомные чехлы",
 };
 
+
 export default function GlobalNotFound() {
     return (
         <html lang="ru" className={fontVariables}>
