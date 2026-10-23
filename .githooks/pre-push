@@ -1,0 +1,16 @@
+#!/bin/sh
+# Запрет пуша в master: изменения попадают туда только через PR (squash merge на GitHub).
+# Ловит любой способ: git push, git push origin HEAD:master, удаление master. Обойти: git push --no-verify
+# Git передаёт на stdin строки: <локальная ссылка> <локальный sha> <удалённая ссылка> <удалённый sha>
+protected="refs/heads/master"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "$protected" ]; then
+    echo "✖ Пуш в master запрещён — создайте ветку и откройте PR:" >&2
+    echo "    git switch -c <тип>/<название>   (например feat/shop-filter)" >&2
+    echo "    git push -u origin HEAD" >&2
+    exit 1
+  fi
+done
+
+exit 0
