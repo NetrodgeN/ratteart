@@ -2,7 +2,7 @@ import Image from "next/image";
 import {asset} from "@/lib/asset";
 import "./Mascot.css";
 
-/* Мышка-Художница — позы с листа персонажа (mascot.png), вырезаны в PNG с прозрачным фоном */
+/* Мышка-Художница — позы в PNG с прозрачным фоном */
 const poses = {
     /** Голова в круге — аватар */
     avatar: {src: "/mascot/avatar.png", width: 197, height: 195},

@@ -30,14 +30,13 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/app/(site)/order/page.tsx` - Order form page (`/order`), target of all "заказ / написать нам" buttons; shows the design added from the constructor, or a ready-made case with `?product=id` (the order gets `product`, the case becomes «Забронирован»). `order/actions.ts` - Server Action `submitOrder`: validation, honeypot, rate limit (production only), creates `orders` + `order-files` (preview PNG and client images) via Payload Local API
 - `src/app/(site)/privacy/page.tsx` - Privacy policy (152-ФЗ) linked from the order consent checkbox; TEMPLATE, placeholders in [brackets]
 - `src/app/global-not-found.tsx` - Styled 404 for the whole app (experimental `globalNotFound`, needed because site and admin have separate root layouts)
-- `src/app/(site)/constructor/page.tsx` - Case constructor (`/constructor`, mockup `constructor-page.png`)
+- `src/app/(site)/constructor/page.tsx` - Case constructor (`/constructor`)
 - `src/components/Constructor/` - Constructor UI: phone size, camera cutout, image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
 - `src/components/CaseCanvas/` - SVG case editor (units = mm): drag, corner resize (Shift = free), rotate handle (Shift = 15°), draggable camera cutout (`CAMERA_ID`), case frame thickness, images masked by the inner frame area minus camera cutout; `exportCasePng`. Non-interactive mode for thumbnails
 - `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
 - `src/components/NumberField/`, `src/components/RangeField/`, `src/components/StepCard/` - mm input field, labelled slider and numbered panel card
 - `docs/roadmap.md` - Backend/CMS/deploy plan with stages and checkboxes; tick items there when they are done. `docs/YYYY-MM-DD-summary.md` - daily work summaries
-- Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.png` (character sheet), `price-page.jpg` in the repo root
-- `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` (one per pose) are cut from `mascot.png`
+- `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; one PNG per pose in `public/mascot/`
 - `src/components/Hero/` - Reusable blue page header: `title`, `mascot` pose, speech `bubble`, text as children
 - `src/components/MascotBanner/` - Lavender banner with mascot, text and an action button (`inline` puts the button on the right)
 - `src/components/Icon/` - Inline SVG icon set (`name` prop)
@@ -81,6 +80,7 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/(site)/lay
 
 - No direct pushes to `master`, only PRs with squash merge; work in a branch. Enforced locally by the `.githooks/pre-push` hook, which also runs the e2e tests (`pnpm test`, needs the DB) before every branch push (bypass only with `--no-verify`, don't). `.github/rulesets/master.json` is the same rule for GitHub (Settings → Rules → import); on a private repo it works only with a paid plan.
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`, `chore(deps): …`; description may be in Russian. Checked by commitlint (`commitlint.config.js`) in the `.githooks/commit-msg` hook (enabled by `prepare`) and in CI.
+- CI is temporarily disabled: `.github/workflows/ci.yml` is fully commented out, uncomment it to turn it back on.
 - CI (`.github/workflows/ci.yml`) on every PR: `typecheck-build` (`pnpm typecheck` + `pnpm build`, a type error fails the build — never set `typescript.ignoreBuildErrors`) and `commitlint`. Job names are the required checks in the ruleset. E2E tests are not in CI (too slow in Actions) — only in the `pre-push` hook.
 - Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) updates them and npm packages weekly (Payload packages as one group).
 
