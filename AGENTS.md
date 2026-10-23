@@ -77,6 +77,13 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/(site)/lay
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
 
+## Git workflow
+
+- `master` is protected: no direct pushes, only PRs with squash merge (`.github/rulesets/master.json`, imported in GitHub Settings → Rules). Work in a branch.
+- Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`, `chore(deps): …`; description may be in Russian. Checked by commitlint (`commitlint.config.js`) in the `.githooks/commit-msg` hook (enabled by `prepare`) and in CI.
+- CI (`.github/workflows/ci.yml`) on every PR: `typecheck-build` (`pnpm typecheck` + `pnpm build`, a type error fails the build — never set `typescript.ignoreBuildErrors`), `e2e` (Playwright with Postgres), `commitlint`. Job names are the required checks in the ruleset.
+- Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) updates them and npm packages weekly (Payload packages as one group).
+
 ## Tests
 
 - Run `pnpm test` (Playwright) after changes.
