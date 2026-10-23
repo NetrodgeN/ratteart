@@ -14,7 +14,7 @@ export default function PriceTable({levels, rows}: { levels: Level[]; rows: Pric
                     <p className="price-table-bubble">
                         Итоговая цена = разработка эскиза (опционально) + роспись + чехол + доставка
                     </p>
-                    <Mascot pose="helper" className="price-table-mascot"/>
+                    <Mascot pose="painter" className="price-table-mascot"/>
                 </div>
                 <table>
                     <thead>

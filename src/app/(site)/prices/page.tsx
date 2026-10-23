@@ -20,7 +20,7 @@ export default async function PricesPage() {
     const {levels, rows} = await getPrices();
     return (
         <PageLayout>
-            <Hero title="Прайс-лист" mascot="friendly"
+            <Hero title="Прайс-лист" mascot="coins"
                   bubble="Каждый чехол — это маленькая история, а цена — просто цифры в её начале!">
                 <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
             </Hero>
@@ -28,7 +28,7 @@ export default async function PricesPage() {
             <Levels levels={levels}/>
             <PriceTable levels={levels} rows={rows}/>
             <MascotBanner
-                mascot="peek"
+                mascot="running"
                 inline
                 action={
                     <Button color="yellow" href="/order" iconStart={<Icon name="brush"/>} iconEnd={<Icon name="arrowRight"/>}>

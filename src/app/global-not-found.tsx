@@ -18,7 +18,7 @@ export default function GlobalNotFound() {
         <html lang="ru" className={fontVariables}>
         <body>
         <PageLayout>
-            <Hero title="Ой, 404" mascot="curious" bubble="Я всё обыскала — тут пусто!">
+            <Hero title="Ой, 404" mascot="box" bubble="Я всё обыскала — тут пусто!">
                 <p>Такой страницы нет. Возможно, ссылка устарела или в адресе опечатка.</p>
                 <div className="not-found-actions">
                     <Button color="yellow" href="/" iconStart={<Icon name="arrowLeft"/>}>На главную</Button>

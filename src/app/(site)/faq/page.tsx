@@ -18,12 +18,12 @@ export default async function FaqPage() {
     const faq = await getFaq();
     return (
         <PageLayout>
-            <Hero title="Вопросы" mascot="curious" bubble="Не нашёл ответ? Спроси меня!">
+            <Hero title="Вопросы" mascot="reading" bubble="Не нашёл ответ? Спроси меня!">
                 <p>Собрали то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за чехлом.</p>
             </Hero>
             <FaqList topics={faq}/>
             <MascotBanner
-                mascot="helper"
+                mascot="phone"
                 inline
                 action={<Button color="yellow" href="/order" iconStart={<Icon name="mail"/>}>Написать нам</Button>}
             >
