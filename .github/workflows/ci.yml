@@ -1,0 +1,68 @@
+# Проверки PR в master: типы и сборка, Conventional Commits.
+# e2e-тесты (Playwright) здесь не запускаются — в Actions они слишком долгие; их гоняет локальный хук .githooks/pre-push.
+# Названия jobs — это обязательные проверки в правилах ветки (.github/rulesets/master.json), не переименовывать без них
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+# Токену Actions — только чтение кода
+permissions:
+  contents: read
+
+# Новый push в PR отменяет устаревший прогон
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: typecheck-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Значения для локальной разработки; сборке база не нужна (страницы читают её на запрос)
+      - run: cp .env.example .env
+      - run: pnpm typecheck
+      # next build тоже проверяет типы и падает на ошибке (typescript.ignoreBuildErrors не включать)
+      - run: pnpm build
+
+  commitlint:
+    name: commitlint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Коммиты PR
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # При squash merge заголовок PR становится сообщением коммита в master.
+      # Заголовок передаётся через env, а не подставляется в команду — иначе его текст исполнится как shell
+      - name: Заголовок PR
+        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}

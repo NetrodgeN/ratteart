@@ -1,0 +1,26 @@
+# Еженедельные PR с обновлениями зависимостей и GitHub Actions (проходят тот же CI)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
+    groups:
+      # Пакеты Payload требуют одну и ту же версию друг друга — обновляем вместе
+      payload:
+        patterns: ["payload", "@payloadcms/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      commitlint:
+        patterns: ["@commitlint/*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"

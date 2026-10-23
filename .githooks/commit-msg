@@ -1,0 +1,4 @@
+#!/bin/sh
+# Проверка сообщения коммита по Conventional Commits (commitlint.config.js).
+# Подключается автоматически при pnpm install (скрипт prepare: git config core.hooksPath .githooks)
+pnpm exec commitlint --edit "$1"

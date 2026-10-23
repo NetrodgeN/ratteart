@@ -77,6 +77,13 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/(site)/lay
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
 
+## Git workflow
+
+- No direct pushes to `master`, only PRs with squash merge; work in a branch. Enforced locally by the `.githooks/pre-push` hook, which also runs the e2e tests (`pnpm test`, needs the DB) before every branch push (bypass only with `--no-verify`, don't). `.github/rulesets/master.json` is the same rule for GitHub (Settings → Rules → import); on a private repo it works only with a paid plan.
+- Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`, `chore(deps): …`; description may be in Russian. Checked by commitlint (`commitlint.config.js`) in the `.githooks/commit-msg` hook (enabled by `prepare`) and in CI.
+- CI (`.github/workflows/ci.yml`) on every PR: `typecheck-build` (`pnpm typecheck` + `pnpm build`, a type error fails the build — never set `typescript.ignoreBuildErrors`) and `commitlint`. Job names are the required checks in the ruleset. E2E tests are not in CI (too slow in Actions) — only in the `pre-push` hook.
+- Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) updates them and npm packages weekly (Payload packages as one group).
+
 ## Tests
 
 - Run `pnpm test` (Playwright) after changes.

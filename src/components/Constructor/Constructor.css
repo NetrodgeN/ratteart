@@ -21,6 +21,11 @@
     grid-area: aside;
 }
 
+/* Карточки не распирают колонку своим содержимым (иначе при более широком шрифте вылезают за край) */
+.constructor-aside > * {
+    min-width: 0;
+}
+
 .constructor-hint {
     margin: 8px 0 0;
     font-family: var(--sketch);
@@ -344,6 +349,10 @@
     flex: 1;
     --btn-px: 8px;
     --btn-font: 15px;
+    /* С Neucha влезает в одну строку впритык; если шрифт шире (не загрузился, другая ОС) — перенос, а не вылет за край */
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
 }
 
 .ready-note {
