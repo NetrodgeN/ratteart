@@ -436,7 +436,7 @@ export default function Constructor() {
                     Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Вырез под камеру тоже можно двигать. Shift — точнее.
                 </p>
                 {message && <p className="constructor-message" role="alert">{message}</p>}
-                <Mascot pose="peek" className="preview-peek"/>
+                <Mascot pose="sleeping" className="preview-peek"/>
             </section>
 
             <aside className="constructor-aside">
@@ -469,7 +469,7 @@ export default function Constructor() {
 
                 <StepCard title="Готово?" className="ready">
                     <div className="ready-order">
-                        <Mascot pose="peek" className="ready-mascot"/>
+                        <Mascot pose="star" className="ready-mascot"/>
                         <Button color="yellow" size="sm" iconEnd={<Icon name="arrowRight"/>} onClick={addToOrder}
                                 disabled={!layers.length}>
                             Добавить в заказ

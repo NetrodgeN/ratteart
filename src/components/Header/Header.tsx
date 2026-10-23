@@ -13,7 +13,8 @@ const menu: { label: string; href?: string }[] = [
     {label: "Главная", href: "/"},
     {label: "Портфолио", href: "/portfolio"},
     {label: "Цены", href: "/prices"},
-    {label: "Отзывы", href: "/#reviews"},
+    /** После создания страницы Отзывы вернём переход */
+    // {label: "Отзывы", href: "/#reviews"},
     {label: "Купить", href: "/shop"},
     {label: "Конструктор", href: "/constructor"},
     {label: "Вопросы", href: "/faq"},

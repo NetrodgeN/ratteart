@@ -310,7 +310,7 @@
 .preview-peek {
     position: absolute;
     left: 50%;
-    bottom: -22px;
+    bottom: 4px;
     width: 120px;
     transform: translateX(-50%);
 }

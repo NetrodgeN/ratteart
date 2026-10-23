@@ -15,7 +15,7 @@ export default async function Home() {
     const [portfolio, reviews] = await Promise.all([getPortfolio(), getReviews()]);
     return (
         <PageLayout end="backTop">
-            <Hero title="Привет!" mascot="friendly" bubble="Создавай чехол своей мечты!">
+            <Hero title="Привет!" mascot="painter" bubble="Создавай чехол своей мечты!">
                 <p className="hero-lead">Я — твой проводник в мир уникальных чехлов!</p>
                 <p>Выбирай, создавай, воплощай свои идеи вместе со мной!</p>
             </Hero>
@@ -23,7 +23,7 @@ export default async function Home() {
             <Portfolio items={portfolio}/>
             <Reviews reviews={reviews}/>
             <MascotBanner
-                mascot="helper"
+                mascot="laptop"
                 note="Мы здесь, чтобы помочь!"
                 action={
                     <Button color="yellow" href="/order" iconStart={<Icon name="mail"/>} iconEnd={<Icon name="arrowRight"/>}>

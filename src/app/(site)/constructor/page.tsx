@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 export default function ConstructorPage() {
     return (
         <PageLayout>
-            <Hero title="Конструктор чехла" mascot="friendly" bubble="Настрой всё под себя! Это просто!">
+            <Hero title="Конструктор чехла" mascot="cool" bubble="Настрой всё под себя! Это просто!">
                 <p>Загрузи свою картинку, размести её на чехле и посмотри, как будет выглядеть!</p>
             </Hero>
             <Constructor/>
             <MascotBanner
-                mascot="helper"
+                mascot="oops"
                 inline
                 action={<Button color="yellow" href="/order" iconStart={<Icon name="mail"/>}>Написать</Button>}
             >

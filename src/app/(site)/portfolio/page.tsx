@@ -19,7 +19,7 @@ export default async function PortfolioPage() {
     const portfolio = await getPortfolio();
     return (
         <PageLayout>
-            <Hero title="Портфолио" mascot="curious" bubble="Каждая работа — это маленькая история!">
+            <Hero title="Портфолио" mascot="love" bubble="Каждая работа — это маленькая история!">
                 <p>
                     Здесь собраны все работы, которые я нарисовал.
                     Выбери своего героя или вдохновись для заказа!
@@ -29,7 +29,7 @@ export default async function PortfolioPage() {
                 <Gallery items={portfolio}/>
             </section>
             <MascotBanner
-                mascot="purposeful"
+                mascot="rocket"
                 inline
                 action={
                     <Button color="yellow" href="/order" iconEnd={<Icon name="arrowRight"/>}>Сделать заказ</Button>

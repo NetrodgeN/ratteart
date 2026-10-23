@@ -19,7 +19,7 @@ export default async function ShopPage() {
     const products = await getProducts();
     return (
         <PageLayout>
-            <Hero title="Готовые чехлы" mascot="curious" bubble="Может, твой уже ждёт тебя?">
+            <Hero title="Готовые чехлы" mascot="shop" bubble="Может, твой уже ждёт тебя?">
                 <p>Уже расписанные чехлы ищут своих владельцев. Каждый — в единственном экземпляре!</p>
             </Hero>
             <section className="shop-page" aria-label="Готовые чехлы">
@@ -36,7 +36,7 @@ export default async function ShopPage() {
                 )}
             </section>
             <MascotBanner
-                mascot="purposeful"
+                mascot="brush"
                 inline
                 action={
                     <Button color="yellow" href="/constructor" iconStart={<Icon name="gear"/>} iconEnd={<Icon name="arrowRight"/>}>

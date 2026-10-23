@@ -36,8 +36,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
 - `src/components/NumberField/`, `src/components/RangeField/`, `src/components/StepCard/` - mm input field, labelled slider and numbered panel card
 - `docs/roadmap.md` - Backend/CMS/deploy plan with stages and checkboxes; tick items there when they are done. `docs/YYYY-MM-DD-summary.md` - daily work summaries
-- Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.jpg` (character sheet), `price-page.jpg` in the repo root
-- `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` are cut from `mascot.jpg`
+- Design mockups: `main-page.jpg`, `portfolio-page.jpg`, `mascot.png` (character sheet), `price-page.jpg` in the repo root
+- `src/components/Mascot/` - Mascot (Мышка-Художница) image by `pose`; PNGs in `public/mascot/` (one per pose) are cut from `mascot.png`
 - `src/components/Hero/` - Reusable blue page header: `title`, `mascot` pose, speech `bubble`, text as children
 - `src/components/MascotBanner/` - Lavender banner with mascot, text and an action button (`inline` puts the button on the right)
 - `src/components/Icon/` - Inline SVG icon set (`name` prop)
@@ -87,6 +87,7 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/(site)/lay
 ## Tests
 
 - Run `pnpm test` (Playwright) after changes.
+- In local development run tests with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). The environment sets `HTTP_PROXY`/`HTTPS_PROXY`, so Playwright checks the running dev server through the proxy, doesn't find it, tries to start a second one and fails with `EADDRINUSE :::8443`.
 - If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user for permission and wait for an explicit yes.
 
 <!-- BEGIN:nextjs-agent-rules -->
