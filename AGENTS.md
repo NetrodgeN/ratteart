@@ -31,7 +31,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/app/(site)/privacy/page.tsx` - Privacy policy (152-ФЗ) linked from the order consent checkbox; TEMPLATE, placeholders in [brackets]
 - `src/app/global-not-found.tsx` - Styled 404 for the whole app (experimental `globalNotFound`, needed because site and admin have separate root layouts)
 - `src/app/(site)/constructor/page.tsx` - Case constructor (`/constructor`)
-- `src/components/Constructor/` - Constructor UI: phone size, camera cutout, image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
+- `src/components/Constructor/` - Constructor UI: camera cutout (phone size is the first preset, frame 3 mm), image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
 - `src/components/CaseCanvas/` - SVG case editor (units = mm): drag, corner resize (Shift = free), rotate handle (Shift = 15°), draggable camera cutout (`CAMERA_ID`), case frame thickness, images masked by the inner frame area minus camera cutout; `exportCasePng`. Non-interactive mode for thumbnails
 - `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
 - `src/components/NumberField/`, `src/components/RangeField/`, `src/components/StepCard/` - mm input field, labelled slider and numbered panel card

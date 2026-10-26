@@ -36,38 +36,6 @@
 
 /* --- Шаг 1 --- */
 
-.constructor-select {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
-.constructor-select svg {
-    flex: 0 0 auto;
-}
-
-.constructor-select select {
-    width: 100%;
-    min-width: 0;
-    padding: 7px 8px;
-    border: 1.8px solid var(--ink);
-    border-radius: 8px;
-    background: var(--paper-light);
-    font-family: var(--body);
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.constructor-fields {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
-/* --- Шаг 2 --- */
-
 .camera-shapes {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -96,7 +64,7 @@
     margin-top: 12px;
 }
 
-/* --- Шаг 3 --- */
+/* --- Шаг 2 --- */
 
 .layer-thumbs {
     display: flex;
@@ -161,7 +129,7 @@
     cursor: pointer;
 }
 
-/* --- Шаг 4 --- */
+/* --- Шаг 3 --- */
 
 .transform-tools {
     display: grid;

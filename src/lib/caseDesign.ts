@@ -62,35 +62,7 @@ const iphone = (id: string, label: string, height: number, width: number, camera
 
 /** Первый пресет открывается в конструкторе по умолчанию */
 export const phonePresets: PhonePreset[] = [
-    iphone("iphone-18-pro-max", "iPhone 18 Pro Max", 163.4, 78, "plateau"),
-    iphone("iphone-18-pro", "iPhone 18 Pro", 150, 71.9, "plateau"),
     iphone("iphone-17-pro-max", "iPhone 17 Pro Max", 163.4, 78, "plateau"),
-    iphone("iphone-17-pro", "iPhone 17 Pro", 150, 71.9, "plateau"),
-    iphone("iphone-17-air", "iPhone 17 Air", 156.2, 74.7),
-    iphone("iphone-17", "iPhone 17", 149.6, 71.5),
-    iphone("iphone-16e", "iPhone 16e", 146.7, 71.5),
-    iphone("iphone-16-pro-max", "iPhone 16 Pro Max", 163, 77.6),
-    iphone("iphone-16-pro", "iPhone 16 Pro", 149.6, 71.5),
-    iphone("iphone-16-plus", "iPhone 16 Plus", 160.9, 77.8),
-    iphone("iphone-16", "iPhone 16", 147.6, 71.6),
-    iphone("iphone-15-pro-max", "iPhone 15 Pro Max", 159.9, 76.7),
-    iphone("iphone-15-pro", "iPhone 15 Pro", 146.6, 70.6),
-    iphone("iphone-15-plus", "iPhone 15 Plus", 160.9, 77.8),
-    iphone("iphone-15", "iPhone 15", 147.6, 71.6),
-    iphone("iphone-14-pro-max", "iPhone 14 Pro Max", 160.7, 77.6),
-    iphone("iphone-14-pro", "iPhone 14 Pro", 147.5, 71.5),
-    iphone("iphone-14-plus", "iPhone 14 Plus", 160.8, 78.1),
-    iphone("iphone-14", "iPhone 14", 146.7, 71.5),
-    iphone("iphone-13-pro-max", "iPhone 13 Pro Max", 160.8, 78.1),
-    iphone("iphone-13-pro", "iPhone 13 Pro", 146.7, 71.5),
-    iphone("iphone-13", "iPhone 13", 146.7, 71.5),
-    iphone("iphone-13-mini", "iPhone 13 mini", 131.5, 64.2),
-    iphone("iphone-12-pro-max", "iPhone 12 Pro Max", 160.8, 78.1),
-    iphone("iphone-12-pro", "iPhone 12 Pro", 146.7, 71.5),
-    iphone("iphone-12", "iPhone 12", 146.7, 71.5),
-    iphone("iphone-12-mini", "iPhone 12 mini", 131.5, 64.2),
-    {id: "galaxy-s24", label: "Samsung Galaxy S24", size: {width: 71, height: 147, radius: 9, frame: 3}},
-    {id: "pixel-8", label: "Google Pixel 8", size: {width: 71, height: 151, radius: 10, frame: 3}},
 ];
 
 export const cameraShapes: { shape: CameraShape; label: string }[] = [

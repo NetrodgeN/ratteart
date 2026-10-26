@@ -6,7 +6,6 @@ import Button from "@/components/Button/Button";
 import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
 import Icon, {type IconName} from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
-import NumberField from "@/components/NumberField/NumberField";
 import RangeField from "@/components/RangeField/RangeField";
 import StepCard from "@/components/StepCard/StepCard";
 import {
@@ -19,39 +18,19 @@ import {
     clampCamera,
     coverLayer,
     defaultDesign,
-    FRAME_LIMITS,
-    frameOf,
     type Layer,
     layerFromFile,
     loadVariants,
     MAX_VARIANTS,
-    phonePresets,
-    type PhoneSize,
     resizeCamera,
     saveOrderDesign,
     saveVariants,
-    SIZE_LIMITS,
     validateImageFile,
     type Variant,
 } from "@/lib/caseDesign";
 import "./Constructor.css";
 
-const CUSTOM = "custom";
 const HISTORY_LIMIT = 50;
-
-/** Переносит картинки на чехол другого размера, сохраняя их положение относительно краёв */
-function fitLayers(layers: Layer[], from: PhoneSize, to: PhoneSize): Layer[] {
-    const kx = to.width / from.width;
-    const ky = to.height / from.height;
-    const k = Math.max(kx, ky);
-    return layers.map((layer) => ({
-        ...layer,
-        cx: layer.cx * kx,
-        cy: layer.cy * ky,
-        width: layer.width * k,
-        height: layer.height * k,
-    }));
-}
 
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -59,7 +38,6 @@ const isTyping = (target: EventTarget | null) =>
 export default function Constructor() {
     const router = useRouter();
     const [design, setDesign] = useState<CaseDesign>(defaultDesign);
-    const [presetId, setPresetId] = useState(phonePresets[0].id);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [past, setPast] = useState<CaseDesign[]>([]);
     const [future, setFuture] = useState<CaseDesign[]>([]);
@@ -110,44 +88,14 @@ export default function Constructor() {
         setSelectedId((current) => current === id ? null : current);
     }, [commit, design]);
 
-    /* --- Шаг 1: размер телефона --- */
-
-    const changePhone = (nextPhone: PhoneSize, nextPreset: string, shape: CameraShape = camera.shape) => {
-        setPresetId(nextPreset);
-        commit({
-            phone: nextPhone,
-            camera: cameraPreset(shape, nextPhone),
-            layers: fitLayers(layers, phone, nextPhone),
-        });
-    };
-
-    const choosePreset = (id: string) => {
-        const preset = phonePresets.find((item) => item.id === id);
-        if (!preset) return setPresetId(CUSTOM);
-        // Плато бывает только у моделей, где оно задано; у остальных возвращаем обычный блок
-        const shape = preset.camera ?? (camera.shape === "plateau" ? "square" : camera.shape);
-        // Толщину рамки пользователь выбирает сам — пресет её не сбрасывает
-        changePhone({...preset.size, frame: frameOf(phone)}, id, shape);
-    };
-
-    /** Плато прилегает к рамке, поэтому при смене её толщины пересчитываем вырез */
-    const changeFrame = (frame: number) => {
-        const nextPhone = {...phone, frame};
-        setDesign({...design, phone: nextPhone, camera: camera.shape === "plateau" ? cameraPreset("plateau", nextPhone) : camera});
-    };
-
-    const changePhoneField = (field: keyof PhoneSize, value: number) => {
-        changePhone({...phone, [field]: value}, CUSTOM);
-    };
-
-    /* --- Шаг 2: вырез под камеру --- */
+    /* --- Шаг 1: вырез под камеру --- */
 
     /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
     const changeCamera = (next: typeof camera) => {
         setDesign({...design, camera: clampCamera(next, phone)});
     };
 
-    /* --- Шаг 3: загрузка картинок --- */
+    /* --- Шаг 2: загрузка картинок --- */
 
     const addFiles = useCallback(async (files: File[]) => {
         const images = files.filter((file) => file.type.startsWith("image/"));
@@ -249,8 +197,6 @@ export default function Constructor() {
     const loadVariant = (variant: Variant) => {
         commit(variant.design);
         setSelectedId(null);
-        setPresetId(phonePresets.find((item) =>
-            item.size.width === variant.design.phone.width && item.size.height === variant.design.phone.height)?.id ?? CUSTOM);
     };
 
     const addToOrder = () => {
@@ -283,33 +229,7 @@ export default function Constructor() {
     return (
         <div className="constructor">
             <div className="constructor-controls">
-                <StepCard step={1} title="Размер телефона">
-                    <label className="constructor-select">
-                        <Icon name="phone" size={22}/>
-                        <select value={presetId} onChange={(event) => choosePreset(event.target.value)}
-                                aria-label="Модель телефона">
-                            {phonePresets.map((preset) => (
-                                <option key={preset.id} value={preset.id}>{preset.label}</option>
-                            ))}
-                            <option value={CUSTOM}>Свой размер</option>
-                        </select>
-                    </label>
-                    <div className="constructor-fields">
-                        <NumberField label="Ширина" value={phone.width} min={SIZE_LIMITS.min} max={SIZE_LIMITS.max}
-                                     onChange={(value) => changePhoneField("width", value)}/>
-                        <NumberField label="Высота" value={phone.height} min={SIZE_LIMITS.min} max={SIZE_LIMITS.max}
-                                     onChange={(value) => changePhoneField("height", value)}/>
-                        <NumberField label="Углы" value={phone.radius} min={0} max={30}
-                                     onChange={(value) => changePhoneField("radius", value)}/>
-                    </div>
-                    <div className="constructor-ranges">
-                        <RangeField label="Толщина рамки чехла" value={frameOf(phone)} min={FRAME_LIMITS.min}
-                                    max={FRAME_LIMITS.max} onStart={remember}
-                                    onChange={changeFrame}/>
-                    </div>
-                </StepCard>
-
-                <StepCard step={2} title="Настрой вырез под камеру">
+                <StepCard step={1} title="Настрой вырез под камеру">
                     <div className="camera-shapes" role="radiogroup" aria-label="Форма выреза">
                         {cameraShapes.map(({shape, label}) => (
                             <button
@@ -339,7 +259,7 @@ export default function Constructor() {
                     </div>
                 </StepCard>
 
-                <StepCard step={3} title="Загрузи изображение">
+                <StepCard step={2} title="Загрузи изображение">
                     <Button color="purple" fullWidth iconStart={<Icon name="upload"/>}
                             onClick={() => fileRef.current?.click()}>
                         Выбрать файл
@@ -372,7 +292,7 @@ export default function Constructor() {
                     </div>
                 </StepCard>
 
-                <StepCard step={4} title="Трансформируй">
+                <StepCard step={3} title="Трансформируй">
                     <div className="transform-tools">
                         {tools.map((tool) => (
                             <button key={tool.label} type="button" className="transform-tool" title={tool.hint}
