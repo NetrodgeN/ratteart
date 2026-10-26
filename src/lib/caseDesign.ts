@@ -158,6 +158,12 @@ export function coverLayer(layer: Layer, phone: PhoneSize): Layer {
     };
 }
 
+/** Отразить картинку по горизонтали */
+export const flipLayer = (layer: Layer): Layer => ({...layer, flipX: !layer.flipX});
+
+/** Повернуть картинку на 90° по часовой */
+export const rotateLayer = (layer: Layer): Layer => ({...layer, rotation: (layer.rotation + 90) % 360});
+
 export const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 /** Большие фото уменьшаем, чтобы редактор не тормозил и макет помещался в хранилище браузера */

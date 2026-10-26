@@ -1,24 +1,25 @@
 import {expect, test} from "@playwright/test";
 
-const pages = [
+/** heroOnMobile: false — на телефоне Hero (а с ним и заголовок h1) скрыт */
+const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [
     {path: "/", title: "Привет!"},
     {path: "/portfolio", title: "Портфолио"},
     {path: "/prices", title: "Прайс-лист"},
     {path: "/faq", title: "Вопросы"},
-    {path: "/constructor", title: "Конструктор чехла"},
+    {path: "/constructor", title: "Конструктор чехла", heroOnMobile: false},
     {path: "/shop", title: "Готовые чехлы"},
     {path: "/order"},
     {path: "/privacy", title: "Политика конфиденциальности"},
 ];
 
-for (const {path, title} of pages) {
-    test(`страница ${path} открывается без ошибок`, async ({page}) => {
+for (const {path, title, heroOnMobile = true} of pages) {
+    test(`страница ${path} открывается без ошибок`, async ({page, isMobile}) => {
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
 
         await page.goto(path);
         await expect(page.locator(".site-header")).toBeVisible();
-        if (title) {
+        if (title && (heroOnMobile || !isMobile)) {
             await expect(page.getByRole("heading", {level: 1, name: title})).toBeVisible();
         }
 
@@ -55,10 +56,10 @@ test("у всех страниц одна ширина контента", async 
     expect(widths.size).toBe(1);
 });
 
-test("у страниц с шапкой одна высота hero", async ({page}) => {
+test("у страниц с шапкой одна высота hero", async ({page, isMobile}) => {
     const heights = new Set<number>();
-    for (const {path, title} of pages) {
-        if (!title || path === "/privacy") continue;
+    for (const {path, title, heroOnMobile = true} of pages) {
+        if (!title || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
         await page.goto(path);
         const box = await page.locator(".hero").boundingBox();
         heights.add(Math.round(box!.height));

@@ -36,30 +36,6 @@
 
 /* --- Шаг 1 --- */
 
-.camera-shapes {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-}
-
-.camera-shape {
-    display: grid;
-    place-items: center;
-    height: 42px;
-    padding: 0;
-    border: 1.8px solid var(--ink);
-    border-radius: 10px;
-    background: var(--paper-light);
-    color: var(--navy);
-    cursor: pointer;
-    box-shadow: 0 2px 0 var(--ink);
-}
-
-.camera-shape.is-active {
-    background: var(--yellow);
-    color: var(--ink);
-}
-
 .constructor-ranges {
     margin-top: 12px;
 }
@@ -283,6 +259,30 @@
     transform: translateX(-50%);
 }
 
+/* Спит: мерно дышит — чуть раздувается вверх от подушки и немного покачивается.
+   scale/rotate — отдельные свойства, поэтому не спорят с transform центровки */
+@media (prefers-reduced-motion: no-preference) {
+    .preview-peek {
+        transform-origin: 50% 100%;
+        animation: mascot-sleep 3.6s ease-in-out infinite;
+    }
+
+    @keyframes mascot-sleep {
+        0%, 100% {
+            scale: 1 1;
+            rotate: 0deg;
+        }
+        45% {
+            scale: 1.02 1.06;
+            rotate: -1.2deg;
+        }
+        60% {
+            scale: 1.02 1.06;
+            rotate: -1deg;
+        }
+    }
+}
+
 /* --- Правая колонка --- */
 
 .variants-list {
@@ -344,6 +344,11 @@
     font-size: 18px;
 }
 
+/* Нижнее меню и шторка — только на телефоне */
+.constructor-mobile {
+    display: none;
+}
+
 @media (max-width: 1000px) {
     .constructor {
         grid-template-columns: 250px minmax(0, 1fr);
@@ -359,18 +364,45 @@
 @media (max-width: 680px) {
     .constructor {
         grid-template-columns: 1fr;
-        grid-template-areas: "preview" "controls" "aside";
+        grid-template-areas: "preview" "aside";
+    }
+
+    /* Шаги, варианты и «Готово?» переезжают в нижнее меню и шторки.
+       Предпросмотр занимает всё оставшееся место (высоту страницы задаёт constructor/constructor.css) */
+    .constructor {
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "preview";
+        align-items: stretch;
+        margin-top: 10px;
+    }
+
+    .constructor-controls, .constructor-aside {
+        display: none;
+    }
+
+    .constructor-mobile {
+        display: contents;
     }
 
     .constructor-preview {
         min-height: 0;
+        padding-bottom: 12px;
     }
 
     .preview-stage {
-        height: 430px;
+        flex: 1;
+        min-height: 0;
+        height: auto;
     }
 
-    .constructor-aside {
-        grid-template-columns: 1fr;
+    /* Место по высоте — чехлу: подсказку и спящую мышку прячем */
+    .preview-help, .preview-peek {
+        display: none;
+    }
+
+    .variants-sheet .variants-list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }

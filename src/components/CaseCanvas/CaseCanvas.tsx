@@ -37,6 +37,10 @@ type CaseCanvasProps = {
 /** Размер ручек в пикселях экрана */
 const HANDLE_PX = 10;
 const ROTATE_OFFSET_PX = 26;
+/** Поля вокруг чехла в редакторе: сверху над картинкой во весь чехол помещается ручка поворота,
+    снизу и по бокам — угловые ручки */
+const PAD_TOP_PX = ROTATE_OFFSET_PX + HANDLE_PX + 6;
+const PAD_PX = HANDLE_PX + 10;
 const SNAP_PX = 6;
 /** Бортик вокруг выреза под камеру, мм */
 const CAMERA_RIM = 1.2;
@@ -68,22 +72,39 @@ export default function CaseCanvas({
     const uid = useId().replace(/:/g, "");
     const ownRef = useRef<SVGSVGElement>(null);
     const drag = useRef<Drag | null>(null);
-    const [pxPerMm, setPxPerMm] = useState(4);
+    /** Размер редактора на экране, px */
+    const [box, setBox] = useState<{ width: number; height: number } | null>(null);
     const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({x: false, y: false});
 
-    // Поля вокруг чехла, чтобы ручки и вылезающие края картинки было видно
-    const pad = interactive ? Math.max(phone.width, phone.height) * .14 : 1;
-    const viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
-
-    // Сколько пикселей экрана в одном миллиметре — от этого зависит размер ручек
     useEffect(() => {
         const svg = ownRef.current;
         if (!svg || !interactive) return;
-        // a — масштаб матрицы viewBox → экран, учитывает вписывание по высоте
-        const observer = new ResizeObserver(() => setPxPerMm(svg.getScreenCTM()?.a || 4));
+        const observer = new ResizeObserver(([entry]) =>
+            setBox({width: entry.contentRect.width, height: entry.contentRect.height}));
         observer.observe(svg);
         return () => observer.disconnect();
-    }, [interactive, viewBox[2]]);
+    }, [interactive]);
+
+    // Сколько пикселей экрана в одном миллиметре: чехол максимально крупный, по краям — поля под ручки.
+    // viewBox повторяет пропорции редактора, поэтому пустых полос по бокам нет и вылезающие края картинки видно
+    const fitScale = box && Math.min(
+        (box.width - PAD_PX * 2) / phone.width,
+        (box.height - PAD_TOP_PX - PAD_PX) / phone.height,
+    );
+    let viewBox: number[];
+    let pxPerMm = 4;
+    if (interactive && box && fitScale && fitScale > 0) {
+        pxPerMm = fitScale;
+        const width = box.width / fitScale;
+        const height = box.height / fitScale;
+        // Свободное по высоте место делим поровну сверх полей
+        const top = PAD_TOP_PX + (box.height - PAD_TOP_PX - PAD_PX - phone.height * fitScale) / 2;
+        viewBox = [(phone.width - width) / 2, -top / fitScale, width, height];
+    } else {
+        // Миниатюры и первый кадр до замера
+        const pad = interactive ? Math.max(phone.width, phone.height) * .14 : 1;
+        viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
+    }
 
     const setRefs = (node: SVGSVGElement | null) => {
         ownRef.current = node;
