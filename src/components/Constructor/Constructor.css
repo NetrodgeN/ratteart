@@ -325,8 +325,8 @@
         touch-action: none;
     }
 
-    /* Масштаб и поворот на телефоне — в нижнем меню и шторке */
-    .preview-desktop-only, .preview-panel {
+    /* Инструменты картинки на телефоне — в нижнем меню, ползунки — в шторке */
+    .preview-actions .preview-desktop-only, .preview-panel {
         display: none;
     }
 

@@ -8,7 +8,7 @@ import CameraLock from "@/components/CameraLock/CameraLock";
 import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
 import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
 import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
-import ConstructorToolbar from "@/components/ConstructorToolbar/ConstructorToolbar";
+import ConstructorToolbar, {type ToolbarTool} from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
@@ -243,6 +243,22 @@ export default function Constructor() {
                              onReset={() => updateSelected((layer) => ({...layer, rotation: 0}))}/>
     );
 
+    /* Нижнее меню на телефоне: выбрана картинка — её инструменты, иначе общие действия.
+       Последняя кнопка (главное действие) всегда видна справа */
+    const toolbarTools: ToolbarTool[] = selected ? [
+        {label: "Масштаб", icon: "resize", onClick: () => toggleSheet("scale"), pressed: layerTool === "scale"},
+        {label: "Поворот", icon: "rotate", onClick: () => toggleSheet("rotate"), pressed: layerTool === "rotate"},
+        {label: "Зеркало", icon: "flip", onClick: () => updateSelected(flipLayer)},
+        {label: "Удалить", icon: "trash", onClick: () => removeLayer(selected.id)},
+        {label: "Готово", icon: "check", onClick: () => setSelectedId(null), accent: true},
+    ] : [
+        {label: "Вырез", icon: "camera", onClick: () => toggleSheet("camera"), pressed: sheet === "camera"},
+        {label: "Фото", icon: "upload", onClick: openFilePicker, disabled: layersFull},
+        {label: "Варианты", icon: "sparkle", onClick: () => toggleSheet("variants"), pressed: sheet === "variants"},
+        {label: "Скачать", icon: "download", onClick: downloadPreview, disabled: !layers.length},
+        {label: "Заказать", icon: "arrowRight", onClick: addToOrder, disabled: !layers.length, accent: true},
+    ];
+
     /* Варианты: карточка справа на десктопе, шторка на телефоне */
     const variantsContent = (
         <>
@@ -328,9 +344,11 @@ export default function Constructor() {
             >
                 <div className="preview-bar">
                     <div className="preview-actions">
-                        <button type="button" onClick={() => updateSelected(flipLayer)} disabled={!selected}
-                                aria-label="Зеркало" title="Отразить по горизонтали"><Icon name="flip"/></button>
-                        {/* На телефоне масштаб и поворот — в нижнем меню */}
+                        {/* На телефоне инструменты картинки — в нижнем меню, наверху только «Отменить» и «Повторить» */}
+                        <button type="button" className="preview-desktop-only" onClick={() => updateSelected(flipLayer)}
+                                disabled={!selected} aria-label="Зеркало" title="Отразить по горизонтали">
+                            <Icon name="flip"/>
+                        </button>
                         <button type="button" className="preview-desktop-only" onClick={() => toggleSheet("scale")}
                                 disabled={!selected} aria-pressed={layerTool === "scale"} aria-label="Масштаб"
                                 title="Масштаб"><Icon name="resize"/></button>
@@ -343,8 +361,8 @@ export default function Constructor() {
                                 title="Отменить (Ctrl+Z)"><Icon name="undo"/></button>
                         <button type="button" onClick={redo} disabled={!canRedo} aria-label="Повторить (Ctrl+Y)"
                                 title="Повторить (Ctrl+Y)"><Icon name="redo"/></button>
-                        <button type="button" onClick={() => selectedId && removeLayer(selectedId)} disabled={!selected}
-                                aria-label="Удалить картинку (Delete)" title="Удалить картинку (Delete)">
+                        <button type="button" className="preview-desktop-only" disabled={!selected}
+                                onClick={() => selectedId && removeLayer(selectedId)} aria-label="Удалить картинку (Delete)" title="Удалить картинку (Delete)">
                             <Icon name="trash"/>
                         </button>
                     </div>
@@ -418,19 +436,7 @@ export default function Constructor() {
                 <BottomSheet title="Варианты" open={sheet === "variants"} onClose={() => setSheet(null)}>
                     <div className="variants-sheet">{variantsContent}</div>
                 </BottomSheet>
-                <ConstructorToolbar
-                    cameraOpen={sheet === "camera"}
-                    onCamera={() => toggleSheet("camera")}
-                    canTransform={Boolean(selected)}
-                    layerTool={layerTool}
-                    onLayerTool={toggleSheet}
-                    canUpload={!layersFull}
-                    onUpload={openFilePicker}
-                    variantsOpen={sheet === "variants"}
-                    onVariants={() => toggleSheet("variants")}
-                    canOrder={layers.length > 0}
-                    onOrder={addToOrder}
-                />
+                <ConstructorToolbar tools={toolbarTools}/>
             </div>
         </div>
     );

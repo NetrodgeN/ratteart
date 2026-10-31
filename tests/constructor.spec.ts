@@ -111,7 +111,8 @@ test("на чехол можно положить только одну карт
     await expect(page.locator(".layer-hit")).toHaveCount(1);
 });
 
-test("зеркало — кнопкой над превью", async ({page}) => {
+test("зеркало — кнопкой над превью", async ({page, isMobile}) => {
+    test.skip(isMobile, "на телефоне зеркало в нижнем меню");
     await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
     await page.goto("/constructor");
     await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
@@ -126,7 +127,9 @@ test("масштаб и поворот выбранной картинки по�
     await page.goto("/constructor");
     const tools = isMobile ? page.getByRole("toolbar", {name: "Инструменты конструктора"}) : page.locator(".preview-bar");
     const scaleButton = tools.getByRole("button", {name: "Масштаб"});
-    await expect(scaleButton).toBeDisabled();
+    // На телефоне кнопка появляется в нижнем меню только при выбранной картинке
+    if (isMobile) await expect(scaleButton).toHaveCount(0);
+    else await expect(scaleButton).toBeDisabled();
 
     await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
     const hit = page.locator(".layer-hit");
@@ -146,4 +149,23 @@ test("масштаб и поворот выбранной картинки по�
     await page.getByRole("button", {name: "Сбросить"}).click();
     await expect(hit).toHaveAttribute("transform", /rotate\(0\)/);
     await expect(rotate).toHaveValue("0");
+});
+
+test("нижнее меню на телефоне: при выбранной картинке — её инструменты, «Готово» возвращает общие", async ({page, isMobile}) => {
+    test.skip(!isMobile, "нижнее меню только на телефоне");
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    const toolbar = page.getByRole("toolbar", {name: "Инструменты конструктора"});
+    const labels = () => toolbar.getByRole("button").allInnerTexts();
+    await expect(toolbar.getByRole("button", {name: "Скачать"})).toBeDisabled();
+    expect(await labels()).toEqual(["Вырез", "Фото", "Варианты", "Скачать", "Заказать"]);
+
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    await expect(toolbar.getByRole("button", {name: "Готово"})).toBeVisible();
+    expect(await labels()).toEqual(["Масштаб", "Поворот", "Зеркало", "Удалить", "Готово"]);
+    // Над холстом на телефоне — только «Отменить» и «Повторить»
+    await expect(page.locator(".preview-bar").getByRole("button", {name: "Зеркало"})).toBeHidden();
+
+    await toolbar.getByRole("button", {name: "Готово"}).click();
+    await expect(toolbar.getByRole("button", {name: "Скачать"})).toBeEnabled();
 });
