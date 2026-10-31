@@ -29,3 +29,45 @@ test("приветствие: «Загрузить изображение» кл
     await expect(welcome).toBeHidden();
     await expect(page.locator(".preview-empty")).toBeHidden();
 });
+
+test("щипок двумя пальцами масштабирует и вращает картинку одним шагом отмены", async ({page, isMobile}) => {
+    test.skip(!isMobile, "жест для сенсорного экрана");
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    const hit = page.locator(".layer-hit");
+    await expect(hit).toHaveCount(1);
+
+    const readLayer = () => hit.evaluate((rect) => ({
+        width: Number(rect.getAttribute("width")),
+        rotation: Number(rect.getAttribute("transform")!.match(/rotate\(([-\d.]+)/)![1]),
+    }));
+    const before = await readLayer();
+
+    // Настоящий мультитач через CDP: два пальца расходятся с 80 до 120 px и поворачиваются на 30°
+    const box = (await page.locator(".case-canvas").boundingBox())!;
+    const center = {x: box.x + box.width / 2, y: box.y + box.height / 2};
+    const fingers = (radius: number, deg: number) => {
+        const dx = radius * Math.cos(deg * Math.PI / 180);
+        const dy = radius * Math.sin(deg * Math.PI / 180);
+        return [
+            {x: center.x - dx, y: center.y - dy, id: 0},
+            {x: center.x + dx, y: center.y + dy, id: 1},
+        ];
+    };
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: fingers(40, 0)});
+    for (let step = 1; step <= 10; step++) {
+        await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: fingers(40 + step * 2, step * 3)});
+    }
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+
+    const after = await readLayer();
+    expect(after.width / before.width).toBeCloseTo(1.5, 1);
+    expect(after.rotation).toBeCloseTo(30, 0);
+    // Страница при этом не масштабировалась
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+
+    await page.getByRole("button", {name: "Отменить (Ctrl+Z)"}).click();
+    expect(await readLayer()).toEqual(before);
+});

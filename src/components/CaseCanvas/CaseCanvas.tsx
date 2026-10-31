@@ -6,7 +6,8 @@ import "./CaseCanvas.css";
 
 /* Холст чехла на SVG. Единицы — миллиметры.
    В интерактивном режиме картинки можно таскать, масштабировать за углы (Shift — без сохранения пропорций)
-   и вращать за верхнюю ручку (Shift — шаг 15°), как в Excalidraw. Вырез под камеру тоже можно таскать. */
+   и вращать за верхнюю ручку (Shift — шаг 15°), как в Excalidraw. Вырез под камеру тоже можно таскать.
+   На телефоне выбранную картинку двумя пальцами масштабируют, вращают и двигают (щипок). */
 
 /** selectedId для выделенного выреза под камеру */
 export const CAMERA_ID = "camera";
@@ -17,7 +18,9 @@ type Drag =
     | { mode: "move"; start: Point; layer: Layer; moved: boolean }
     | { mode: "resize"; start: Point; layer: Layer; moved: boolean; corner: Point; fixed: Point }
     | { mode: "rotate"; start: Point; layer: Layer; moved: boolean }
-    | { mode: "camera"; start: Point; camera: Camera; moved: boolean };
+    | { mode: "camera"; start: Point; camera: Camera; moved: boolean }
+    /** Два пальца: start — середина между ними, distance и angle — расстояние и угол линии между пальцами */
+    | { mode: "pinch"; start: Point; layer: Layer; moved: boolean; distance: number; angle: number };
 
 type CaseCanvasProps = {
     design: CaseDesign;
@@ -45,6 +48,8 @@ const SNAP_PX = 6;
 /** Бортик вокруг выреза под камеру, мм */
 const CAMERA_RIM = 1.2;
 const MIN_LAYER_SIZE = 5;
+/** Щипком поворот притягивается к 0°/90°/180°/270°, если до них меньше стольких градусов */
+const PINCH_SNAP_DEG = 6;
 
 const rad = (deg: number) => deg * Math.PI / 180;
 
@@ -53,6 +58,10 @@ function rotate(point: Point, deg: number): Point {
     const sin = Math.sin(rad(deg));
     return {x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos};
 }
+
+const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
+const angleDeg = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+const middle = (a: Point, b: Point): Point => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
 
 const layerTransform = (layer: Layer) => `translate(${layer.cx} ${layer.cy}) rotate(${layer.rotation})`;
 
@@ -72,6 +81,10 @@ export default function CaseCanvas({
     const uid = useId().replace(/:/g, "");
     const ownRef = useRef<SVGSVGElement>(null);
     const drag = useRef<Drag | null>(null);
+    /** Пальцы (и мышь), нажатые на холсте: pointerId → точка в мм */
+    const pointers = useRef(new Map<number, Point>());
+    /** Палец, который ведёт обычное перетаскивание, — движения других пальцев его не сбивают */
+    const dragPointer = useRef<number | null>(null);
     /** Размер редактора на экране, px */
     const [box, setBox] = useState<{ width: number; height: number } | null>(null);
     const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({x: false, y: false});
@@ -83,6 +96,17 @@ export default function CaseCanvas({
             setBox({width: entry.contentRect.width, height: entry.contentRect.height}));
         observer.observe(svg);
         return () => observer.disconnect();
+    }, [interactive]);
+
+    // iOS Safari: щипок по холсту не должен масштабировать страницу. touch-action: none (CaseCanvas.css)
+    // Safari соблюдает не всегда, поэтому гасим и его собственные gesture-события
+    useEffect(() => {
+        const svg = ownRef.current;
+        if (!svg || !interactive) return;
+        const prevent = (event: Event) => event.preventDefault();
+        const types = ["gesturestart", "gesturechange", "gestureend"];
+        types.forEach((type) => svg.addEventListener(type, prevent));
+        return () => types.forEach((type) => svg.removeEventListener(type, prevent));
     }, [interactive]);
 
     // Сколько пикселей экрана в одном миллиметре: чехол максимально крупный, по краям — поля под ручки.
@@ -124,6 +148,7 @@ export default function CaseCanvas({
         event.stopPropagation();
         onSelect?.(CAMERA_ID);
         ownRef.current?.setPointerCapture(event.pointerId);
+        dragPointer.current = event.pointerId;
         drag.current = {mode: "camera", start: toSvgPoint(event), camera, moved: false};
     };
 
@@ -132,6 +157,7 @@ export default function CaseCanvas({
         event.stopPropagation();
         onSelect?.(layer.id);
         ownRef.current?.setPointerCapture(event.pointerId);
+        dragPointer.current = event.pointerId;
         const start = toSvgPoint(event);
         if (mode === "resize" && corner) {
             const fixedLocal = {x: -corner.x * layer.width / 2, y: -corner.y * layer.height / 2};
@@ -145,9 +171,78 @@ export default function CaseCanvas({
         }
     };
 
+    /* --- Щипок двумя пальцами --- */
+
+    /** Начать (или продолжить с другой парой пальцев) щипок от текущего положения первых двух пальцев */
+    const startPinch = (layer: Layer, moved: boolean) => {
+        const [a, b] = [...pointers.current.values()];
+        drag.current = {
+            mode: "pinch", start: middle(a, b), layer, moved,
+            distance: Math.max(distance(a, b), .1), angle: angleDeg(a, b),
+        };
+        dragPointer.current = null;
+        setGuides({x: false, y: false});
+    };
+
+    // Захват на всём холсте раньше обработчиков картинок и ручек: второй палец начинает щипок
+    const onPointerDownCapture = (event: React.PointerEvent) => {
+        // Первое касание новой серии: забываем пальцы, чей pointerup потерялся (iOS при системных жестах)
+        if (event.isPrimary) pointers.current.clear();
+        pointers.current.set(event.pointerId, toSvgPoint(event));
+        if (pointers.current.size < 2) return;
+        // Следующие пальцы не начинают своё перетаскивание и не снимают выделение
+        event.stopPropagation();
+        if (pointers.current.size > 2) return;
+        const current = drag.current;
+        const id = current && current.mode !== "camera" ? current.layer.id : selectedId;
+        const layer = layers.find((item) => item.id === id);
+        if (!layer) return;
+        ownRef.current?.setPointerCapture(event.pointerId);
+        onSelect?.(layer.id);
+        startPinch(layer, current?.moved ?? false);
+    };
+
+    const movePinch = (current: Extract<Drag, { mode: "pinch" }>) => {
+        const [a, b] = [...pointers.current.values()];
+        if (!b) return;
+        if (!current.moved) {
+            current.moved = true;
+            onInteractionStart?.();
+        }
+        const base = current.layer;
+        const minScale = MIN_LAYER_SIZE / Math.min(base.width, base.height);
+        const scale = Math.max(distance(a, b) / current.distance, minScale);
+        let turn = angleDeg(a, b) - current.angle;
+        let rotation = (((base.rotation + turn) % 360) + 360) % 360;
+        // На телефоне нет Shift — вместо шага 15° притягиваем к прямым углам
+        const straight = Math.round(rotation / 90) * 90;
+        if (Math.abs(rotation - straight) < PINCH_SNAP_DEG) {
+            turn += straight - rotation;
+            rotation = straight % 360;
+        }
+        // Точка картинки под пальцами остаётся под ними: центр поворачивается и масштабируется вокруг середины между пальцами
+        const mid = middle(a, b);
+        const offset = rotate({x: base.cx - current.start.x, y: base.cy - current.start.y}, turn);
+        const next: Layer = {
+            ...base,
+            width: base.width * scale,
+            height: base.height * scale,
+            rotation,
+            cx: mid.x + offset.x * scale,
+            cy: mid.y + offset.y * scale,
+        };
+        onLayersChange?.(layers.map((layer) => layer.id === next.id ? next : layer));
+    };
+
     const onPointerMove = (event: React.PointerEvent) => {
+        if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, toSvgPoint(event));
         const current = drag.current;
         if (!current) return;
+        if (current.mode === "pinch") {
+            movePinch(current);
+            return;
+        }
+        if (dragPointer.current !== null && event.pointerId !== dragPointer.current) return;
         const point = toSvgPoint(event);
         if (!current.moved) {
             current.moved = true;
@@ -212,7 +307,30 @@ export default function CaseCanvas({
 
     const endDrag = () => {
         drag.current = null;
+        dragPointer.current = null;
         setGuides({x: false, y: false});
+    };
+
+    // pointerup и pointercancel (iOS присылает cancel, когда жест забирает система)
+    const onPointerEnd = (event: React.PointerEvent) => {
+        pointers.current.delete(event.pointerId);
+        const current = drag.current;
+        if (current?.mode !== "pinch") {
+            if (dragPointer.current === null || event.pointerId === dragPointer.current) endDrag();
+            return;
+        }
+        const layer = layers.find((item) => item.id === current.layer.id);
+        const rest = [...pointers.current.entries()];
+        if (layer && rest.length >= 2) {
+            startPinch(layer, current.moved);
+        } else if (layer && rest.length === 1) {
+            // Остался один палец — картинка едет дальше за ним, тем же шагом для «Отменить»
+            const [id, point] = rest[0];
+            drag.current = {mode: "move", start: point, layer, moved: current.moved};
+            dragPointer.current = id;
+        } else {
+            endDrag();
+        }
     };
 
     const selected = interactive ? layers.find((layer) => layer.id === selectedId) : undefined;
@@ -224,10 +342,11 @@ export default function CaseCanvas({
             ref={setRefs}
             className={["case-canvas", interactive && "is-interactive", className].filter(Boolean).join(" ")}
             viewBox={viewBox.join(" ")}
+            onPointerDownCapture={interactive ? onPointerDownCapture : undefined}
             onPointerDown={interactive ? () => onSelect?.(null) : undefined}
             onPointerMove={interactive ? onPointerMove : undefined}
-            onPointerUp={interactive ? endDrag : undefined}
-            onPointerCancel={interactive ? endDrag : undefined}
+            onPointerUp={interactive ? onPointerEnd : undefined}
+            onPointerCancel={interactive ? onPointerEnd : undefined}
             role="img"
             aria-label="Предпросмотр чехла"
         >

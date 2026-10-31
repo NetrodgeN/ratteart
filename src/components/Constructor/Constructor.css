@@ -391,10 +391,12 @@
         padding-bottom: 12px;
     }
 
+    /* Щипок, начатый пальцем рядом с чехлом, тоже не масштабирует страницу (iOS Safari) */
     .preview-stage {
         flex: 1;
         min-height: 0;
         height: auto;
+        touch-action: none;
     }
 
     /* Место по высоте — чехлу: подсказку и спящую мышку прячем */
