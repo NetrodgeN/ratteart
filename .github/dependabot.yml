@@ -1,10 +1,15 @@
-# Еженедельные PR с обновлениями зависимостей и GitHub Actions (проходят тот же CI)
+# Еженедельные PR с обновлениями зависимостей и GitHub Actions — в ветку dev (проходят тот же CI).
+# Dependabot читает этот файл только из ветки по умолчанию (master): настройки начинают работать после слияния dev → master.
+# cooldown: новая версия предлагается, только когда ей исполнилось 30 дней (на обновления безопасности не действует).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: "build(deps)"
@@ -20,7 +25,10 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 30
     commit-message:
       prefix: "ci"
