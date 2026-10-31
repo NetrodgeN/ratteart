@@ -1,0 +1,20 @@
+.constructor-welcome-mascot {
+    display: block;
+    width: 120px;
+    margin: 0 auto 6px;
+}
+
+.constructor-welcome-text {
+    margin: 0;
+    font-family: var(--sketch);
+    font-size: 17px;
+    line-height: 1.25;
+    color: var(--soft-ink);
+    text-align: center;
+}
+
+.constructor-welcome-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+}

@@ -58,6 +58,13 @@ const icons = {
             <path d="M11 18.5h2"/>
         </>
     ),
+    camera: (
+        <>
+            <rect x="3" y="6.5" width="18" height="13" rx="3"/>
+            <path d="M8.5 6.5 10 4h4l1.5 2.5"/>
+            <circle cx="12" cy="13" r="3.5"/>
+        </>
+    ),
     resize: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/>,
     move: <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>,
     flip: <path d="M12 3v18M9 6 3 17h6zM15 6l6 11h-6z"/>,
