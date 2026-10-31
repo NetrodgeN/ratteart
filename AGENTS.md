@@ -31,7 +31,14 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `src/app/(site)/privacy/page.tsx` - Privacy policy (152-ФЗ) linked from the order consent checkbox; TEMPLATE, placeholders in [brackets]
 - `src/app/global-not-found.tsx` - Styled 404 for the whole app (experimental `globalNotFound`, needed because site and admin have separate root layouts)
 - `src/app/(site)/constructor/page.tsx` - Case constructor (`/constructor`)
-- `src/components/Constructor/` - Constructor UI: phone size, camera cutout, image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
+- `src/components/Constructor/` - Constructor UI: camera cutout (phone size is the first preset, frame 3 mm), image upload (file / drag&drop / Ctrl+V), transform tools, undo/redo, variants, PNG export, add to order
+- Constructor on phones (≤680px): Hero, `MascotBanner`, footer and the hint under the preview hidden, page exactly one screen high (preview fills the rest, `constructor/constructor.css`); step cards, «Варианты» and «Готово?» replaced by `ConstructorToolbar` (fixed bottom menu: cutout / mirror / rotate / upload / variants / order) and `BottomSheet`s with the cutout settings and the variants (one open at a time)
+- `src/components/CameraShapePicker/`, `src/components/CameraSizeFields/` - Camera cutout shape buttons and width/height/corner sliders; used both in the desktop step card and in the mobile sheet
+- `src/components/BottomSheet/` - Generic sheet sliding up from the bottom: `children` always visible, `more` revealed by swiping the header up (or tapping the handle); swipe down collapses, then closes. Sits above a bottom panel via `--bottom-sheet-offset`
+- `src/components/ConstructorToolbar/` - Mobile bottom menu of the constructor; sets `--bottom-sheet-offset` and page bottom padding while present
+- `src/components/Modal/` - Modal on native `<dialog>` (`showModal`); closes only via its own buttons (`open = false`): backdrop click and Esc are ignored; page scroll is locked while it is open
+- `src/components/ConstructorWelcome/` - First-visit constructor modal («Загрузить изображение» / «Начать без изображения»), remembered in localStorage `constructor-welcome-seen`; has its own file input because the modal makes the rest of the page inert. Tests in `tests/constructor.spec.ts`
+- `src/lib/useDesignHistory.ts` - Case design state with undo/redo (`commit`, `remember` + `setDesign` for live drags/sliders)
 - `src/components/CaseCanvas/` - SVG case editor (units = mm): drag, corner resize (Shift = free), rotate handle (Shift = 15°), draggable camera cutout (`CAMERA_ID`), case frame thickness, images masked by the inner frame area minus camera cutout; `exportCasePng`. Non-interactive mode for thumbnails
 - `src/lib/caseDesign.ts` - Design model (`PhoneSize`, `Camera`, `Layer`), phone/camera presets, image loading, localStorage for variants and order design
 - `src/components/NumberField/`, `src/components/RangeField/`, `src/components/StepCard/` - mm input field, labelled slider and numbered panel card
@@ -78,11 +85,12 @@ Fonts (Neucha, Nunito) are loaded with `next/font/google` in `src/app/(site)/lay
 
 ## Git workflow
 
+- Branches: `dev` is the integration branch, `master` is release. Branch off `dev` and open PRs into `dev`; the project owner merges `dev` → `master` themselves (never open PRs into `master`). Dependabot PRs also target `dev`.
 - No direct pushes to `master`, only PRs with squash merge; work in a branch. Enforced locally by the `.githooks/pre-push` hook, which also runs the e2e tests (`pnpm test`, needs the DB) before every branch push (bypass only with `--no-verify`, don't). `.github/rulesets/master.json` is the same rule for GitHub (Settings → Rules → import); on a private repo it works only with a paid plan.
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`, `chore(deps): …`; description may be in Russian. Checked by commitlint (`commitlint.config.js`) in the `.githooks/commit-msg` hook (enabled by `prepare`) and in CI.
 - CI is temporarily disabled: `.github/workflows/ci.yml` is fully commented out, uncomment it to turn it back on.
 - CI (`.github/workflows/ci.yml`) on every PR: `typecheck-build` (`pnpm typecheck` + `pnpm build`, a type error fails the build — never set `typescript.ignoreBuildErrors`) and `commitlint`. Job names are the required checks in the ruleset. E2E tests are not in CI (too slow in Actions) — only in the `pre-push` hook.
-- Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) updates them and npm packages weekly (Payload packages as one group).
+- Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) updates them and npm packages weekly (Payload packages as one group), only versions released at least 30 days ago (`cooldown`).
 
 ## Tests
 

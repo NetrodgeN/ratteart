@@ -8,6 +8,8 @@
 
 .case-canvas.is-interactive {
     touch-action: none;
+    /* iOS: долгое нажатие на картинку не открывает меню «Сохранить изображение» */
+    -webkit-touch-callout: none;
 }
 
 /* Прозрачный чехол без картинки */

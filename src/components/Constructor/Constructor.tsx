@@ -2,70 +2,50 @@
 
 import {useRouter} from "next/navigation";
 import {useCallback, useEffect, useRef, useState} from "react";
+import BottomSheet from "@/components/BottomSheet/BottomSheet";
 import Button from "@/components/Button/Button";
+import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
+import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
 import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
+import ConstructorToolbar from "@/components/ConstructorToolbar/ConstructorToolbar";
+import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon, {type IconName} from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
-import NumberField from "@/components/NumberField/NumberField";
-import RangeField from "@/components/RangeField/RangeField";
 import StepCard from "@/components/StepCard/StepCard";
 import {
     ACCEPTED_TYPES,
-    cameraLimits,
+    type Camera,
     cameraPreset,
-    cameraShapes,
     type CameraShape,
-    type CaseDesign,
     clampCamera,
     coverLayer,
     defaultDesign,
-    FRAME_LIMITS,
-    frameOf,
+    flipLayer,
     type Layer,
     layerFromFile,
     loadVariants,
     MAX_VARIANTS,
-    phonePresets,
-    type PhoneSize,
-    resizeCamera,
+    rotateLayer,
     saveOrderDesign,
     saveVariants,
-    SIZE_LIMITS,
     validateImageFile,
     type Variant,
 } from "@/lib/caseDesign";
+import {useDesignHistory} from "@/lib/useDesignHistory";
 import "./Constructor.css";
-
-const CUSTOM = "custom";
-const HISTORY_LIMIT = 50;
-
-/** Переносит картинки на чехол другого размера, сохраняя их положение относительно краёв */
-function fitLayers(layers: Layer[], from: PhoneSize, to: PhoneSize): Layer[] {
-    const kx = to.width / from.width;
-    const ky = to.height / from.height;
-    const k = Math.max(kx, ky);
-    return layers.map((layer) => ({
-        ...layer,
-        cx: layer.cx * kx,
-        cy: layer.cy * ky,
-        width: layer.width * k,
-        height: layer.height * k,
-    }));
-}
 
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 export default function Constructor() {
     const router = useRouter();
-    const [design, setDesign] = useState<CaseDesign>(defaultDesign);
-    const [presetId, setPresetId] = useState(phonePresets[0].id);
+    const {design, setDesign, remember, commit, undo, redo, canUndo, canRedo} = useDesignHistory(defaultDesign);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [past, setPast] = useState<CaseDesign[]>([]);
-    const [future, setFuture] = useState<CaseDesign[]>([]);
     const [variants, setVariants] = useState<Variant[]>([]);
     const [message, setMessage] = useState<string | null>(null);
     const [dragOver, setDragOver] = useState(false);
+    /** Открытая шторка на телефоне: настройка выреза или варианты */
+    const [sheet, setSheet] = useState<"camera" | "variants" | null>(null);
     const svgRef = useRef<SVGSVGElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -73,32 +53,6 @@ export default function Constructor() {
     const selected = layers.find((layer) => layer.id === selectedId) ?? null;
 
     useEffect(() => setVariants(loadVariants()), []);
-
-    /** Запомнить текущее состояние для «Отменить» */
-    const remember = useCallback(() => {
-        setPast((items) => [...items.slice(-HISTORY_LIMIT + 1), design]);
-        setFuture([]);
-    }, [design]);
-
-    /** Изменение, которое можно отменить */
-    const commit = useCallback((next: CaseDesign) => {
-        remember();
-        setDesign(next);
-    }, [remember]);
-
-    const undo = useCallback(() => {
-        if (!past.length) return;
-        setFuture((items) => [design, ...items]);
-        setDesign(past[past.length - 1]);
-        setPast((items) => items.slice(0, -1));
-    }, [past, design]);
-
-    const redo = useCallback(() => {
-        if (!future.length) return;
-        setPast((items) => [...items, design]);
-        setDesign(future[0]);
-        setFuture((items) => items.slice(1));
-    }, [future, design]);
 
     const updateSelected = (change: (layer: Layer) => Layer) => {
         if (!selected) return;
@@ -110,44 +64,20 @@ export default function Constructor() {
         setSelectedId((current) => current === id ? null : current);
     }, [commit, design]);
 
-    /* --- Шаг 1: размер телефона --- */
+    /* --- Шаг 1: вырез под камеру --- */
 
-    const changePhone = (nextPhone: PhoneSize, nextPreset: string, shape: CameraShape = camera.shape) => {
-        setPresetId(nextPreset);
-        commit({
-            phone: nextPhone,
-            camera: cameraPreset(shape, nextPhone),
-            layers: fitLayers(layers, phone, nextPhone),
-        });
+    const chooseCameraShape = (shape: CameraShape) => {
+        commit({...design, camera: cameraPreset(shape, phone)});
     };
-
-    const choosePreset = (id: string) => {
-        const preset = phonePresets.find((item) => item.id === id);
-        if (!preset) return setPresetId(CUSTOM);
-        // Плато бывает только у моделей, где оно задано; у остальных возвращаем обычный блок
-        const shape = preset.camera ?? (camera.shape === "plateau" ? "square" : camera.shape);
-        // Толщину рамки пользователь выбирает сам — пресет её не сбрасывает
-        changePhone({...preset.size, frame: frameOf(phone)}, id, shape);
-    };
-
-    /** Плато прилегает к рамке, поэтому при смене её толщины пересчитываем вырез */
-    const changeFrame = (frame: number) => {
-        const nextPhone = {...phone, frame};
-        setDesign({...design, phone: nextPhone, camera: camera.shape === "plateau" ? cameraPreset("plateau", nextPhone) : camera});
-    };
-
-    const changePhoneField = (field: keyof PhoneSize, value: number) => {
-        changePhone({...phone, [field]: value}, CUSTOM);
-    };
-
-    /* --- Шаг 2: вырез под камеру --- */
 
     /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
-    const changeCamera = (next: typeof camera) => {
+    const changeCamera = (next: Camera) => {
         setDesign({...design, camera: clampCamera(next, phone)});
     };
 
-    /* --- Шаг 3: загрузка картинок --- */
+    const openFilePicker = () => fileRef.current?.click();
+
+    /* --- Шаг 2: загрузка картинок --- */
 
     const addFiles = useCallback(async (files: File[]) => {
         const images = files.filter((file) => file.type.startsWith("image/"));
@@ -249,8 +179,6 @@ export default function Constructor() {
     const loadVariant = (variant: Variant) => {
         commit(variant.design);
         setSelectedId(null);
-        setPresetId(phonePresets.find((item) =>
-            item.size.width === variant.design.phone.width && item.size.height === variant.design.phone.height)?.id ?? CUSTOM);
     };
 
     const addToOrder = () => {
@@ -274,74 +202,54 @@ export default function Constructor() {
     };
 
     const tools: { label: string; icon: IconName; hint: string; action: (layer: Layer) => Layer }[] = [
-        {label: "Зеркало", icon: "flip", hint: "Отразить по горизонтали", action: (layer) => ({...layer, flipX: !layer.flipX})},
-        {label: "Поворот", icon: "rotate", hint: "Повернуть на 90°", action: (layer) => ({...layer, rotation: (layer.rotation + 90) % 360})},
+        {label: "Зеркало", icon: "flip", hint: "Отразить по горизонтали", action: flipLayer},
+        {label: "Поворот", icon: "rotate", hint: "Повернуть на 90°", action: rotateLayer},
     ];
 
-    const limits = cameraLimits(phone);
+    const cameraShapePicker = <CameraShapePicker value={camera.shape} onChange={chooseCameraShape}/>;
+    const cameraSizeFields = <CameraSizeFields camera={camera} phone={phone} onStart={remember} onChange={changeCamera}/>;
+    const toggleSheet = (name: "camera" | "variants") => setSheet((current) => current === name ? null : name);
+
+    /* Варианты: карточка справа на десктопе, шторка на телефоне */
+    const variantsContent = (
+        <>
+            <Button color="paper" size="sm" fullWidth iconStart={<Icon name="plus"/>} onClick={saveVariant}
+                    disabled={!layers.length || variantsFull}>
+                Сохранить вариант
+            </Button>
+            {variantsFull && (
+                <p className="constructor-hint">
+                    Можно сохранить не больше {MAX_VARIANTS} вариантов — удали один, чтобы добавить новый
+                </p>
+            )}
+            <div className="variants-list">
+                {variants.length === 0 && <p className="constructor-hint">Сохраняй удачные варианты, чтобы сравнить их</p>}
+                {variants.map((variant, index) => (
+                    <div className="variant" key={variant.id}>
+                        <button type="button" onClick={() => loadVariant(variant)}
+                                aria-label={`Открыть вариант ${variants.length - index}`}>
+                            <CaseCanvas design={variant.design}/>
+                        </button>
+                        <button type="button" className="layer-thumb-remove" onClick={() => deleteVariant(variant.id)}
+                                aria-label={`Удалить вариант ${variants.length - index}`}>
+                            <Icon name="close"/>
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </>
+    );
 
     return (
         <div className="constructor">
             <div className="constructor-controls">
-                <StepCard step={1} title="Размер телефона">
-                    <label className="constructor-select">
-                        <Icon name="phone" size={22}/>
-                        <select value={presetId} onChange={(event) => choosePreset(event.target.value)}
-                                aria-label="Модель телефона">
-                            {phonePresets.map((preset) => (
-                                <option key={preset.id} value={preset.id}>{preset.label}</option>
-                            ))}
-                            <option value={CUSTOM}>Свой размер</option>
-                        </select>
-                    </label>
-                    <div className="constructor-fields">
-                        <NumberField label="Ширина" value={phone.width} min={SIZE_LIMITS.min} max={SIZE_LIMITS.max}
-                                     onChange={(value) => changePhoneField("width", value)}/>
-                        <NumberField label="Высота" value={phone.height} min={SIZE_LIMITS.min} max={SIZE_LIMITS.max}
-                                     onChange={(value) => changePhoneField("height", value)}/>
-                        <NumberField label="Углы" value={phone.radius} min={0} max={30}
-                                     onChange={(value) => changePhoneField("radius", value)}/>
-                    </div>
-                    <div className="constructor-ranges">
-                        <RangeField label="Толщина рамки чехла" value={frameOf(phone)} min={FRAME_LIMITS.min}
-                                    max={FRAME_LIMITS.max} onStart={remember}
-                                    onChange={changeFrame}/>
-                    </div>
+                <StepCard step={1} title="Настрой вырез под камеру">
+                    {cameraShapePicker}
+                    <div className="constructor-ranges">{cameraSizeFields}</div>
                 </StepCard>
 
-                <StepCard step={2} title="Настрой вырез под камеру">
-                    <div className="camera-shapes" role="radiogroup" aria-label="Форма выреза">
-                        {cameraShapes.map(({shape, label}) => (
-                            <button
-                                key={shape}
-                                type="button"
-                                role="radio"
-                                aria-checked={camera.shape === shape}
-                                className={camera.shape === shape ? "camera-shape is-active" : "camera-shape"}
-                                title={label}
-                                aria-label={label}
-                                onClick={() => commit({...design, camera: cameraPreset(shape, phone)})}
-                            >
-                                <CameraShapeIcon shape={shape}/>
-                            </button>
-                        ))}
-                    </div>
-                    <div className="constructor-ranges">
-                        <RangeField label="Ширина" value={camera.width} min={limits.min} max={limits.maxWidth}
-                                    onStart={remember}
-                                    onChange={(width) => changeCamera(resizeCamera(camera, {width}))}/>
-                        <RangeField label="Высота" value={camera.height} min={limits.min} max={limits.maxHeight}
-                                    onStart={remember}
-                                    onChange={(height) => changeCamera(resizeCamera(camera, {height}))}/>
-                        <RangeField label="Углы" value={camera.radius} min={0}
-                                    max={Math.min(camera.width, camera.height) / 2} onStart={remember}
-                                    onChange={(radius) => changeCamera({...camera, radius})}/>
-                    </div>
-                </StepCard>
-
-                <StepCard step={3} title="Загрузи изображение">
-                    <Button color="purple" fullWidth iconStart={<Icon name="upload"/>}
-                            onClick={() => fileRef.current?.click()}>
+                <StepCard step={2} title="Загрузи изображение">
+                    <Button color="purple" fullWidth iconStart={<Icon name="upload"/>} onClick={openFilePicker}>
                         Выбрать файл
                     </Button>
                     <input
@@ -372,7 +280,7 @@ export default function Constructor() {
                     </div>
                 </StepCard>
 
-                <StepCard step={4} title="Трансформируй">
+                <StepCard step={3} title="Трансформируй">
                     <div className="transform-tools">
                         {tools.map((tool) => (
                             <button key={tool.label} type="button" className="transform-tool" title={tool.hint}
@@ -404,9 +312,9 @@ export default function Constructor() {
                 <div className="preview-bar">
                     <span className="preview-tag">Предпросмотр</span>
                     <div className="preview-actions">
-                        <button type="button" onClick={undo} disabled={!past.length} aria-label="Отменить (Ctrl+Z)"
+                        <button type="button" onClick={undo} disabled={!canUndo} aria-label="Отменить (Ctrl+Z)"
                                 title="Отменить (Ctrl+Z)"><Icon name="undo"/></button>
-                        <button type="button" onClick={redo} disabled={!future.length} aria-label="Повторить (Ctrl+Y)"
+                        <button type="button" onClick={redo} disabled={!canRedo} aria-label="Повторить (Ctrl+Y)"
                                 title="Повторить (Ctrl+Y)"><Icon name="redo"/></button>
                         <button type="button" onClick={() => selectedId && removeLayer(selectedId)} disabled={!selected}
                                 aria-label="Удалить картинку (Delete)" title="Удалить картинку (Delete)">
@@ -426,7 +334,7 @@ export default function Constructor() {
                         svgRef={svgRef}
                     />
                     {layers.length === 0 && (
-                        <button type="button" className="preview-empty" onClick={() => fileRef.current?.click()}>
+                        <button type="button" className="preview-empty" onClick={openFilePicker}>
                             <Icon name="image" size={34}/>
                             Перетащи сюда картинку или нажми, чтобы выбрать
                         </button>
@@ -441,30 +349,7 @@ export default function Constructor() {
 
             <aside className="constructor-aside">
                 <StepCard title={<><Icon name="sparkle"/> Варианты</>} className="variants">
-                    <Button color="paper" size="sm" fullWidth iconStart={<Icon name="plus"/>} onClick={saveVariant}
-                            disabled={!layers.length || variantsFull}>
-                        Сохранить вариант
-                    </Button>
-                    {variantsFull && (
-                        <p className="constructor-hint">
-                            Можно сохранить не больше {MAX_VARIANTS} вариантов — удали один, чтобы добавить новый
-                        </p>
-                    )}
-                    <div className="variants-list">
-                        {variants.length === 0 && <p className="constructor-hint">Сохраняй удачные варианты, чтобы сравнить их</p>}
-                        {variants.map((variant, index) => (
-                            <div className="variant" key={variant.id}>
-                                <button type="button" onClick={() => loadVariant(variant)}
-                                        aria-label={`Открыть вариант ${variants.length - index}`}>
-                                    <CaseCanvas design={variant.design}/>
-                                </button>
-                                <button type="button" className="layer-thumb-remove" onClick={() => deleteVariant(variant.id)}
-                                        aria-label={`Удалить вариант ${variants.length - index}`}>
-                                    <Icon name="close"/>
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+                    {variantsContent}
                 </StepCard>
 
                 <StepCard title="Готово?" className="ready">
@@ -484,20 +369,35 @@ export default function Constructor() {
                     </p>
                 </StepCard>
             </aside>
-        </div>
-    );
-}
 
-/** Мини-схема телефона с вырезом нужной формы */
-function CameraShapeIcon({shape}: { shape: CameraShape }) {
-    return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <rect x="4" y="2" width="16" height="20" rx="4"/>
-            {shape === "plateau" && <rect x="5.5" y="3.5" width="13" height="6.5" rx="2" fill="currentColor"/>}
-            {shape === "square" && <rect x="6.5" y="4.5" width="7" height="7" rx="2" fill="currentColor"/>}
-            {shape === "pill" && <rect x="6.5" y="4.5" width="3.5" height="9" rx="1.75" fill="currentColor"/>}
-            {shape === "bar" && <rect x="6" y="6" width="12" height="3.5" rx="1.75" fill="currentColor"/>}
-            {shape === "circle" && <circle cx="12" cy="8" r="3.5" fill="currentColor"/>}
-        </svg>
+            <ConstructorWelcome onFiles={addFiles}/>
+
+            {/* Телефон: вместо панелей слева и справа — нижнее меню и шторка */}
+            <div className="constructor-mobile">
+                <BottomSheet
+                    title="Вырез под камеру"
+                    open={sheet === "camera"}
+                    onClose={() => setSheet(null)}
+                    more={cameraSizeFields}
+                >
+                    {cameraShapePicker}
+                </BottomSheet>
+                <BottomSheet title="Варианты" open={sheet === "variants"} onClose={() => setSheet(null)}>
+                    <div className="variants-sheet">{variantsContent}</div>
+                </BottomSheet>
+                <ConstructorToolbar
+                    cameraOpen={sheet === "camera"}
+                    onCamera={() => toggleSheet("camera")}
+                    canTransform={Boolean(selected)}
+                    onFlip={() => updateSelected(flipLayer)}
+                    onRotate={() => updateSelected(rotateLayer)}
+                    onUpload={openFilePicker}
+                    variantsOpen={sheet === "variants"}
+                    onVariants={() => toggleSheet("variants")}
+                    canOrder={layers.length > 0}
+                    onOrder={addToOrder}
+                />
+            </div>
+        </div>
     );
 }
