@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import Icon, {type IconName} from "@/components/Icon/Icon";
+import type {LayerTransform} from "@/lib/caseDesign";
 import "./ConstructorToolbar.css";
 
 type Tool = {
@@ -19,6 +20,9 @@ type Tool = {
 export default function ConstructorToolbar({
     cameraOpen,
     onCamera,
+    canTransform,
+    layerTool,
+    onLayerTool,
     canUpload,
     onUpload,
     variantsOpen,
@@ -28,6 +32,11 @@ export default function ConstructorToolbar({
 }: {
     cameraOpen: boolean;
     onCamera: () => void;
+    /** Масштаб и поворот работают с выбранной картинкой */
+    canTransform: boolean;
+    /** Открытая шторка масштаба или поворота */
+    layerTool: LayerTransform | null;
+    onLayerTool: (tool: LayerTransform) => void;
     /** Нельзя, если уже загружено максимум картинок */
     canUpload: boolean;
     onUpload: () => void;
@@ -38,6 +47,8 @@ export default function ConstructorToolbar({
 }) {
     const tools: Tool[] = [
         {label: "Вырез", icon: "camera", onClick: onCamera, pressed: cameraOpen},
+        {label: "Масштаб", icon: "resize", onClick: () => onLayerTool("scale"), disabled: !canTransform, pressed: layerTool === "scale"},
+        {label: "Поворот", icon: "rotate", onClick: () => onLayerTool("rotate"), disabled: !canTransform, pressed: layerTool === "rotate"},
         {label: "Фото", icon: "upload", onClick: onUpload, disabled: !canUpload},
         {label: "Варианты", icon: "sparkle", onClick: onVariants, pressed: variantsOpen},
         {label: "Заказать", icon: "arrowRight", onClick: onOrder, disabled: !canOrder, accent: true},

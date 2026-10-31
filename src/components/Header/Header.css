@@ -24,6 +24,14 @@
     cursor: pointer;
 }
 
+.header-logo {
+    overflow: hidden;
+}
+
+.header-avatar {
+    width: 100%;
+}
+
 .header-burger {
     margin-left: auto;
     color: var(--ink);

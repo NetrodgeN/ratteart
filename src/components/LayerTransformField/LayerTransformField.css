@@ -1,0 +1,9 @@
+.layer-rotate {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.layer-rotate .range-field {
+    flex: 1;
+}

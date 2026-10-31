@@ -11,6 +11,7 @@ import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/Case
 import ConstructorToolbar from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
+import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
 import Mascot from "@/components/Mascot/Mascot";
 import StepCard from "@/components/StepCard/StepCard";
 import {
@@ -19,10 +20,10 @@ import {
     cameraPreset,
     type CameraShape,
     clampCamera,
-    coverLayer,
     defaultDesign,
     flipLayer,
     type Layer,
+    type LayerTransform,
     layerFromFile,
     loadVariants,
     MAX_LAYERS,
@@ -39,6 +40,9 @@ const layersLimitHint = MAX_LAYERS === 1
     ? "Можно загрузить только одну картинку — удали её, чтобы добавить другую"
     : `Можно загрузить не больше ${MAX_LAYERS} картинок — удали одну, чтобы добавить новую`;
 
+/** Шторка на телефоне; масштаб и поворот на десктопе — панель над превью */
+type Sheet = "camera" | "variants" | LayerTransform;
+
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
@@ -49,22 +53,28 @@ export default function Constructor() {
     const [variants, setVariants] = useState<Variant[]>([]);
     const [message, setMessage] = useState<string | null>(null);
     const [dragOver, setDragOver] = useState(false);
-    /** Открытая шторка на телефоне: настройка выреза или варианты */
-    const [sheet, setSheet] = useState<"camera" | "variants" | null>(null);
+    const [sheet, setSheet] = useState<Sheet | null>(null);
     /** Вырез под камеру закреплён: не двигается и не меняется, пока его не открепят */
-    const [cameraLocked, setCameraLocked] = useState(true);
+    const [cameraLocked, setCameraLocked] = useState(false);
     const svgRef = useRef<SVGSVGElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
     const {phone, camera, layers} = design;
     const selected = layers.find((layer) => layer.id === selectedId) ?? null;
     const layersFull = layers.length >= MAX_LAYERS;
+    /** Масштаб и поворот открыты, только пока выбрана картинка */
+    const layerTool = selected && (sheet === "scale" || sheet === "rotate") ? sheet : null;
 
     useEffect(() => setVariants(loadVariants()), []);
 
     const updateSelected = (change: (layer: Layer) => Layer) => {
         if (!selected) return;
         commit({...design, layers: layers.map((layer) => layer.id === selected.id ? change(layer) : layer)});
+    };
+
+    /** Живое изменение выбранной картинки с ползунка; шаг для «Отменить» запоминает onStart */
+    const changeSelected = (next: Layer) => {
+        setDesign({...design, layers: layers.map((layer) => layer.id === next.id ? next : layer)});
     };
 
     const removeLayer = useCallback((id: string) => {
@@ -226,7 +236,12 @@ export default function Constructor() {
     const cameraSizeFields = (
         <CameraSizeFields camera={camera} phone={phone} disabled={cameraLocked} onStart={remember} onChange={changeCamera}/>
     );
-    const toggleSheet = (name: "camera" | "variants") => setSheet((current) => current === name ? null : name);
+    const toggleSheet = (name: Sheet) => setSheet((current) => current === name ? null : name);
+
+    const layerField = (kind: LayerTransform) => selected && (
+        <LayerTransformField kind={kind} layer={selected} phone={phone} onStart={remember} onChange={changeSelected}
+                             onReset={() => updateSelected((layer) => ({...layer, rotation: 0}))}/>
+    );
 
     /* Варианты: карточка справа на десктопе, шторка на телефоне */
     const variantsContent = (
@@ -299,15 +314,6 @@ export default function Constructor() {
                         ))}
                     </div>
                 </StepCard>
-
-                <StepCard step={3} title="Трансформируй">
-                    <div className="transform-reset">
-                        <Button color="blue" size="sm" iconStart={<Icon name="reset"/>} disabled={!selected}
-                                onClick={() => updateSelected((layer) => coverLayer(layer, phone))}>
-                            Сбросить
-                        </Button>
-                    </div>
-                </StepCard>
             </div>
 
             <section
@@ -321,20 +327,29 @@ export default function Constructor() {
                 onDrop={onDrop}
             >
                 <div className="preview-bar">
-                    <span className="preview-tag">Предпросмотр</span>
+                    <div className="preview-actions">
+                        <button type="button" onClick={() => updateSelected(flipLayer)} disabled={!selected}
+                                aria-label="Зеркало" title="Отразить по горизонтали"><Icon name="flip"/></button>
+                        {/* На телефоне масштаб и поворот — в нижнем меню */}
+                        <button type="button" className="preview-desktop-only" onClick={() => toggleSheet("scale")}
+                                disabled={!selected} aria-pressed={layerTool === "scale"} aria-label="Масштаб"
+                                title="Масштаб"><Icon name="resize"/></button>
+                        <button type="button" className="preview-desktop-only" onClick={() => toggleSheet("rotate")}
+                                disabled={!selected} aria-pressed={layerTool === "rotate"} aria-label="Поворот"
+                                title="Поворот"><Icon name="rotate"/></button>
+                    </div>
                     <div className="preview-actions">
                         <button type="button" onClick={undo} disabled={!canUndo} aria-label="Отменить (Ctrl+Z)"
                                 title="Отменить (Ctrl+Z)"><Icon name="undo"/></button>
                         <button type="button" onClick={redo} disabled={!canRedo} aria-label="Повторить (Ctrl+Y)"
                                 title="Повторить (Ctrl+Y)"><Icon name="redo"/></button>
-                        <button type="button" onClick={() => updateSelected(flipLayer)} disabled={!selected}
-                                aria-label="Зеркало" title="Отразить по горизонтали"><Icon name="flip"/></button>
                         <button type="button" onClick={() => selectedId && removeLayer(selectedId)} disabled={!selected}
                                 aria-label="Удалить картинку (Delete)" title="Удалить картинку (Delete)">
                             <Icon name="trash"/>
                         </button>
                     </div>
                 </div>
+                {layerTool && <div className="preview-panel">{layerField(layerTool)}</div>}
                 <div className="preview-stage">
                     <CaseCanvas
                         design={design}
@@ -394,12 +409,21 @@ export default function Constructor() {
                     {cameraLock}
                     {cameraShapePicker}
                 </BottomSheet>
+                <BottomSheet title="Масштаб" open={layerTool === "scale"} onClose={() => setSheet(null)}>
+                    {layerField("scale")}
+                </BottomSheet>
+                <BottomSheet title="Поворот" open={layerTool === "rotate"} onClose={() => setSheet(null)}>
+                    {layerField("rotate")}
+                </BottomSheet>
                 <BottomSheet title="Варианты" open={sheet === "variants"} onClose={() => setSheet(null)}>
                     <div className="variants-sheet">{variantsContent}</div>
                 </BottomSheet>
                 <ConstructorToolbar
                     cameraOpen={sheet === "camera"}
                     onCamera={() => toggleSheet("camera")}
+                    canTransform={Boolean(selected)}
+                    layerTool={layerTool}
+                    onLayerTool={toggleSheet}
                     canUpload={!layersFull}
                     onUpload={openFilePicker}
                     variantsOpen={sheet === "variants"}

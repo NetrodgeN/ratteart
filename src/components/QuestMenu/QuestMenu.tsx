@@ -7,7 +7,7 @@ import "./QuestMenu.css";
     Отдельной страницы «Обучение» пока нет — ведёт на вопросы, где описан процесс заказа */
 const quests: { label: string; text: string; color: ButtonColor; icon: IconName; href?: string }[] = [
     {label: "Новый заказ", text: "Заполните форму для оформления заказа", color: "green", icon: "gamepad", href: "/order"},
-    {label: "Обучение", text: "Ознакомьтесь с этапами: от эскиза до готовой работы", color: "yellow", icon: "book", href: "/faq"},
+    {label: "FAQ", text: "Часто задаваемые вопросы", color: "yellow", icon: "book", href: "/faq"},
     {label: "Цены", text: "Прайс-лист и руководство по ценообразованию", color: "pink", icon: "tag", href: "/prices"},
     {label: "Конструктор", text: "Инструмент, который поможет визуализировать твою задумку", color: "blue", icon: "gear", href: "/constructor"},
     {label: "Лавка", text: "Уже расписанные чехлы ищут своих владельцев", color: "purple", icon: "sparkle", href: "/shop"},

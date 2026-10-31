@@ -6,7 +6,7 @@ const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [
     {path: "/portfolio", title: "Портфолио"},
     {path: "/prices", title: "Прайс-лист"},
     {path: "/faq", title: "Вопросы"},
-    {path: "/constructor", title: "Конструктор чехла", heroOnMobile: false},
+    {path: "/constructor"},
     {path: "/shop", title: "Готовые чехлы"},
     {path: "/order"},
     {path: "/privacy", title: "Политика конфиденциальности"},
