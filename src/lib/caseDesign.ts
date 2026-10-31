@@ -252,5 +252,7 @@ export const clearOrderDesign = () => {
 export type Variant = { id: string; design: CaseDesign };
 /** Больше вариантов сохранить нельзя, пока не удалишь один из старых */
 export const MAX_VARIANTS = 4;
+/** Сколько картинок можно положить на чехол (потом станет до 6) */
+export const MAX_LAYERS = 1;
 export const saveVariants = (variants: Variant[]) => save(VARIANTS_KEY, variants);
 export const loadVariants = () => (load<Variant[]>(VARIANTS_KEY) ?? []).slice(0, MAX_VARIANTS);

@@ -19,9 +19,7 @@ type Tool = {
 export default function ConstructorToolbar({
     cameraOpen,
     onCamera,
-    canTransform,
-    onFlip,
-    onRotate,
+    canUpload,
     onUpload,
     variantsOpen,
     onVariants,
@@ -30,10 +28,8 @@ export default function ConstructorToolbar({
 }: {
     cameraOpen: boolean;
     onCamera: () => void;
-    /** Зеркало и поворот работают с выбранной картинкой */
-    canTransform: boolean;
-    onFlip: () => void;
-    onRotate: () => void;
+    /** Нельзя, если уже загружено максимум картинок */
+    canUpload: boolean;
     onUpload: () => void;
     variantsOpen: boolean;
     onVariants: () => void;
@@ -42,9 +38,7 @@ export default function ConstructorToolbar({
 }) {
     const tools: Tool[] = [
         {label: "Вырез", icon: "camera", onClick: onCamera, pressed: cameraOpen},
-        {label: "Зеркало", icon: "flip", onClick: onFlip, disabled: !canTransform},
-        {label: "Поворот", icon: "rotate", onClick: onRotate, disabled: !canTransform},
-        {label: "Фото", icon: "upload", onClick: onUpload},
+        {label: "Фото", icon: "upload", onClick: onUpload, disabled: !canUpload},
         {label: "Варианты", icon: "sparkle", onClick: onVariants, pressed: variantsOpen},
         {label: "Заказать", icon: "arrowRight", onClick: onOrder, disabled: !canOrder, accent: true},
     ];

@@ -5,7 +5,7 @@ import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import Modal from "@/components/Modal/Modal";
-import {ACCEPTED_TYPES} from "@/lib/caseDesign";
+import {ACCEPTED_TYPES, MAX_LAYERS} from "@/lib/caseDesign";
 import "./ConstructorWelcome.css";
 
 const SEEN_KEY = "constructor-welcome-seen";
@@ -59,7 +59,7 @@ export default function ConstructorWelcome({onFiles}: { onFiles: (files: File[])
                 ref={fileRef}
                 type="file"
                 accept={ACCEPTED_TYPES.join(",")}
-                multiple
+                multiple={MAX_LAYERS > 1}
                 hidden
                 onChange={(event) => {
                     const files = Array.from(event.target.files ?? []);

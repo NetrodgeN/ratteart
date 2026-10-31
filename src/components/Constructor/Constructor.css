@@ -107,43 +107,9 @@
 
 /* --- Шаг 3 --- */
 
-.transform-tools {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.transform-tool {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    padding: 9px 4px 7px;
-    border: 1.8px solid var(--ink);
-    border-radius: 10px;
-    background: var(--paper-light);
-    color: var(--navy);
-    font-family: var(--sketch);
-    font-size: 14px;
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .transform-tool:hover:not(:disabled) {
-        background: #fff;
-    }
-}
-
-.transform-tool:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-}
-
 .transform-reset {
     display: flex;
     justify-content: center;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1.5px dashed var(--ink);
 }
 
 /* --- Предпросмотр --- */
@@ -153,7 +119,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 12px 12px 70px;
+    padding: 12px;
     border: var(--line);
     border-radius: 14px;
     background: radial-gradient(rgba(31, 33, 64, .07) 1px, transparent 1px) 0 0 / 14px 14px,
@@ -233,14 +199,6 @@
     cursor: pointer;
 }
 
-.preview-help {
-    margin: 8px 0 0;
-    font-family: var(--sketch);
-    font-size: 14px;
-    color: var(--soft-ink);
-    text-align: center;
-}
-
 .constructor-message {
     margin: 8px 0 0;
     padding: 8px 12px;
@@ -248,39 +206,6 @@
     border-radius: 8px;
     background: #fff0f2;
     font-size: 13px;
-}
-
-/* Мышка выглядывает из-за нижнего края */
-.preview-peek {
-    position: absolute;
-    left: 50%;
-    bottom: 4px;
-    width: 120px;
-    transform: translateX(-50%);
-}
-
-/* Спит: мерно дышит — чуть раздувается вверх от подушки и немного покачивается.
-   scale/rotate — отдельные свойства, поэтому не спорят с transform центровки */
-@media (prefers-reduced-motion: no-preference) {
-    .preview-peek {
-        transform-origin: 50% 100%;
-        animation: mascot-sleep 3.6s ease-in-out infinite;
-    }
-
-    @keyframes mascot-sleep {
-        0%, 100% {
-            scale: 1 1;
-            rotate: 0deg;
-        }
-        45% {
-            scale: 1.02 1.06;
-            rotate: -1.2deg;
-        }
-        60% {
-            scale: 1.02 1.06;
-            rotate: -1deg;
-        }
-    }
 }
 
 /* --- Правая колонка --- */
@@ -397,11 +322,6 @@
         min-height: 0;
         height: auto;
         touch-action: none;
-    }
-
-    /* Место по высоте — чехлу: подсказку и спящую мышку прячем */
-    .preview-help, .preview-peek {
-        display: none;
     }
 
     .variants-sheet .variants-list {

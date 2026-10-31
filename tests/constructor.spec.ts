@@ -99,3 +99,25 @@ test("вырез под камеру закреплён по умолчанию,
     await expect(controls.getByRole("radio").first()).toBeEnabled();
     await expect(controls.locator("input[type=range]").first()).toBeEnabled();
 });
+
+test("на чехол можно положить только одну картинку", async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    const input = page.locator(".constructor-controls input[type=file]");
+    await input.setInputFiles("public/portfolio/work-01.jpg");
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    await input.setInputFiles("public/portfolio/work-01.jpg");
+    await expect(page.locator(".constructor-message")).toContainText("только одну картинку");
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+});
+
+test("зеркало — кнопкой над превью, поворота нет", async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    const flip = page.locator(".preview-actions").getByRole("button", {name: "Зеркало"});
+    await expect(flip).toBeEnabled();
+    await flip.click();
+    await expect(page.locator(".case-canvas image[transform='scale(-1 1)']").first()).toBeAttached();
+    await expect(page.getByRole("button", {name: "Поворот"})).toHaveCount(0);
+});

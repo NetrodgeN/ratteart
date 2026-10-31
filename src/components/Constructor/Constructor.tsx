@@ -10,7 +10,7 @@ import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
 import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
 import ConstructorToolbar from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
-import Icon, {type IconName} from "@/components/Icon/Icon";
+import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import StepCard from "@/components/StepCard/StepCard";
 import {
@@ -25,8 +25,8 @@ import {
     type Layer,
     layerFromFile,
     loadVariants,
+    MAX_LAYERS,
     MAX_VARIANTS,
-    rotateLayer,
     saveOrderDesign,
     saveVariants,
     validateImageFile,
@@ -34,6 +34,10 @@ import {
 } from "@/lib/caseDesign";
 import {useDesignHistory} from "@/lib/useDesignHistory";
 import "./Constructor.css";
+
+const layersLimitHint = MAX_LAYERS === 1
+    ? "Можно загрузить только одну картинку — удали её, чтобы добавить другую"
+    : `Можно загрузить не больше ${MAX_LAYERS} картинок — удали одну, чтобы добавить новую`;
 
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -54,6 +58,7 @@ export default function Constructor() {
 
     const {phone, camera, layers} = design;
     const selected = layers.find((layer) => layer.id === selectedId) ?? null;
+    const layersFull = layers.length >= MAX_LAYERS;
 
     useEffect(() => setVariants(loadVariants()), []);
 
@@ -90,9 +95,14 @@ export default function Constructor() {
     const addFiles = useCallback(async (files: File[]) => {
         const images = files.filter((file) => file.type.startsWith("image/"));
         if (!images.length) return;
+        const free = MAX_LAYERS - design.layers.length;
+        if (free <= 0) {
+            setMessage(layersLimitHint);
+            return;
+        }
         const errors: string[] = [];
         const added: Layer[] = [];
-        for (const file of images) {
+        for (const file of images.slice(0, free)) {
             const error = validateImageFile(file);
             if (error) {
                 errors.push(`${file.name}: ${error}`);
@@ -104,6 +114,7 @@ export default function Constructor() {
                 errors.push(`${file.name}: не удалось прочитать`);
             }
         }
+        if (images.length > free) errors.push(layersLimitHint);
         setMessage(errors.length ? errors.join(". ") : null);
         if (!added.length) return;
         commit({...design, layers: [...design.layers, ...added]});
@@ -210,11 +221,6 @@ export default function Constructor() {
         }
     };
 
-    const tools: { label: string; icon: IconName; hint: string; action: (layer: Layer) => Layer }[] = [
-        {label: "Зеркало", icon: "flip", hint: "Отразить по горизонтали", action: flipLayer},
-        {label: "Поворот", icon: "rotate", hint: "Повернуть на 90°", action: rotateLayer},
-    ];
-
     const cameraLock = <CameraLock locked={cameraLocked} onChange={toggleCameraLock}/>;
     const cameraShapePicker = <CameraShapePicker value={camera.shape} onChange={chooseCameraShape} disabled={cameraLocked}/>;
     const cameraSizeFields = (
@@ -262,21 +268,22 @@ export default function Constructor() {
                 </StepCard>
 
                 <StepCard step={2} title="Загрузи изображение">
-                    <Button color="purple" fullWidth iconStart={<Icon name="upload"/>} onClick={openFilePicker}>
+                    <Button color="purple" fullWidth iconStart={<Icon name="upload"/>} onClick={openFilePicker}
+                            disabled={layersFull}>
                         Выбрать файл
                     </Button>
                     <input
                         ref={fileRef}
                         type="file"
                         accept={ACCEPTED_TYPES.join(",")}
-                        multiple
+                        multiple={MAX_LAYERS > 1}
                         hidden
                         onChange={(event) => {
                             addFiles(Array.from(event.target.files ?? []));
                             event.target.value = "";
                         }}
                     />
-                    <p className="constructor-hint">JPG, PNG, WEBP · до 10 МБ</p>
+                    <p className="constructor-hint">{layersFull ? layersLimitHint : "JPG, PNG, WEBP · до 10 МБ"}</p>
                     <div className="layer-thumbs">
                         {layers.length === 0 && <p className="constructor-hint">Можно перетащить файл на чехол или вставить Ctrl+V</p>}
                         {layers.map((layer) => (
@@ -294,15 +301,6 @@ export default function Constructor() {
                 </StepCard>
 
                 <StepCard step={3} title="Трансформируй">
-                    <div className="transform-tools">
-                        {tools.map((tool) => (
-                            <button key={tool.label} type="button" className="transform-tool" title={tool.hint}
-                                    disabled={!selected} onClick={() => updateSelected(tool.action)}>
-                                <Icon name={tool.icon} size={22}/>
-                                {tool.label}
-                            </button>
-                        ))}
-                    </div>
                     <div className="transform-reset">
                         <Button color="blue" size="sm" iconStart={<Icon name="reset"/>} disabled={!selected}
                                 onClick={() => updateSelected((layer) => coverLayer(layer, phone))}>
@@ -329,6 +327,8 @@ export default function Constructor() {
                                 title="Отменить (Ctrl+Z)"><Icon name="undo"/></button>
                         <button type="button" onClick={redo} disabled={!canRedo} aria-label="Повторить (Ctrl+Y)"
                                 title="Повторить (Ctrl+Y)"><Icon name="redo"/></button>
+                        <button type="button" onClick={() => updateSelected(flipLayer)} disabled={!selected}
+                                aria-label="Зеркало" title="Отразить по горизонтали"><Icon name="flip"/></button>
                         <button type="button" onClick={() => selectedId && removeLayer(selectedId)} disabled={!selected}
                                 aria-label="Удалить картинку (Delete)" title="Удалить картинку (Delete)">
                             <Icon name="trash"/>
@@ -354,11 +354,7 @@ export default function Constructor() {
                         </button>
                     )}
                 </div>
-                <p className="preview-help">
-                    Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Открепи вырез под камеру, чтобы двигать и его. Shift — точнее.
-                </p>
                 {message && <p className="constructor-message" role="alert">{message}</p>}
-                <Mascot pose="sleeping" className="preview-peek"/>
             </section>
 
             <aside className="constructor-aside">
@@ -404,9 +400,7 @@ export default function Constructor() {
                 <ConstructorToolbar
                     cameraOpen={sheet === "camera"}
                     onCamera={() => toggleSheet("camera")}
-                    canTransform={Boolean(selected)}
-                    onFlip={() => updateSelected(flipLayer)}
-                    onRotate={() => updateSelected(rotateLayer)}
+                    canUpload={!layersFull}
                     onUpload={openFilePicker}
                     variantsOpen={sheet === "variants"}
                     onVariants={() => toggleSheet("variants")}
