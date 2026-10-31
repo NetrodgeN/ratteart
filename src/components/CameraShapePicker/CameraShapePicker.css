@@ -21,3 +21,8 @@
     background: var(--yellow);
     color: var(--ink);
 }
+
+.camera-shape:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}

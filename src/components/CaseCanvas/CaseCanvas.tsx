@@ -31,6 +31,8 @@ type CaseCanvasProps = {
     onLayersChange?: (layers: Layer[]) => void;
     /** Живое перемещение выреза под камеру */
     onCameraChange?: (camera: Camera) => void;
+    /** Закреплённый вырез нельзя схватить: клик проходит к картинкам под ним */
+    cameraLocked?: boolean;
     /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
     onInteractionStart?: () => void;
     svgRef?: React.Ref<SVGSVGElement>;
@@ -72,6 +74,7 @@ export default function CaseCanvas({
                                        onSelect,
                                        onLayersChange,
                                        onCameraChange,
+                                       cameraLocked = false,
                                        onInteractionStart,
                                        svgRef,
                                        className,
@@ -410,9 +413,11 @@ export default function CaseCanvas({
                     ))}
 
                     {/* Вырез поверх картинок — его можно схватить даже на картинке */}
-                    <CameraRect camera={camera} grow={CAMERA_RIM} className="camera-hit"
-                                onPointerDown={startCameraDrag}/>
-                    {selectedId === CAMERA_ID && (
+                    {!cameraLocked && (
+                        <CameraRect camera={camera} grow={CAMERA_RIM} className="camera-hit"
+                                    onPointerDown={startCameraDrag}/>
+                    )}
+                    {selectedId === CAMERA_ID && !cameraLocked && (
                         <CameraRect camera={camera} grow={CAMERA_RIM + 4 / pxPerMm} className="selection-box"
                                     strokeWidth={stroke} strokeDasharray={`${stroke * 4} ${stroke * 3}`}/>
                     )}

@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import Icon, {type IconName} from "@/components/Icon/Icon";
 import "./ConstructorToolbar.css";
 
-type Tool = {
+export type ToolbarTool = {
     label: string;
     icon: IconName;
     onClick: () => void;
@@ -15,40 +15,9 @@ type Tool = {
     accent?: boolean;
 };
 
-/** Нижнее меню конструктора на телефоне: прижато к низу экрана поверх страницы */
-export default function ConstructorToolbar({
-    cameraOpen,
-    onCamera,
-    canTransform,
-    onFlip,
-    onRotate,
-    onUpload,
-    variantsOpen,
-    onVariants,
-    canOrder,
-    onOrder,
-}: {
-    cameraOpen: boolean;
-    onCamera: () => void;
-    /** Зеркало и поворот работают с выбранной картинкой */
-    canTransform: boolean;
-    onFlip: () => void;
-    onRotate: () => void;
-    onUpload: () => void;
-    variantsOpen: boolean;
-    onVariants: () => void;
-    canOrder: boolean;
-    onOrder: () => void;
-}) {
-    const tools: Tool[] = [
-        {label: "Вырез", icon: "camera", onClick: onCamera, pressed: cameraOpen},
-        {label: "Зеркало", icon: "flip", onClick: onFlip, disabled: !canTransform},
-        {label: "Поворот", icon: "rotate", onClick: onRotate, disabled: !canTransform},
-        {label: "Фото", icon: "upload", onClick: onUpload},
-        {label: "Варианты", icon: "sparkle", onClick: onVariants, pressed: variantsOpen},
-        {label: "Заказать", icon: "arrowRight", onClick: onOrder, disabled: !canOrder, accent: true},
-    ];
-
+/** Нижнее меню конструктора на телефоне: прижато к низу экрана поверх страницы.
+    Набор кнопок задаёт конструктор: общие действия или инструменты выбранной картинки */
+export default function ConstructorToolbar({tools}: { tools: ToolbarTool[] }) {
     // С какой стороны есть спрятанные кнопки — там край затухает, подсказывая, что панель листается
     const scrollRef = useRef<HTMLDivElement>(null);
     const [more, setMore] = useState({left: false, right: false});
@@ -77,7 +46,7 @@ export default function ConstructorToolbar({
         more.right && "has-more-right",
     ].filter(Boolean).join(" ");
 
-    const renderTool = (tool: Tool) => (
+    const renderTool = (tool: ToolbarTool) => (
         <button
             key={tool.label}
             type="button"

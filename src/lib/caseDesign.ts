@@ -62,7 +62,7 @@ const iphone = (id: string, label: string, height: number, width: number, camera
 
 /** Первый пресет открывается в конструкторе по умолчанию */
 export const phonePresets: PhonePreset[] = [
-    iphone("iphone-17-pro-max", "iPhone 17 Pro Max", 163.4, 78, "plateau"),
+    iphone("iphone", "iPhone", 163.4, 78, "square"),
 ];
 
 export const cameraShapes: { shape: CameraShape; label: string }[] = [
@@ -161,8 +161,24 @@ export function coverLayer(layer: Layer, phone: PhoneSize): Layer {
 /** Отразить картинку по горизонтали */
 export const flipLayer = (layer: Layer): Layer => ({...layer, flipX: !layer.flipX});
 
-/** Повернуть картинку на 90° по часовой */
-export const rotateLayer = (layer: Layer): Layer => ({...layer, rotation: (layer.rotation + 90) % 360});
+export type LayerTransform = "scale" | "rotate";
+
+/** Пределы ползунка масштаба, % */
+export const LAYER_SCALE = {min: 5, max: 400};
+
+/** Масштаб картинки в процентах: 100% — заполняет чехол целиком, как сразу после загрузки */
+export const layerScale = (layer: Layer, phone: PhoneSize) => layer.width / coverLayer(layer, phone).width * 100;
+
+/** Масштабировать вокруг центра, сохраняя текущие пропорции (их могли поменять Shift-ресайзом) */
+export function scaleLayer(layer: Layer, percent: number, phone: PhoneSize): Layer {
+    const width = coverLayer(layer, phone).width * percent / 100;
+    return {...layer, width, height: layer.height * width / layer.width};
+}
+
+/** Поворот для ползунка: -180…180 вместо хранимых 0…360 */
+export const signedRotation = (deg: number) => deg > 180 ? deg - 360 : deg;
+
+export const rotateLayerTo = (layer: Layer, deg: number): Layer => ({...layer, rotation: ((deg % 360) + 360) % 360});
 
 export const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -190,7 +206,8 @@ export async function layerFromFile(file: File, phone: PhoneSize): Promise<Layer
         // webp сохраняет прозрачность и весит меньше png; если браузер не умеет — вернёт png
         const src = canvas.toDataURL("image/webp", .92);
         const layer: Layer = {
-            id: crypto.randomUUID(),
+            // id: crypto.randomUUID(),
+            id: `${new Date()}`,
             name: file.name,
             src,
             naturalWidth: width,
@@ -252,5 +269,7 @@ export const clearOrderDesign = () => {
 export type Variant = { id: string; design: CaseDesign };
 /** Больше вариантов сохранить нельзя, пока не удалишь один из старых */
 export const MAX_VARIANTS = 4;
+/** Сколько картинок можно положить на чехол (потом станет до 6) */
+export const MAX_LAYERS = 1;
 export const saveVariants = (variants: Variant[]) => save(VARIANTS_KEY, variants);
 export const loadVariants = () => (load<Variant[]>(VARIANTS_KEY) ?? []).slice(0, MAX_VARIANTS);

@@ -28,3 +28,11 @@
     width: 100%;
     accent-color: var(--yellow);
 }
+
+.range-field.is-disabled {
+    opacity: .45;
+}
+
+.range-field input:disabled {
+    cursor: not-allowed;
+}
