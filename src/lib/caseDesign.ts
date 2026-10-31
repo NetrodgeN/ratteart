@@ -62,7 +62,7 @@ const iphone = (id: string, label: string, height: number, width: number, camera
 
 /** Первый пресет открывается в конструкторе по умолчанию */
 export const phonePresets: PhonePreset[] = [
-    iphone("iphone-17-pro-max", "iPhone 17 Pro Max", 163.4, 78, "plateau"),
+    iphone("iphone", "iPhone", 163.4, 78, "square"),
 ];
 
 export const cameraShapes: { shape: CameraShape; label: string }[] = [

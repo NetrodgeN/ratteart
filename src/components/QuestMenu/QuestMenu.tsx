@@ -10,7 +10,7 @@ const quests: { label: string; text: string; color: ButtonColor; icon: IconName;
     {label: "Обучение", text: "Ознакомьтесь с этапами: от эскиза до готовой работы", color: "yellow", icon: "book", href: "/faq"},
     {label: "Цены", text: "Прайс-лист и руководство по ценообразованию", color: "pink", icon: "tag", href: "/prices"},
     {label: "Конструктор", text: "Инструмент, который поможет визуализировать твою задумку", color: "blue", icon: "gear", href: "/constructor"},
-    {label: "Купить готовые", text: "Уже расписанные чехлы ищут своих владельцев", color: "purple", icon: "sparkle", href: "/shop"},
+    {label: "Лавка", text: "Уже расписанные чехлы ищут своих владельцев", color: "purple", icon: "sparkle", href: "/shop"},
 ];
 
 export default function QuestMenu() {

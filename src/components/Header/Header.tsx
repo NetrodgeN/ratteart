@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import Icon from "@/components/Icon/Icon";
 import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import {scrollTo} from "@/lib/scrollTo";
@@ -23,9 +23,20 @@ const menu: { label: string; href?: string }[] = [
 export default function Header() {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
+    const headerRef = useRef<HTMLElement>(null);
 
     // Закрываем выпадающее меню при переходе на другую страницу
     useEffect(() => setOpen(false), [pathname]);
+
+    // ...и при нажатии за пределами шапки
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (event: PointerEvent) => {
+            if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
+        };
+        document.addEventListener("pointerdown", onPointerDown);
+        return () => document.removeEventListener("pointerdown", onPointerDown);
+    }, [open]);
 
     // На той же странице плавно прокручиваем к секции, иначе — обычный переход по ссылке
     const handleClick = (href: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -51,7 +62,7 @@ export default function Header() {
     ));
 
     return (
-        <header className="site-header">
+        <header className="site-header" ref={headerRef}>
             <Link href="/" className="header-logo" onClick={handleClick("/")} aria-label="На главную">
                 <MouseLogo size={30}/>
             </Link>

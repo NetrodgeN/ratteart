@@ -48,9 +48,9 @@ export default function UiKit() {
                 <h2>Button · все сочетания</h2>
                 {buttonColors.map((color) => (
                     <div className="ui-kit-row" key={color}>
-                        <Button color={color} size="sm">Купить готовые</Button>
-                        <Button color={color}>Купить готовые</Button>
-                        <Button color={color} size="lg">Купить готовые</Button>
+                        <Button color={color} size="sm">Лавка</Button>
+                        <Button color={color}>Лавка</Button>
+                        <Button color={color} size="lg">Лавка</Button>
                         <Button color={color} size="icon" aria-label="Далее">→</Button>
                     </div>
                 ))}

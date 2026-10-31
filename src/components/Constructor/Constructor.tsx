@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {useCallback, useEffect, useRef, useState} from "react";
 import BottomSheet from "@/components/BottomSheet/BottomSheet";
 import Button from "@/components/Button/Button";
+import CameraLock from "@/components/CameraLock/CameraLock";
 import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
 import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
 import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
@@ -46,6 +47,8 @@ export default function Constructor() {
     const [dragOver, setDragOver] = useState(false);
     /** Открытая шторка на телефоне: настройка выреза или варианты */
     const [sheet, setSheet] = useState<"camera" | "variants" | null>(null);
+    /** Вырез под камеру закреплён: не двигается и не меняется, пока его не открепят */
+    const [cameraLocked, setCameraLocked] = useState(true);
     const svgRef = useRef<SVGSVGElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +76,11 @@ export default function Constructor() {
     /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
     const changeCamera = (next: Camera) => {
         setDesign({...design, camera: clampCamera(next, phone)});
+    };
+
+    const toggleCameraLock = (locked: boolean) => {
+        setCameraLocked(locked);
+        if (locked) setSelectedId((current) => current === CAMERA_ID ? null : current);
     };
 
     const openFilePicker = () => fileRef.current?.click();
@@ -132,6 +140,7 @@ export default function Constructor() {
                 const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
                 const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
                 if (selectedId === CAMERA_ID) {
+                    if (cameraLocked) return;
                     const {camera} = design;
                     commit({...design, camera: clampCamera({...camera, x: camera.x + dx, y: camera.y + dy}, design.phone)});
                     return;
@@ -157,7 +166,7 @@ export default function Constructor() {
             window.removeEventListener("keydown", onKeyDown);
             window.removeEventListener("paste", onPaste);
         };
-    }, [undo, redo, removeLayer, selectedId, commit, design, addFiles]);
+    }, [undo, redo, removeLayer, selectedId, cameraLocked, commit, design, addFiles]);
 
     /* --- Варианты и готовый макет --- */
 
@@ -206,8 +215,11 @@ export default function Constructor() {
         {label: "Поворот", icon: "rotate", hint: "Повернуть на 90°", action: rotateLayer},
     ];
 
-    const cameraShapePicker = <CameraShapePicker value={camera.shape} onChange={chooseCameraShape}/>;
-    const cameraSizeFields = <CameraSizeFields camera={camera} phone={phone} onStart={remember} onChange={changeCamera}/>;
+    const cameraLock = <CameraLock locked={cameraLocked} onChange={toggleCameraLock}/>;
+    const cameraShapePicker = <CameraShapePicker value={camera.shape} onChange={chooseCameraShape} disabled={cameraLocked}/>;
+    const cameraSizeFields = (
+        <CameraSizeFields camera={camera} phone={phone} disabled={cameraLocked} onStart={remember} onChange={changeCamera}/>
+    );
     const toggleSheet = (name: "camera" | "variants") => setSheet((current) => current === name ? null : name);
 
     /* Варианты: карточка справа на десктопе, шторка на телефоне */
@@ -244,6 +256,7 @@ export default function Constructor() {
         <div className="constructor">
             <div className="constructor-controls">
                 <StepCard step={1} title="Настрой вырез под камеру">
+                    {cameraLock}
                     {cameraShapePicker}
                     <div className="constructor-ranges">{cameraSizeFields}</div>
                 </StepCard>
@@ -330,6 +343,7 @@ export default function Constructor() {
                         onSelect={setSelectedId}
                         onLayersChange={(next) => setDesign((current) => ({...current, layers: next}))}
                         onCameraChange={(next) => setDesign((current) => ({...current, camera: next}))}
+                        cameraLocked={cameraLocked}
                         onInteractionStart={remember}
                         svgRef={svgRef}
                     />
@@ -341,7 +355,7 @@ export default function Constructor() {
                     )}
                 </div>
                 <p className="preview-help">
-                    Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Вырез под камеру тоже можно двигать. Shift — точнее.
+                    Тяни картинку, меняй размер за углы, крути за верхнюю ручку. Открепи вырез под камеру, чтобы двигать и его. Shift — точнее.
                 </p>
                 {message && <p className="constructor-message" role="alert">{message}</p>}
                 <Mascot pose="sleeping" className="preview-peek"/>
@@ -360,7 +374,8 @@ export default function Constructor() {
                             Добавить в заказ
                         </Button>
                     </div>
-                    <Button color="paper" size="sm" fullWidth iconStart={<Icon name="download"/>} onClick={downloadPreview}>
+                    <Button color="paper" size="sm" fullWidth iconStart={<Icon name="download"/>} onClick={downloadPreview}
+                            disabled={!layers.length}>
                         Скачать превью
                     </Button>
                     <p className="ready-note">
@@ -380,6 +395,7 @@ export default function Constructor() {
                     onClose={() => setSheet(null)}
                     more={cameraSizeFields}
                 >
+                    {cameraLock}
                     {cameraShapePicker}
                 </BottomSheet>
                 <BottomSheet title="Варианты" open={sheet === "variants"} onClose={() => setSheet(null)}>

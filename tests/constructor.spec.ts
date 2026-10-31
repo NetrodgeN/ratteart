@@ -71,3 +71,31 @@ test("щипок двумя пальцами масштабирует и вра�
     await page.getByRole("button", {name: "Отменить (Ctrl+Z)"}).click();
     expect(await readLayer()).toEqual(before);
 });
+
+test("«Скачать превью» недоступна, пока на чехле нет картинок", async ({page, isMobile}) => {
+    test.skip(isMobile, "на телефоне кнопки нет");
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    const download = page.getByRole("button", {name: "Скачать превью"});
+    await expect(download).toBeDisabled();
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    await expect(download).toBeEnabled();
+});
+
+test("вырез под камеру закреплён по умолчанию, открепляется булавкой", async ({page, isMobile}) => {
+    test.skip(isMobile, "на телефоне настройки выреза в шторке");
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    const controls = page.locator(".constructor-controls");
+    const pin = controls.getByRole("button", {name: "Закреплён"});
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".camera-hit")).toHaveCount(0);
+    await expect(controls.getByRole("radio").first()).toBeDisabled();
+    await expect(controls.locator("input[type=range]").first()).toBeDisabled();
+
+    await pin.click();
+    await expect(controls.getByRole("button", {name: "Закрепить"})).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".camera-hit")).toHaveCount(1);
+    await expect(controls.getByRole("radio").first()).toBeEnabled();
+    await expect(controls.locator("input[type=range]").first()).toBeEnabled();
+});

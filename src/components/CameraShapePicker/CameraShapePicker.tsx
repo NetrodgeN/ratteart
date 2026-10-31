@@ -4,9 +4,10 @@ import {cameraShapes, type CameraShape} from "@/lib/caseDesign";
 import "./CameraShapePicker.css";
 
 /** Выбор формы выреза под камеру: кнопки-схемы телефона */
-export default function CameraShapePicker({value, onChange}: {
+export default function CameraShapePicker({value, onChange, disabled = false}: {
     value: CameraShape;
     onChange: (shape: CameraShape) => void;
+    disabled?: boolean;
 }) {
     return (
         <div className="camera-shapes" role="radiogroup" aria-label="Форма выреза">
@@ -19,6 +20,7 @@ export default function CameraShapePicker({value, onChange}: {
                     className={value === shape ? "camera-shape is-active" : "camera-shape"}
                     title={label}
                     aria-label={label}
+                    disabled={disabled}
                     onClick={() => onChange(shape)}
                 >
                     <CameraShapeIcon shape={shape}/>

@@ -72,7 +72,7 @@ test("подписи квестов на главной кликабельны",
     await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
     await expect(page).toHaveURL(/\/prices$/);
     await page.goto("/");
-    await page.getByRole("link", {name: "Купить готовые"}).click();
+    await page.getByRole("link", {name: "Лавка"}).click();
     await expect(page).toHaveURL(/\/shop$/);
 });
 
@@ -90,6 +90,9 @@ test("бургер только на планшете и телефоне", asyn
         await expect(page.locator(".header-nav")).toBeHidden();
         await burger.click();
         await expect(page.getByRole("navigation", {name: "Меню"}).getByRole("link", {name: "Вопросы"})).toBeVisible();
+        // Нажатие мимо меню его закрывает
+        await page.mouse.click(5, 300);
+        await expect(page.getByRole("navigation", {name: "Меню"})).toBeHidden();
     } else {
         await expect(burger).toBeHidden();
         await expect(page.locator(".header-nav")).toBeVisible();
