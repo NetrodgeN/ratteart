@@ -21,7 +21,7 @@ async function findOrder(request: APIRequestContext, token: string, name: string
 
 async function fillForm(page: import("@playwright/test").Page, name: string) {
     await page.getByLabel("Как тебя зовут?").fill(name);
-    await page.getByLabel("Куда написать?").fill("@e2e_test");
+    await page.getByLabel("Твоя почта").fill("e2e@example.com");
     await page.getByLabel("Модель телефона").fill("iPhone 16");
     await page.getByLabel("Уровень сложности").selectOption("medium");
     await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
@@ -37,14 +37,22 @@ test("заявка с макетом из конструктора попада�
     await fillForm(page, name);
     await page.getByLabel(/Согласен\(на\) на обработку/).check();
     await page.getByRole("button", {name: "отправить заявку"}).click();
-    await expect(page.getByRole("heading", {name: "Заявка отправлена!"})).toBeVisible();
+    await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
 
     // Макет после отправки убран из браузера
     expect(await page.evaluate(() => localStorage.getItem("constructor-order-design"))).toBeNull();
 
     const token = adminToken();
     const order = await findOrder(request, token, name);
-    expect(order).toMatchObject({status: "new", contact: "@e2e_test", phoneModel: "iPhone 16", level: "medium"});
+    expect(order).toMatchObject({status: "new", email: "e2e@example.com", phoneModel: "iPhone 16", level: "medium"});
+
+    // Номер на экране — номер заказа в админке; с ним клиент пишет Соне в Telegram
+    await expect(page.getByRole("heading", {name: `Заявка №${order.id} отправлена!`})).toBeVisible();
+    const telegram = page.getByRole("link", {name: /Написать Соне в Telegram/});
+    await expect(telegram).toHaveAttribute("target", "_blank");
+    const href = new URL((await telegram.getAttribute("href"))!);
+    expect(href.origin + href.pathname).toBe("https://t.me/Sopunka");
+    expect(href.searchParams.get("text")).toContain(`№${order.id}`);
     expect(order.consentAt).toBeTruthy();
     expect(order.preview?.mimeType).toBe("image/png");
     expect(order.sources).toHaveLength(1);
@@ -69,6 +77,23 @@ test("без согласия заявка не отправляется", async
     await page.getByRole("button", {name: "отправить заявку"}).click();
 
     await expect(page.getByRole("heading", {name: "Для связи со мной"})).toBeVisible();
+    expect(await findOrder(request, adminToken(), name)).toBeUndefined();
+});
+
+test("сервер не принимает заявку с некорректной почтой", async ({page, request}, testInfo) => {
+    const name = `E2E bad-email ${testInfo.project.name} ${Date.now()}`;
+    await page.goto("/order");
+    await fillForm(page, name);
+    // Браузер с type="email" такое не отправит — снимаем проверку, чтобы дошло до сервера
+    const email = page.getByLabel("Твоя почта");
+    await email.evaluate((input) => input.setAttribute("type", "text"));
+    await email.fill("e2e@example");
+    await page.getByLabel(/Согласен\(на\) на обработку/).check();
+    await page.getByRole("button", {name: "отправить заявку"}).click();
+
+    await expect(page.getByRole("alert").filter({hasText: "Проверьте почту"})).toBeVisible();
+    // Введённое не пропало
+    await expect(page.getByLabel("Как тебя зовут?")).toHaveValue(name);
     expect(await findOrder(request, adminToken(), name)).toBeUndefined();
 });
 

@@ -1,5 +1,6 @@
 import {execSync} from "node:child_process";
 import type {FullConfig} from "@playwright/test";
+import {cleanupTestData} from "./cleanup";
 
 /** Перед тестами: стартовый контент (только в пустую базу) и тестовый админ — через него тесты проверяют заказы */
 export default async function globalSetup(config: FullConfig) {
@@ -16,4 +17,7 @@ export default async function globalSetup(config: FullConfig) {
     });
     if (!response.ok) throw new Error(`Не удалось войти тестовым админом: ${response.status}`);
     process.env.TEST_ADMIN_TOKEN = (await response.json()).token;
+
+    // Остатки прошлого прогона, прерванного до global-teardown (например, Ctrl+C)
+    await cleanupTestData(baseURL!, process.env.TEST_ADMIN_TOKEN!);
 }

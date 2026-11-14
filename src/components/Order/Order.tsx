@@ -10,6 +10,7 @@ import {asset} from "@/lib/asset";
 import {type CaseDesign, clearOrderDesign, loadOrderDesign} from "@/lib/caseDesign";
 import type {Product} from "@/lib/content";
 import {formatPrice} from "@/lib/formatPrice";
+import OrderHandoff from "@/components/OrderHandoff/OrderHandoff";
 import "./Order.css";
 
 /** Добавляет к форме макет: JSON без картинок, сами картинки файлами и PNG-превью */
@@ -52,6 +53,7 @@ export default function Order({product}: { product?: Product }) {
     }, initialState);
 
     const sent = state.status === "success";
+    const orderId = state.status === "success" ? state.orderId : undefined;
 
     // Заявка ушла — макет в браузере больше не нужен
     useEffect(() => {
@@ -64,8 +66,14 @@ export default function Order({product}: { product?: Product }) {
         <section className="order paper-panel" id="order">
             <div>
                 <span className="mini-kicker">НОВЫЙ КВЕСТ</span>
-                <h2>{sent ? "Заявка отправлена!" : "Для связи со мной"}</h2>
-                <p>{sent ? "Мия скоро напишет тебе для уточнения деталей." : "Оставь контакты и пару слов об идее. Я отвечу в течение дня."}</p>
+                <h2>{!sent ? "Для связи со мной" : orderId ? `Заявка №${orderId} отправлена!` : "Заявка отправлена!"}</h2>
+                <p>
+                    {!sent
+                        ? "Оставь почту и пару слов об идее. Обсудим всё в Telegram."
+                        : orderId
+                            ? "Последний шаг: напиши Соне в Telegram и пришли номер заказа. Там обсудите детали, оплату и доставку."
+                            : "Соня скоро свяжется с тобой."}
+                </p>
                 {product && !sent && (
                     <div className="order-design">
                         <div className="order-product-photo">
@@ -94,7 +102,10 @@ export default function Order({product}: { product?: Product }) {
                 )}
             </div>
             {sent ? (
-                <Button color="yellow" onClick={() => window.location.reload()}>создать ещё одну</Button>
+                <div className="order-sent">
+                    {orderId && <OrderHandoff orderId={orderId}/>}
+                    <Button color="yellow" onClick={() => window.location.reload()}>создать ещё одну</Button>
+                </div>
             ) : (
                 // Не action={formAction}: React очищает такую форму после отправки, и при ошибке пропал бы весь текст
                 <form onSubmit={(event) => {
@@ -103,7 +114,7 @@ export default function Order({product}: { product?: Product }) {
                     startTransition(() => formAction(formData));
                 }}>
                     <label>Как тебя зовут?<input required name="name" maxLength={100} placeholder="Твоё имя"/></label>
-                    <label>Куда написать?<input required name="contact" maxLength={200} placeholder="@ник или почта"/></label>
+                    <label>Твоя почта<input required type="email" name="email" maxLength={200} placeholder="name@mail.ru"/></label>
                     {product ? (
                         <>
                             <input type="hidden" name="product" value={product.id}/>

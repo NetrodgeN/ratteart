@@ -140,12 +140,18 @@ export interface UserAuthOperations {
 export interface Order {
   id: number;
   status: 'new' | 'discussion' | 'sketch' | 'painting' | 'ready' | 'shipped' | 'cancelled';
+  attention?: string | null;
+  productWarning?: string | null;
   /**
    * Клиент их не видит
    */
   notes?: string | null;
   name: string;
-  contact: string;
+  /**
+   * Запасной канал, если клиент не написал в Telegram
+   */
+  email?: string | null;
+  contact?: string | null;
   phoneModel?: string | null;
   level?: ('easy' | 'medium' | 'hard') | null;
   /**
@@ -417,8 +423,11 @@ export interface PayloadMigration {
  */
 export interface OrdersSelect<T extends boolean = true> {
   status?: T;
+  attention?: T;
+  productWarning?: T;
   notes?: T;
   name?: T;
+  email?: T;
   contact?: T;
   phoneModel?: T;
   level?: T;
