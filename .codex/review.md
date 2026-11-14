@@ -5,7 +5,7 @@ argument-hint: "[commit [SHA] | branch [name] | pr <number> | path] (default: un
 
 Review the code according to the rules below.
 
-**Write the final report in Russian.** Keep code identifiers, file paths and quoted code as they are.
+Keep code identifiers, file paths and quoted code as they are.
 
 Target: `$ARGUMENTS`. If no arguments are given, review the current uncommitted changes.
 
