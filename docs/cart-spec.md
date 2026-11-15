@@ -92,7 +92,7 @@
 - **Редактирование из корзины:** `/constructor?item=<id>` загружает макет позиции; основная кнопка называется «Сохранить
   в корзине», обновляет ту же позицию и возвращает на `/cart`. Если позиции с таким id нет — конструктор открывается как
   обычно.
-- Нынешняя передача макета через `localStorage` (`ORDER_KEY`, `saveOrderDesign` / `loadOrderDesign` / `clearOrderDesign`
+- Нынешняя передача макета через `localStorage` (`orderDesignStore`, `saveOrderDesign` / `clearOrderDesign`
   в `src/lib/caseDesign.ts`) удаляется.
 
 ### 4.3. Страница `/cart`

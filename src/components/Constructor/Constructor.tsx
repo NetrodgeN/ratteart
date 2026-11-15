@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {useRouter} from "next/navigation";
 import {useCallback, useEffect, useRef, useState} from "react";
 import BottomSheet from "@/components/BottomSheet/BottomSheet";
@@ -20,19 +21,21 @@ import {
     cameraPreset,
     type CameraShape,
     clampCamera,
+    createId,
     defaultDesign,
     flipLayer,
     type Layer,
     type LayerTransform,
     layerFromFile,
-    loadVariants,
     MAX_LAYERS,
     MAX_VARIANTS,
     saveOrderDesign,
     saveVariants,
     validateImageFile,
     type Variant,
+    variantsStore,
 } from "@/lib/caseDesign";
+import {useBrowserStore} from "@/lib/useBrowserStore";
 import {useDesignHistory} from "@/lib/useDesignHistory";
 import "./Constructor.css";
 
@@ -50,7 +53,7 @@ export default function Constructor() {
     const router = useRouter();
     const {design, setDesign, remember, commit, undo, redo, canUndo, canRedo} = useDesignHistory(defaultDesign);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [variants, setVariants] = useState<Variant[]>([]);
+    const variants = useBrowserStore(variantsStore);
     const [message, setMessage] = useState<string | null>(null);
     const [dragOver, setDragOver] = useState(false);
     const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -64,8 +67,6 @@ export default function Constructor() {
     const layersFull = layers.length >= MAX_LAYERS;
     /** Масштаб и поворот открыты, только пока выбрана картинка */
     const layerTool = selected && (sheet === "scale" || sheet === "rotate") ? sheet : null;
-
-    useEffect(() => setVariants(loadVariants()), []);
 
     const updateSelected = (change: (layer: Layer) => Layer) => {
         if (!selected) return;
@@ -134,7 +135,7 @@ export default function Constructor() {
     const onDrop = (event: React.DragEvent) => {
         event.preventDefault();
         setDragOver(false);
-        addFiles(Array.from(event.dataTransfer.files));
+        void addFiles(Array.from(event.dataTransfer.files));
     };
 
     /* --- Клавиатура и вставка из буфера, как в графических редакторах --- */
@@ -178,7 +179,7 @@ export default function Constructor() {
             const files = Array.from(event.clipboardData?.files ?? []);
             if (files.length) {
                 event.preventDefault();
-                addFiles(files);
+                void addFiles(files);
             }
         };
         window.addEventListener("keydown", onKeyDown);
@@ -195,15 +196,12 @@ export default function Constructor() {
 
     const saveVariant = () => {
         if (variantsFull) return;
-        const next = [{id: crypto.randomUUID(), design}, ...variants];
-        setVariants(next);
-        setMessage(saveVariants(next) ? null : "Вариант сохранён только до перезагрузки страницы: картинки слишком большие для браузера");
+        const saved = saveVariants([{id: createId(), design}, ...variants]);
+        setMessage(saved ? null : "Вариант сохранён только до перезагрузки страницы: картинки слишком большие для браузера");
     };
 
     const deleteVariant = (id: string) => {
-        const next = variants.filter((variant) => variant.id !== id);
-        setVariants(next);
-        saveVariants(next);
+        saveVariants(variants.filter((variant) => variant.id !== id));
     };
 
     const loadVariant = (variant: Variant) => {
@@ -255,7 +253,7 @@ export default function Constructor() {
         {label: "Вырез", icon: "camera", onClick: () => toggleSheet("camera"), pressed: sheet === "camera"},
         {label: "Фото", icon: "upload", onClick: openFilePicker, disabled: layersFull},
         {label: "Варианты", icon: "sparkle", onClick: () => toggleSheet("variants"), pressed: sheet === "variants"},
-        {label: "Скачать", icon: "download", onClick: downloadPreview, disabled: !layers.length},
+        {label: "Скачать", icon: "download", onClick: () => void downloadPreview(), disabled: !layers.length},
         {label: "Заказать", icon: "arrowRight", onClick: addToOrder, disabled: !layers.length, accent: true},
     ];
 
@@ -310,7 +308,7 @@ export default function Constructor() {
                         multiple={MAX_LAYERS > 1}
                         hidden
                         onChange={(event) => {
-                            addFiles(Array.from(event.target.files ?? []));
+                            void addFiles(Array.from(event.target.files ?? []));
                             event.target.value = "";
                         }}
                     />
@@ -320,7 +318,7 @@ export default function Constructor() {
                         {layers.map((layer) => (
                             <div key={layer.id} className={layer.id === selectedId ? "layer-thumb is-active" : "layer-thumb"}>
                                 <button type="button" onClick={() => setSelectedId(layer.id)} aria-label={`Выбрать ${layer.name}`}>
-                                    <img src={layer.src} alt=""/>
+                                    <Image src={layer.src} alt="" width={layer.naturalWidth} height={layer.naturalHeight}/>
                                 </button>
                                 <button type="button" className="layer-thumb-remove" onClick={() => removeLayer(layer.id)}
                                         aria-label={`Удалить ${layer.name}`}>
@@ -403,7 +401,8 @@ export default function Constructor() {
                             Добавить в заказ
                         </Button>
                     </div>
-                    <Button color="paper" size="sm" fullWidth iconStart={<Icon name="download"/>} onClick={downloadPreview}
+                    <Button color="paper" size="sm" fullWidth iconStart={<Icon name="download"/>}
+                            onClick={() => void downloadPreview()}
                             disabled={!layers.length}>
                         Скачать превью
                     </Button>
@@ -414,7 +413,7 @@ export default function Constructor() {
                 </StepCard>
             </aside>
 
-            <ConstructorWelcome onFiles={addFiles}/>
+            <ConstructorWelcome onFiles={(files) => void addFiles(files)}/>
 
             {/* Телефон: вместо панелей слева и справа — нижнее меню и шторка */}
             <div className="constructor-mobile">

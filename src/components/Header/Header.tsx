@@ -25,8 +25,12 @@ export default function Header() {
     const [open, setOpen] = useState(false);
     const headerRef = useRef<HTMLElement>(null);
 
-    // Закрываем выпадающее меню при переходе на другую страницу
-    useEffect(() => setOpen(false), [pathname]);
+    // Закрываем выпадающее меню при любом переходе на другую страницу (ссылка, «Назад»/«Вперёд»)
+    const [shownPath, setShownPath] = useState(pathname);
+    if (pathname !== shownPath) {
+        setShownPath(pathname);
+        setOpen(false);
+    }
 
     // ...и при нажатии за пределами шапки
     useEffect(() => {

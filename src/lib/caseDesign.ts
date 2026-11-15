@@ -1,5 +1,7 @@
 /* Модель макета чехла для конструктора. Все размеры — в миллиметрах, начало координат — левый верхний угол чехла. */
 
+import {createBrowserStore} from "@/lib/browserStore";
+
 export type PhoneSize = {
     /** Ширина и высота чехла */
     width: number;
@@ -206,8 +208,7 @@ export async function layerFromFile(file: File, phone: PhoneSize): Promise<Layer
         // webp сохраняет прозрачность и весит меньше png; если браузер не умеет — вернёт png
         const src = canvas.toDataURL("image/webp", .92);
         const layer: Layer = {
-            // id: crypto.randomUUID(),
-            id: `${new Date()}`,
+            id: createId(),
             name: file.name,
             src,
             naturalWidth: width,
@@ -234,42 +235,33 @@ export function defaultDesign(): CaseDesign {
     return {phone, camera: cameraPreset(camera ?? "square", phone), layers: []};
 }
 
-/* Сохранение в браузере. Картинки лежат внутри как data URL, поэтому может не хватить места — тогда false */
-const ORDER_KEY = "constructor-order-design";
-const VARIANTS_KEY = "constructor-variants";
+/** crypto.randomUUID есть только в secure context, а дев-сервер с телефона открывают по http://192.168.x.x */
+export const createId = () =>
+    typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-function save(key: string, value: unknown) {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-        return true;
-    } catch {
-        return false;
-    }
-}
+/* Сохранение в браузере (компоненты читают через useBrowserStore).
+   Картинки лежат внутри как data URL, поэтому может не хватить места — тогда save… возвращает false */
 
-function load<T>(key: string): T | null {
-    try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : null;
-    } catch {
-        return null;
-    }
-}
-
-export const saveOrderDesign = (design: CaseDesign) => save(ORDER_KEY, design);
-export const loadOrderDesign = () => load<CaseDesign>(ORDER_KEY);
+/** Макет из конструктора для формы заказа («Добавить в заказ»). Не поместился — в заказ не попадает */
+export const orderDesignStore = createBrowserStore<CaseDesign | null>("constructor-order-design", null);
+export const saveOrderDesign = (design: CaseDesign) => orderDesignStore.set(design);
 export const clearOrderDesign = () => {
-    try {
-        localStorage.removeItem(ORDER_KEY);
-    } catch {
-        // хранилище недоступно — нечего удалять
-    }
+    orderDesignStore.set(null);
 };
 
 export type Variant = { id: string; design: CaseDesign };
 /** Больше вариантов сохранить нельзя, пока не удалишь один из старых */
 export const MAX_VARIANTS = 4;
-/** Сколько картинок можно положить на чехол (потом станет до 6) */
-export const MAX_LAYERS = 1;
-export const saveVariants = (variants: Variant[]) => save(VARIANTS_KEY, variants);
-export const loadVariants = () => (load<Variant[]>(VARIANTS_KEY) ?? []).slice(0, MAX_VARIANTS);
+/** Сколько картинок можно положить на чехол (потом станет до 6). Тип number, а не литерал 1:
+    иначе TypeScript считает ветки для «больше одной» недостижимыми */
+export const MAX_LAYERS: number = 1;
+
+const NO_VARIANTS: Variant[] = [];
+/** Сохранённые варианты. Не поместились в localStorage — остаются до перезагрузки страницы */
+export const variantsStore = createBrowserStore<Variant[]>("constructor-variants", NO_VARIANTS, {
+    keepUnsaved: true,
+    normalize: (stored) => Array.isArray(stored) ? (stored as Variant[]).slice(0, MAX_VARIANTS) : NO_VARIANTS,
+});
+export const saveVariants = (variants: Variant[]) => variantsStore.set(variants);

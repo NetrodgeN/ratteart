@@ -1,5 +1,5 @@
 # CI временно выключен: чтобы включить, раскомментировать файл целиком
-# # Проверки PR в master: типы и сборка, Conventional Commits.
+# # Проверки PR в master: линтер, типы и сборка, Conventional Commits.
 # # e2e-тесты (Playwright) здесь не запускаются — в Actions они слишком долгие; их гоняет локальный хук .githooks/pre-push.
 # # Названия jobs — это обязательные проверки в правилах ветки (.github/rulesets/master.json), не переименовывать без них
 # name: CI
@@ -36,6 +36,8 @@
 #       - run: pnpm install --frozen-lockfile
 #       # Значения для локальной разработки; сборке база не нужна (страницы читают её на запрос)
 #       - run: cp .env.example .env
+#       # oxlint с правилами по типам (.oxlintrc.json)
+#       - run: pnpm lint
 #       - run: pnpm typecheck
 #       # next build тоже проверяет типы и падает на ошибке (typescript.ignoreBuildErrors не включать)
 #       - run: pnpm build

@@ -1,4 +1,4 @@
-import {type APIRequestContext, expect, test} from "@playwright/test";
+import {type APIRequestContext, expect, type Page, test} from "@playwright/test";
 
 // 1×1 красный пиксель — картинка «клиента» в макете
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
@@ -19,7 +19,7 @@ async function findOrder(request: APIRequestContext, token: string, name: string
     return (await response.json()).docs[0];
 }
 
-async function fillForm(page: import("@playwright/test").Page, name: string) {
+async function fillForm(page: Page, name: string) {
     await page.getByLabel("Как тебя зовут?").fill(name);
     await page.getByLabel("Твоя почта").fill("e2e@example.com");
     await page.getByLabel("Модель телефона").fill("iPhone 16");

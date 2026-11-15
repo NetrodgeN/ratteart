@@ -36,13 +36,15 @@ Component styles live in plain CSS next to the component. Global CSS, variables 
 - Components that use state, effects or event handlers must start with `"use client";`.
 - Use double quotes for strings containing apostrophes, or escape them: an unescaped apostrophe in a single-quoted string breaks the build.
 - Export components as default exports.
+- `pnpm lint` — oxlint with type-aware rules (`.oxlintrc.json`); must stay at 0 errors. Fix the code; disable a rule only with a comment explaining why.
+- Browser-only values (`localStorage`, `navigator`): no `useEffect` + `setState` after mount. For stored data create a store with `createBrowserStore` (`src/lib/browserStore.ts`) and read it with `useBrowserStore` (`src/lib/useBrowserStore.ts`); for read-once primitives use `useBrowserValue` (`src/lib/useBrowserValue.ts`).
 
 ## Git workflow
 
 - `dev` is the integration branch, `master` is release. Branch off `dev`, open PRs into `dev`; never into `master` (the owner merges `dev` → `master`). Dependabot PRs also target `dev`.
-- No direct pushes to `master`, only PRs with squash merge. `.githooks/pre-push` runs the e2e tests (`pnpm test`, needs the DB) before every branch push; don't bypass with `--no-verify`.
+- No direct pushes to `master`, only PRs with squash merge. `.githooks/pre-push` runs the linter (`pnpm lint`) and the e2e tests (`pnpm test`, needs the DB) before every branch push; don't bypass with `--no-verify`.
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`; Checked by commitlint in `.githooks/commit-msg` and CI.
-- CI is temporarily disabled: `.github/workflows/ci.yml` is fully commented out. When on: `typecheck-build` (`pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`) and `commitlint`. E2E is not in CI, only in the `pre-push` hook.
+- CI is temporarily disabled: `.github/workflows/ci.yml` is fully commented out. When on: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`) and `commitlint`. E2E is not in CI, only in the `pre-push` hook.
 - Dependabot (`.github/dependabot.yml`) only proposes versions released at least 30 days ago; Actions are pinned to commit SHAs.
 
 ## Tests

@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import "./NumberField.css";
 
 /** Числовое поле в миллиметрах. Пока пользователь печатает, значение не дёргается:
@@ -17,7 +17,12 @@ export default function NumberField({label, value, min, max, step = .5, unit = "
     const format = (number: number) => String(Math.round(number * 10) / 10);
     const [draft, setDraft] = useState(format(value));
 
-    useEffect(() => setDraft(format(value)), [value]);
+    // Значение поменяли снаружи (ползунок, «Отменить») — показываем его вместо набранного
+    const [shownValue, setShownValue] = useState(value);
+    if (value !== shownValue) {
+        setShownValue(value);
+        setDraft(format(value));
+    }
 
     const apply = (text: string, clamp: boolean) => {
         const number = Number(text.replace(",", "."));

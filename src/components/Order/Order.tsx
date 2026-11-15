@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {startTransition, useActionState, useEffect, useRef, useState} from "react";
+import {startTransition, useActionState, useRef} from "react";
 import {type OrderState, submitOrder} from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
 import CaseCanvas, {exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
 import {asset} from "@/lib/asset";
-import {type CaseDesign, clearOrderDesign, loadOrderDesign} from "@/lib/caseDesign";
+import {type CaseDesign, clearOrderDesign, orderDesignStore} from "@/lib/caseDesign";
 import type {Product} from "@/lib/content";
 import {formatPrice} from "@/lib/formatPrice";
+import {useBrowserStore} from "@/lib/useBrowserStore";
 import OrderHandoff from "@/components/OrderHandoff/OrderHandoff";
 import "./Order.css";
 
@@ -33,13 +34,10 @@ const initialState: OrderState = {status: "idle"};
 
 /** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем */
 export default function Order({product}: { product?: Product }) {
-    // Макет из конструктора («Добавить в заказ»)
-    const [design, setDesign] = useState<CaseDesign | null>(null);
+    // Макет из конструктора («Добавить в заказ»); к покупке готового чехла не прикладываем
+    const storedDesign = useBrowserStore(orderDesignStore);
+    const design = product ? null : storedDesign;
     const svgRef = useRef<SVGSVGElement>(null);
-
-    useEffect(() => {
-        if (!product) setDesign(loadOrderDesign());
-    }, [product]);
 
     const [state, formAction, pending] = useActionState(async (prev: OrderState, formData: FormData) => {
         if (design) {
@@ -49,18 +47,14 @@ export default function Order({product}: { product?: Product }) {
                 return {status: "error", message: "Не удалось подготовить макет. Уберите его из заказа и попробуйте снова."} as const;
             }
         }
-        return submitOrder(prev, formData);
+        const result = await submitOrder(prev, formData);
+        // Заявка ушла — макет в браузере больше не нужен
+        if (result.status === "success") clearOrderDesign();
+        return result;
     }, initialState);
 
     const sent = state.status === "success";
     const orderId = state.status === "success" ? state.orderId : undefined;
-
-    // Заявка ушла — макет в браузере больше не нужен
-    useEffect(() => {
-        if (!sent) return;
-        clearOrderDesign();
-        setDesign(null);
-    }, [sent]);
 
     return (
         <section className="order paper-panel" id="order">
@@ -92,10 +86,7 @@ export default function Order({product}: { product?: Product }) {
                         <div>
                             <b>Макет из конструктора</b>
                             <span>{design.phone.width} × {design.phone.height} мм</span>
-                            <button type="button" className="plain-link" onClick={() => {
-                                clearOrderDesign();
-                                setDesign(null);
-                            }}>убрать из заказа
+                            <button type="button" className="plain-link" onClick={clearOrderDesign}>убрать из заказа
                             </button>
                         </div>
                     </div>
