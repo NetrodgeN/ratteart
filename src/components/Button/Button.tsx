@@ -19,6 +19,8 @@ type ButtonProps = React.ComponentProps<"button"> & {
     iconEnd?: React.ReactNode;
     /** Если задан — кнопка рендерится ссылкой (next/link) с тем же видом */
     href?: string;
+    /** Только вместе с href: "_blank" открывает ссылку в новой вкладке (с rel="noopener noreferrer") */
+    target?: "_blank";
 };
 
 export default function Button({
@@ -28,6 +30,7 @@ export default function Button({
                                    iconStart,
                                    iconEnd,
                                    href,
+                                   target,
                                    type = "button",
                                    className,
                                    children,
@@ -46,7 +49,12 @@ export default function Button({
     );
 
     if (href) {
-        return <Link href={href} className={classes} aria-label={props["aria-label"]}>{content}</Link>;
+        return (
+            <Link href={href} className={classes} aria-label={props["aria-label"]}
+                  target={target} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
+                {content}
+            </Link>
+        );
     }
 
     return <button type={type} className={classes} {...props}>{content}</button>;

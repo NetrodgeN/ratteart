@@ -1,4 +1,5 @@
-import type {CollectionConfig} from "payload";
+import type {CollectionBeforeChangeHook, CollectionConfig} from "payload";
+import {releaseProduct, switchProductStatus} from "../lib/productStatus";
 import {isAdmin, isLoggedIn} from "../access";
 
 export const orderStatuses = [
@@ -17,16 +18,65 @@ export const orderLevels = [
     {label: "Сложный", value: "hard"},
 ];
 
+/** Через сколько суток заказ в статусе «Новый» помечается «Клиент не написал?» */
+export const NO_REPLY_DAYS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const relationId = (value: unknown): number | undefined => {
+    if (typeof value === "number") return value;
+    if (value && typeof value === "object" && "id" in value && typeof value.id === "number") return value.id;
+    return undefined;
+};
+
+/**
+ * Готовый чехол следует за отменой заказа: «Отменён» возвращает его из брони на витрину,
+ * выход из «Отменён» бронирует снова. Проданный чехол и бронь другого активного заказа не трогаем
+ */
+const syncProductWithCancel: CollectionBeforeChangeHook = async ({data, originalDoc, operation, req}) => {
+    if (operation !== "update" || !originalDoc) return data;
+    const before = originalDoc.status;
+    const after = data.status ?? before;
+    if (before === after) return data;
+
+    const productId = relationId(data.product ?? originalDoc.product);
+    if (!productId) return data;
+
+    if (after === "cancelled") {
+        // Предупреждение значит, что при выходе из прошлой отмены чехол уже был занят: бронь не наша, не снимаем
+        if (originalDoc.productWarning) {
+            data.productWarning = null;
+            return data;
+        }
+        // Не снимаем, если чехол нужен другому активному заказу (например, второй заказ на него завели в админке)
+        await releaseProduct(req, productId, originalDoc.id);
+        data.productWarning = null;
+    } else if (before === "cancelled") {
+        if (await switchProductStatus(req, productId, "available", "reserved")) {
+            data.productWarning = null;
+        } else {
+            const product = await req.payload.findByID({collection: "products", id: productId, depth: 0, disableErrors: true, req});
+            const title = product?.title ? `«${product.title}» ` : "";
+            data.productWarning = `Чехол ${title}уже недоступен — договоритесь с клиентом о другом`;
+        }
+    }
+    return data;
+};
+
 /** Заказы с сайта. Создаются формой /order (Server Action), читают и меняют только вошедшие в админку */
 export const Orders: CollectionConfig = {
     slug: "orders",
     labels: {singular: "Заказ", plural: "Заказы"},
     admin: {
         useAsTitle: "name",
-        defaultColumns: ["name", "contact", "status", "createdAt"],
+        defaultColumns: ["id", "name", "email", "status", "attention", "createdAt"],
+        listSearchableFields: ["id", "name", "email"],
         group: "Заказы",
     },
     defaultSort: "-createdAt",
+    hooks: {
+        beforeChange: [syncProductWithCancel],
+    },
     access: {
         create: isLoggedIn,
         read: isLoggedIn,
@@ -45,6 +95,34 @@ export const Orders: CollectionConfig = {
             admin: {position: "sidebar"},
         },
         {
+            // Считается при чтении: хранить нечего, а дата «старше трёх суток» меняется сама собой
+            name: "attention",
+            label: "Внимание",
+            type: "text",
+            virtual: true,
+            admin: {position: "sidebar", readOnly: true, condition: (data) => Boolean(data?.attention)},
+            hooks: {
+                afterRead: [
+                    ({siblingData}) => {
+                        const created = Date.parse(siblingData?.createdAt ?? "");
+                        const stale = siblingData?.status === "new" && created < Date.now() - NO_REPLY_DAYS * DAY_MS;
+                        return stale ? "Клиент не написал?" : "";
+                    },
+                ],
+            },
+        },
+        {
+            name: "productWarning",
+            label: "Готовый чехол",
+            // textarea, а не text: длинное предупреждение в узком сайдбаре иначе обрезается
+            type: "textarea",
+            admin: {
+                position: "sidebar",
+                readOnly: true,
+                condition: (data) => Boolean(data?.productWarning),
+            },
+        },
+        {
             name: "notes",
             label: "Заметки художника",
             type: "textarea",
@@ -54,8 +132,21 @@ export const Orders: CollectionConfig = {
             type: "row",
             fields: [
                 {name: "name", label: "Имя", type: "text", required: true},
-                {name: "contact", label: "Контакт", type: "text", required: true},
+                {
+                    // Обязателен для новых заявок (проверяет Server Action); у старых заказов пуст — у них есть «Контакт»
+                    name: "email",
+                    label: "Email",
+                    type: "email",
+                    admin: {description: "Запасной канал, если клиент не написал в Telegram"},
+                },
             ],
+        },
+        {
+            // Заказы до появления email: свободный текст «@ник или почта». Новые заявки его не заполняют
+            name: "contact",
+            label: "Контакт",
+            type: "text",
+            admin: {readOnly: true, condition: (data) => Boolean(data?.contact)},
         },
         {
             type: "row",

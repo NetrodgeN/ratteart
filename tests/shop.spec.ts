@@ -24,10 +24,10 @@ test("покупка готового чехла: заявка с чехлом, 
         await expect(page.locator(".order-design")).toContainText(title);
 
         await page.getByLabel("Как тебя зовут?").fill(name);
-        await page.getByLabel("Куда написать?").fill("@e2e_test");
+        await page.getByLabel("Твоя почта").fill("e2e@example.com");
         await page.getByLabel(/Согласен\(на\) на обработку/).check();
         await page.getByRole("button", {name: "отправить заявку"}).click();
-        await expect(page.getByRole("heading", {name: "Заявка отправлена!"})).toBeVisible();
+        await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
 
         const orders = await (await request.get(`/api/orders?where[name][equals]=${encodeURIComponent(name)}&depth=0`, auth)).json();
         expect(orders.docs[0]).toMatchObject({product: product.id, phoneModel: "iPhone E2E"});

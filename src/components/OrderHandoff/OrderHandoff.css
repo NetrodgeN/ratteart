@@ -1,0 +1,48 @@
+.order-handoff {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+}
+
+.order-handoff-number {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.order-handoff-number > span:first-child {
+    font-family: var(--sketch);
+    font-size: 18px;
+    color: var(--soft-ink);
+}
+
+.order-handoff-number b {
+    font-family: var(--sketch);
+    font-size: 34px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Только для экранных дикторов: видимое подтверждение — текст на самой кнопке */
+.order-handoff-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.order-handoff p {
+    margin: 0;
+    color: var(--soft-ink);
+    line-height: 1.6;
+}
+
+@media (max-width: 680px) {
+    .order-handoff .btn--lg {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -93,6 +93,13 @@
     white-space: nowrap;
 }
 
+.order-sent {
+    display: grid;
+    gap: 28px;
+    align-content: start;
+    justify-items: start;
+}
+
 .order form .btn {
     grid-column: 1 / -1;
     justify-self: start;

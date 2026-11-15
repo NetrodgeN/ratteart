@@ -8,8 +8,11 @@ import {rateLimit} from "@/lib/rateLimit";
 
 export type OrderState =
     | { status: "idle" }
-    | { status: "success" }
+    // orderId нет только в ответе боту, попавшему в ловушку
+    | { status: "success"; orderId?: number }
     | { status: "error"; message: string };
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const MAX_SOURCES = 10;
 const MAX_FILE_SIZE = 6 * 1024 * 1024;
@@ -42,10 +45,13 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     }
 
     const name = text(formData, "name", 100);
-    const contact = text(formData, "contact", 200);
+    const email = text(formData, "email", 200);
     const idea = text(formData, "idea", 3000);
-    if (!name || !contact || !idea) {
-        return {status: "error", message: "Заполните имя, контакт и идею."};
+    if (!name || !email || !idea) {
+        return {status: "error", message: "Заполните имя, почту и идею."};
+    }
+    if (!EMAIL_PATTERN.test(email)) {
+        return {status: "error", message: "Проверьте почту: похоже, в адресе опечатка."};
     }
     if (formData.get("consent") !== "on") {
         return {status: "error", message: "Нужно согласие на обработку персональных данных."};
@@ -83,6 +89,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         product = docs[0];
     }
 
+    let orderId: number;
     try {
         const preview = formData.get("preview");
         const previewDoc = isImage(preview)
@@ -95,12 +102,12 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
             sourceDocs.push(await payload.create({collection: "order-files", data: {}, file: await fileData(source)}));
         }
 
-        await payload.create({
+        const order = await payload.create({
             collection: "orders",
             data: {
                 status: "new",
                 name,
-                contact,
+                email,
                 idea,
                 level,
                 phoneModel: product?.phoneModel ?? (text(formData, "phoneModel", 100) || undefined),
@@ -111,6 +118,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
                 consentAt: new Date().toISOString(),
             },
         });
+        orderId = order.id;
         // Чехол один — бронируем, чтобы его не купил кто-то ещё. Художник потом ставит «Продан» или возвращает «В наличии»
         if (product) {
             await payload.update({collection: "products", id: product.id, data: {status: "reserved"}});
@@ -120,5 +128,5 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         return {status: "error", message: "Не получилось отправить заявку. Попробуйте ещё раз чуть позже."};
     }
 
-    return {status: "success"};
+    return {status: "success", orderId};
 }
