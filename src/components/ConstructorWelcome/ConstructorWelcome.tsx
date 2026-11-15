@@ -1,11 +1,12 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useRef, useState} from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import Modal from "@/components/Modal/Modal";
 import {ACCEPTED_TYPES, MAX_LAYERS} from "@/lib/caseDesign";
+import {useBrowserValue} from "@/lib/useBrowserValue";
 import "./ConstructorWelcome.css";
 
 const SEEN_KEY = "constructor-welcome-seen";
@@ -19,6 +20,8 @@ const wasSeen = () => {
     }
 };
 
+const isFirstVisit = () => !wasSeen();
+
 const markSeen = () => {
     try {
         localStorage.setItem(SEEN_KEY, "1");
@@ -30,15 +33,15 @@ const markSeen = () => {
 /** Приветствие при первом заходе в конструктор: сразу загрузить картинку или начать без неё.
     Свой input внутри окна: модальный <dialog> делает остальную страницу недоступной, и чужой input не откроется */
 export default function ConstructorWelcome({onFiles}: { onFiles: (files: File[]) => void }) {
-    const [open, setOpen] = useState(false);
-    const fileRef = useRef<HTMLInputElement>(null);
-
     // localStorage есть только в браузере — решаем после гидратации
-    useEffect(() => setOpen(!wasSeen()), []);
+    const firstVisit = useBrowserValue(isFirstVisit, false);
+    const [dismissed, setDismissed] = useState(false);
+    const open = firstVisit && !dismissed;
+    const fileRef = useRef<HTMLInputElement>(null);
 
     const close = () => {
         markSeen();
-        setOpen(false);
+        setDismissed(true);
     };
 
     return (

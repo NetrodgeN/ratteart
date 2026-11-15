@@ -83,10 +83,9 @@ export default function Lightbox({items, index, onIndexChange, onClose, isLiked,
             role="dialog"
             aria-modal="true"
             aria-label={item.title}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) onClose();
-            }}
         >
+            {/* Клик мимо фото и кнопок закрывает просмотр; с клавиатуры — Esc и кнопка «Закрыть» */}
+            <div className="lightbox-backdrop" aria-hidden="true" onClick={onClose}/>
             <div className="lightbox-bar">
                 <div className="lightbox-title">
                     <span>{item.type} · {index + 1} / {items.length}</span>
@@ -109,7 +108,9 @@ export default function Lightbox({items, index, onIndexChange, onClose, isLiked,
             <Button color="yellow" size="icon" className="lightbox-nav prev" aria-label="Предыдущее фото"
                     onClick={() => go(-1)}>←</Button>
 
+            {/* Зум кликом, курсором и колесом — удобство для мыши; с клавиатуры — кнопки «Приблизить»/«Отдалить» и +/- */}
             <div
+                role="presentation"
                 className={`lightbox-stage${zoomed ? " is-zoomed" : ""}`}
                 style={{aspectRatio: item.ratio}}
                 onClick={(event) => {

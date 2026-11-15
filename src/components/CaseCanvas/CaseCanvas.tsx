@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useId, useRef, useState} from "react";
+import {useEffect, useId, useImperativeHandle, useRef, useState} from "react";
 import {type Camera, type CaseDesign, clampCamera, frameOf, type Layer} from "@/lib/caseDesign";
 import "./CaseCanvas.css";
 
@@ -133,11 +133,8 @@ export default function CaseCanvas({
         viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
     }
 
-    const setRefs = (node: SVGSVGElement | null) => {
-        ownRef.current = node;
-        if (typeof svgRef === "function") svgRef(node);
-        else if (svgRef) svgRef.current = node;
-    };
+    // Родителю (скачать превью, заказ) отдаём тот же <svg>, не трогая его ref напрямую
+    useImperativeHandle(svgRef, () => ownRef.current!, []);
 
     const toSvgPoint = (event: React.PointerEvent): Point => {
         const svg = ownRef.current!;
@@ -342,7 +339,7 @@ export default function CaseCanvas({
 
     return (
         <svg
-            ref={setRefs}
+            ref={ownRef}
             className={["case-canvas", interactive && "is-interactive", className].filter(Boolean).join(" ")}
             viewBox={viewBox.join(" ")}
             onPointerDownCapture={interactive ? onPointerDownCapture : undefined}

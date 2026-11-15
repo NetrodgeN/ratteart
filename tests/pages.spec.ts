@@ -99,6 +99,77 @@ test("бургер только на планшете и телефоне", asyn
     }
 });
 
+test("меню из бургера закрывается при переходе и не открывается само при возврате на страницу", async ({page, isMobile}) => {
+    test.skip(!isMobile, "бургер только на планшете и телефоне");
+    await page.goto("/prices");
+    const menu = page.getByRole("navigation", {name: "Меню"});
+    await page.getByRole("button", {name: "Открыть меню"}).click();
+    await menu.getByRole("link", {name: "Вопросы"}).click();
+    await expect(page).toHaveURL(/\/faq$/);
+    await expect(menu).toBeHidden();
+
+    // Открыли меню на /faq и ушли кнопкой браузера — без нажатий в шапке
+    await page.getByRole("button", {name: "Открыть меню"}).click();
+    await expect(menu).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/prices$/);
+    await expect(menu).toBeHidden();
+    await page.goForward();
+    await expect(page).toHaveURL(/\/faq$/);
+    await expect(page.locator(".faq-item").first()).toBeVisible();
+    await expect(menu).toBeHidden();
+});
+
+test("лайк в портфолио сохраняется после перезагрузки и общий для сетки и просмотра фото", async ({page}) => {
+    await page.goto("/portfolio");
+    const gridLike = page.locator(".gallery-like").first();
+    await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+    await gridLike.click();
+    await expect(gridLike).toHaveAttribute("aria-pressed", "true");
+
+    await page.reload();
+    await expect(gridLike).toHaveAttribute("aria-pressed", "true");
+
+    // В просмотре фото лайк тот же; снятый там — снимается и в сетке
+    await page.locator(".gallery-open").first().click();
+    const lightbox = page.getByRole("dialog");
+    const lightboxLike = lightbox.locator(".like-button");
+    await expect(lightboxLike).toHaveAttribute("aria-pressed", "true");
+    await lightboxLike.click();
+    await expect(lightboxLike).toHaveAttribute("aria-pressed", "false");
+    await lightbox.getByRole("button", {name: "Закрыть"}).click();
+    await expect(lightbox).toBeHidden();
+    await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+
+    await page.reload();
+    await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+});
+
+test("просмотр фото закрывается кликом мимо фото и по Esc, клик по фото приближает", async ({page, isMobile}) => {
+    test.skip(isMobile, "проверяем мышью");
+    await page.goto("/portfolio");
+    const lightbox = page.getByRole("dialog");
+    const open = page.locator(".gallery-open").first();
+
+    await open.click();
+    await expect(lightbox).toBeVisible();
+    const stage = lightbox.locator(".lightbox-stage");
+    await stage.click();
+    await expect(stage).toHaveClass(/is-zoomed/);
+    await stage.click();
+    await expect(stage).not.toHaveClass(/is-zoomed/);
+
+    // Пустое место в углу окна, вне панели, кнопок и фото
+    const viewport = page.viewportSize()!;
+    await page.mouse.click(4, viewport.height / 2);
+    await expect(lightbox).toBeHidden();
+
+    await open.click();
+    await expect(lightbox).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toBeHidden();
+});
+
 test("вопрос раскрывается по клику", async ({page}) => {
     await page.goto("/faq");
     const item = page.locator(".faq-item").first();

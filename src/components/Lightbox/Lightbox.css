@@ -17,6 +17,13 @@
     background-size: 9px 9px;
 }
 
+/* Под содержимым, но над фоном: ловит клики по пустому месту */
+.lightbox-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .lightbox {
         animation: lightbox-in .2s ease-out;

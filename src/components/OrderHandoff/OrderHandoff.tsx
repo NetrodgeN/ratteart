@@ -3,20 +3,22 @@
 import {useEffect, useState} from "react";
 import Button from "@/components/Button/Button";
 import {TELEGRAM_USERNAME, telegramOrderLink} from "@/lib/contacts";
+import {useBrowserValue} from "@/lib/useBrowserValue";
 import "./OrderHandoff.css";
+
+/** Буфер обмена есть только в secure context */
+const hasClipboard = () => Boolean(navigator.clipboard);
 
 /**
  * Что делать после заявки: написать Соне в Telegram с номером заказа. Общий для формы заказа и будущей корзины.
  * Номер с «Скопировать» показан всегда: Telegram подставляет текст из ссылки не во всех приложениях
  */
 export default function OrderHandoff({orderId}: { orderId: number }) {
-    // Буфер обмена есть только в secure context; проверяем после монтирования, чтобы не разойтись с серверной разметкой
-    const [canCopy, setCanCopy] = useState(false);
+    // Проверяем после гидратации, чтобы не разойтись с серверной разметкой
+    const clipboardAvailable = useBrowserValue(hasClipboard, false);
+    const [copyFailed, setCopyFailed] = useState(false);
     const [copied, setCopied] = useState(false);
-
-    useEffect(() => {
-        setCanCopy(Boolean(navigator.clipboard));
-    }, []);
+    const canCopy = clipboardAvailable && !copyFailed;
 
     useEffect(() => {
         if (!copied) return;
@@ -29,7 +31,7 @@ export default function OrderHandoff({orderId}: { orderId: number }) {
             await navigator.clipboard.writeText(String(orderId));
             setCopied(true);
         } catch {
-            setCanCopy(false);
+            setCopyFailed(true);
         }
     };
 
@@ -42,7 +44,7 @@ export default function OrderHandoff({orderId}: { orderId: number }) {
                 <span>Номер заказа</span>
                 <b>{orderId}</b>
                 {canCopy && (
-                    <Button color="paper" size="sm" onClick={copy}>
+                    <Button color="paper" size="sm" onClick={() => void copy()}>
                         {copied ? "скопировано" : "скопировать"}
                     </Button>
                 )}

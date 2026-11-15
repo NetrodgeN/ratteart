@@ -1,6 +1,6 @@
 "use client";
 
-import {useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import Icon from "@/components/Icon/Icon";
 import "./BottomSheet.css";
 
@@ -30,6 +30,16 @@ export default function BottomSheet({open, title, onClose, children, more}: {
         setWasOpen(open);
         if (!open) setExpanded(false);
     }
+
+    // Esc закрывает открытую шторку, где бы ни был фокус
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [open, onClose]);
 
     const onPointerDown = (event: React.PointerEvent) => {
         startY.current = event.clientY;
@@ -80,7 +90,6 @@ export default function BottomSheet({open, title, onClose, children, more}: {
             inert={!open}
             // Вверх шторка тянется чуть-чуть (просто отклик на жест), вниз — за пальцем
             style={drag ? {transform: `translateY(${Math.max(drag, -24)}px)`} : undefined}
-            onKeyDown={(event) => event.key === "Escape" && onClose()}
         >
             <div
                 className="bottom-sheet-header"

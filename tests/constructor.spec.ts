@@ -111,6 +111,40 @@ test("на чехол можно положить только одну карт
     await expect(page.locator(".layer-hit")).toHaveCount(1);
 });
 
+test("варианты: сохранённый остаётся после перезагрузки и открывается, удалённый не возвращается", async ({page, isMobile}) => {
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    // На десктопе варианты в карточке справа, на телефоне — в шторке из нижнего меню
+    const panel = isMobile ? page.locator(".variants-sheet") : page.locator(".constructor-aside");
+    const openPanel = async () => {
+        if (isMobile) await page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Варианты"}).click();
+    };
+    const save = panel.getByRole("button", {name: "Сохранить вариант"});
+    const variants = panel.locator(".variant");
+
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    // На телефоне после загрузки картинка выбрана и в нижнем меню её инструменты — возвращаем общие
+    if (isMobile) await page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Готово"}).click();
+    await openPanel();
+    await save.click();
+    await expect(variants).toHaveCount(1);
+
+    await page.reload();
+    await expect(page.locator(".layer-hit")).toHaveCount(0);
+    await openPanel();
+    await expect(variants).toHaveCount(1);
+    await panel.getByRole("button", {name: "Открыть вариант 1"}).click();
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+
+    await panel.getByRole("button", {name: "Удалить вариант 1"}).click();
+    await expect(variants).toHaveCount(0);
+    await page.reload();
+    await openPanel();
+    await expect(save).toBeVisible();
+    await expect(variants).toHaveCount(0);
+});
+
 test("зеркало — кнопкой над превью", async ({page, isMobile}) => {
     test.skip(isMobile, "на телефоне зеркало в нижнем меню");
     await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
