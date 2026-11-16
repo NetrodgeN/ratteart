@@ -18,6 +18,7 @@ import StepCard from "@/components/StepCard/StepCard";
 import {
     ACCEPTED_TYPES,
     type Camera,
+    type CaseDesign,
     cameraPreset,
     type CameraShape,
     clampCamera,
@@ -35,6 +36,7 @@ import {
     type Variant,
     variantsStore,
 } from "@/lib/caseDesign";
+import {constructorDraftStore} from "@/lib/constructorDraftStore";
 import {useBrowserStore} from "@/lib/useBrowserStore";
 import {useDesignHistory} from "@/lib/useDesignHistory";
 import "./Constructor.css";
@@ -49,9 +51,16 @@ type Sheet = "camera" | "variants" | LayerTransform;
 const isTyping = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-export default function Constructor() {
+/** Задержка автосохранения: перетаскивание и ползунки меняют макет на каждый кадр */
+const AUTOSAVE_DELAY = 500;
+
+/** initialDesign — рабочий макет из браузера (читается только при монтировании, см. ConstructorLoader).
+    loading — макет ещё читается: конструктор показан, но недоступен, чтобы загруженный макет не затёр действие клиента */
+export default function Constructor({initialDesign, loading = false}: { initialDesign?: CaseDesign; loading?: boolean }) {
     const router = useRouter();
-    const {design, setDesign, remember, commit, undo, redo, canUndo, canRedo} = useDesignHistory(defaultDesign);
+    const {design, setDesign, remember, commit, undo, redo, canUndo, canRedo} = useDesignHistory(() => initialDesign ?? defaultDesign());
+    /** Приветствие — только для пустого конструктора: с макетом из заказа или прошлого визита оно мешает */
+    const [welcome] = useState(() => !loading && !initialDesign?.layers.length);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const variants = useBrowserStore(variantsStore);
     const [message, setMessage] = useState<string | null>(null);
@@ -83,6 +92,46 @@ export default function Constructor() {
         setSelectedId((current) => current === id ? null : current);
     }, [commit, design]);
 
+    /* --- Автосохранение рабочего макета (src/lib/constructorDraftStore.ts) --- */
+
+    /** Последний макет, который уже лежит в хранилище, и изменённый, который ещё ждёт записи */
+    const savedRef = useRef(design);
+    const unsavedRef = useRef<CaseDesign | null>(null);
+
+    const flushDraft = useCallback(() => {
+        const unsaved = unsavedRef.current;
+        if (!unsaved) return;
+        unsavedRef.current = null;
+        savedRef.current = unsaved;
+        constructorDraftStore.set(unsaved);
+    }, []);
+
+    useEffect(() => {
+        if (loading) return;
+        // Вернулись к сохранённому (например, отменой) — записывать нечего
+        if (design === savedRef.current) {
+            unsavedRef.current = null;
+            return;
+        }
+        unsavedRef.current = design;
+        const timer = setTimeout(flushDraft, AUTOSAVE_DELAY);
+        return () => clearTimeout(timer);
+    }, [design, loading, flushDraft]);
+
+    // Страницу обновляют, сворачивают или уходят с неё раньше задержки — дописываем сразу
+    useEffect(() => {
+        const onVisibilityChange = () => {
+            if (document.visibilityState === "hidden") flushDraft();
+        };
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        window.addEventListener("pagehide", flushDraft);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.removeEventListener("pagehide", flushDraft);
+            flushDraft();
+        };
+    }, [flushDraft]);
+
     /* --- Шаг 1: вырез под камеру --- */
 
     const chooseCameraShape = (shape: CameraShape) => {
@@ -104,6 +153,8 @@ export default function Constructor() {
     /* --- Шаг 2: загрузка картинок --- */
 
     const addFiles = useCallback(async (files: File[]) => {
+        // inert не останавливает вставку из буфера и события окна: пока макет читается, картинки не принимаем
+        if (loading) return;
         const images = files.filter((file) => file.type.startsWith("image/"));
         if (!images.length) return;
         const free = MAX_LAYERS - design.layers.length;
@@ -130,7 +181,7 @@ export default function Constructor() {
         if (!added.length) return;
         commit({...design, layers: [...design.layers, ...added]});
         setSelectedId(added[added.length - 1].id);
-    }, [commit, design]);
+    }, [commit, design, loading]);
 
     const onDrop = (event: React.DragEvent) => {
         event.preventDefault();
@@ -142,7 +193,7 @@ export default function Constructor() {
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            if (isTyping(event.target)) return;
+            if (loading || isTyping(event.target)) return;
             const ctrl = event.ctrlKey || event.metaKey;
             const key = event.key.toLowerCase();
             if (ctrl && key === "z" && !event.shiftKey) {
@@ -188,7 +239,7 @@ export default function Constructor() {
             window.removeEventListener("keydown", onKeyDown);
             window.removeEventListener("paste", onPaste);
         };
-    }, [undo, redo, removeLayer, selectedId, cameraLocked, commit, design, addFiles]);
+    }, [undo, redo, removeLayer, selectedId, cameraLocked, commit, design, addFiles, loading]);
 
     /* --- Варианты и готовый макет --- */
 
@@ -288,7 +339,7 @@ export default function Constructor() {
     );
 
     return (
-        <div className="constructor">
+        <div className="constructor" inert={loading}>
             <div className="constructor-controls">
                 <StepCard step={1} title="Настрой вырез под камеру">
                     {cameraLock}
@@ -301,17 +352,20 @@ export default function Constructor() {
                             disabled={layersFull}>
                         Выбрать файл
                     </Button>
-                    <input
-                        ref={fileRef}
-                        type="file"
-                        accept={ACCEPTED_TYPES.join(",")}
-                        multiple={MAX_LAYERS > 1}
-                        hidden
-                        onChange={(event) => {
-                            void addFiles(Array.from(event.target.files ?? []));
-                            event.target.value = "";
-                        }}
-                    />
+                    {/* Пока макет читается, поля выбора файла нет: файл, выбранный в этот момент, пропал бы при открытии макета */}
+                    {!loading && (
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept={ACCEPTED_TYPES.join(",")}
+                            multiple={MAX_LAYERS > 1}
+                            hidden
+                            onChange={(event) => {
+                                void addFiles(Array.from(event.target.files ?? []));
+                                event.target.value = "";
+                            }}
+                        />
+                    )}
                     <p className="constructor-hint">{layersFull ? layersLimitHint : "JPG, PNG, WEBP · до 10 МБ"}</p>
                     <div className="layer-thumbs">
                         {layers.length === 0 && <p className="constructor-hint">Можно перетащить файл на чехол или вставить Ctrl+V</p>}
@@ -413,7 +467,7 @@ export default function Constructor() {
                 </StepCard>
             </aside>
 
-            <ConstructorWelcome onFiles={(files) => void addFiles(files)}/>
+            {welcome && <ConstructorWelcome onFiles={(files) => void addFiles(files)}/>}
 
             {/* Телефон: вместо панелей слева и справа — нижнее меню и шторка */}
             <div className="constructor-mobile">

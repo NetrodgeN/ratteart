@@ -1,6 +1,6 @@
 import type {Metadata} from "next";
 import Button from "@/components/Button/Button";
-import Constructor from "@/components/Constructor/Constructor";
+import ConstructorLoader from "@/components/Constructor/ConstructorLoader";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function ConstructorPage() {
     return (
         <PageLayout>
-            <Constructor/>
+            <ConstructorLoader/>
             <MascotBanner
                 mascot="oops"
                 inline

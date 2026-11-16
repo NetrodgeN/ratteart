@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   // Доступ к дев-серверу с телефона в домашней сети (по IP вида 192.168.x.x)
   allowedDevOrigins: ["192.168.*.*"],
   experimental: {
-    // Форма заказа отправляет картинки клиента из конструктора (они же помещаются в localStorage, т.е. до ~5 МБ)
-    serverActions: { bodySizeLimit: "8mb" },
+    // Форма заказа отправляет картинку макета (помещается в localStorage, т.е. до ~3,7 МБ), PNG-превью (~2 МБ)
+    // и до 3 референсов по 2 МБ
+    serverActions: { bodySizeLimit: "12mb" },
     // Своя страница 404: у сайта и админки разные корневые layout (src/app/global-not-found.tsx)
     globalNotFound: true,
   },

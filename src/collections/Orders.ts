@@ -177,6 +177,14 @@ export const Orders: CollectionConfig = {
             hasMany: true,
         },
         {
+            // Приложены клиентом к заявке на свой дизайн; с картинками макета не смешиваются
+            name: "references",
+            label: "Референсы клиента",
+            type: "upload",
+            relationTo: "order-files",
+            hasMany: true,
+        },
+        {
             // Технические данные макета: художнику обычно хватает превью, поэтому свёрнуто
             type: "collapsible",
             label: "Макет: размеры и расположение картинок",

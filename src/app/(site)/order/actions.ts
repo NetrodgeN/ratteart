@@ -16,6 +16,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const MAX_SOURCES = 10;
 const MAX_FILE_SIZE = 6 * 1024 * 1024;
+const MAX_REFERENCES = 3;
+const REFERENCE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const text = (formData: FormData, name: string, max: number) => {
     const value = formData.get(name);
@@ -71,11 +73,31 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         }
     }
 
+    const productId = text(formData, "product", 20);
+
+    // Референсы проверяем до создания документов: неподходящий файл отклоняет заявку целиком, а не теряется молча.
+    // К покупке готового чехла референсы не прикладываются
+    const references = productId
+        ? []
+        : formData.getAll("references").filter((value) => !(value instanceof File && value.size === 0 && !value.name));
+    if (references.length > MAX_REFERENCES) {
+        return {status: "error", message: `К заявке можно приложить не больше ${MAX_REFERENCES} изображений.`};
+    }
+    const referenceFiles: File[] = [];
+    for (const reference of references) {
+        if (!(reference instanceof File) || reference.size === 0 || !REFERENCE_TYPES.includes(reference.type)) {
+            return {status: "error", message: "Референсы: подойдут только JPG, PNG или WEBP."};
+        }
+        if (reference.size > MAX_FILE_SIZE) {
+            return {status: "error", message: "Референсы: одно из изображений слишком большое."};
+        }
+        referenceFiles.push(reference);
+    }
+
     const payload = await getPayload({config});
 
     // Покупка готового чехла: он должен быть на витрине и ещё не продан
     let product: { id: number; phoneModel: string } | undefined;
-    const productId = text(formData, "product", 20);
     if (productId) {
         const {docs} = /^\d+$/.test(productId) ? await payload.find({
             collection: "products",
@@ -102,6 +124,11 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
             sourceDocs.push(await payload.create({collection: "order-files", data: {}, file: await fileData(source)}));
         }
 
+        const referenceDocs = [];
+        for (const reference of referenceFiles) {
+            referenceDocs.push(await payload.create({collection: "order-files", data: {}, file: await fileData(reference)}));
+        }
+
         const order = await payload.create({
             collection: "orders",
             data: {
@@ -115,6 +142,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
                 design,
                 preview: previewDoc?.id,
                 sources: sourceDocs.map((doc) => doc.id),
+                references: referenceDocs.map((doc) => doc.id),
                 consentAt: new Date().toISOString(),
             },
         });

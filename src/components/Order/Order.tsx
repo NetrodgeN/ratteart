@@ -8,20 +8,27 @@ import Button from "@/components/Button/Button";
 import CaseCanvas, {exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
 import {asset} from "@/lib/asset";
 import {type CaseDesign, clearOrderDesign, orderDesignStore} from "@/lib/caseDesign";
+import {constructorDraftStore} from "@/lib/constructorDraftStore";
 import type {Product} from "@/lib/content";
 import {formatPrice} from "@/lib/formatPrice";
+import {clearOrderDraft, EMPTY_DRAFT, orderDraftStore, updateOrderDraft} from "@/lib/orderDraft";
+import {referencesStore} from "@/lib/referencesStore";
 import {useBrowserStore} from "@/lib/useBrowserStore";
 import OrderHandoff from "@/components/OrderHandoff/OrderHandoff";
+import OrderReferences from "@/components/OrderReferences/OrderReferences";
 import "./Order.css";
+
+/** Файл для отправки. Расширение обязательно: без него Payload склеивает имя при совпадениях («source-2.source-1») */
+const namedFile = (blob: Blob, name: string) => {
+    const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg").replace(/\+.*/, "") || "png";
+    return new File([blob], `${name}.${extension}`, {type: blob.type});
+};
 
 /** Добавляет к форме макет: JSON без картинок, сами картинки файлами и PNG-превью */
 async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGElement | null) {
     const sources = [...new Set(design.layers.map((layer) => layer.src))];
     for (const [index, src] of sources.entries()) {
-        const blob = await (await fetch(src)).blob();
-        // Расширение обязательно: без него Payload склеивает имя при совпадениях («source-2.source-1»)
-        const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg").replace(/\+.*/, "") || "png";
-        formData.append("sources", new File([blob], `source-${index + 1}.${extension}`, {type: blob.type}));
+        formData.append("sources", namedFile(await (await fetch(src)).blob(), `source-${index + 1}`));
     }
     const layers = design.layers.map(({src, ...layer}) => ({...layer, src: `source:${sources.indexOf(src)}`}));
     formData.set("design", JSON.stringify({...design, layers}));
@@ -38,6 +45,8 @@ export default function Order({product}: { product?: Product }) {
     const storedDesign = useBrowserStore(orderDesignStore);
     const design = product ? null : storedDesign;
     const svgRef = useRef<SVGSVGElement>(null);
+    // Текст формы — черновик в браузере: переживает уход в конструктор и перезагрузку страницы
+    const draft = useBrowserStore(orderDraftStore) ?? EMPTY_DRAFT;
 
     const [state, formAction, pending] = useActionState(async (prev: OrderState, formData: FormData) => {
         if (design) {
@@ -47,9 +56,30 @@ export default function Order({product}: { product?: Product }) {
                 return {status: "error", message: "Не удалось подготовить макет. Уберите его из заказа и попробуйте снова."} as const;
             }
         }
-        const result = await submitOrder(prev, formData);
-        // Заявка ушла — макет в браузере больше не нужен
-        if (result.status === "success") clearOrderDesign();
+        if (!product) {
+            // Картинка, выбранная прямо перед отправкой, ещё сжимается — ждём, иначе она не уйдёт с заявкой
+            await referencesStore.settled();
+            for (const [index, reference] of referencesStore.get().items.entries()) {
+                formData.append("references", namedFile(reference.blob, `reference-${index + 1}`));
+            }
+        }
+        let result: OrderState;
+        try {
+            result = await submitOrder(prev, formData);
+        } catch {
+            // Обрыв сети или запрос больше лимита сервера: исключение иначе ушло бы мимо формы
+            return {
+                status: "error",
+                message: "Не получилось отправить заявку: проверь интернет и попробуй ещё раз. Если не помогло — убери часть картинок.",
+            } as const;
+        }
+        // Заявка ушла — макет, черновик и референсы в браузере больше не нужны
+        if (result.status === "success") {
+            clearOrderDesign();
+            clearOrderDraft();
+            void referencesStore.clear();
+            constructorDraftStore.clear();
+        }
         return result;
     }, initialState);
 
@@ -82,7 +112,11 @@ export default function Order({product}: { product?: Product }) {
                 )}
                 {design && !sent && (
                     <div className="order-design">
-                        <CaseCanvas design={design} svgRef={svgRef}/>
+                        {/* Клик возвращает к макету: он становится рабочим макетом конструктора */}
+                        <Link href="/constructor" className="order-design-link" aria-label="Открыть макет в конструкторе"
+                              onClick={() => constructorDraftStore.set(design)}>
+                            <CaseCanvas design={design} svgRef={svgRef}/>
+                        </Link>
                         <div>
                             <b>Макет из конструктора</b>
                             <span>{design.phone.width} × {design.phone.height} мм</span>
@@ -91,6 +125,7 @@ export default function Order({product}: { product?: Product }) {
                         </div>
                     </div>
                 )}
+                {!product && !sent && <OrderReferences constructorHint={!design}/>}
             </div>
             {sent ? (
                 <div className="order-sent">
@@ -104,11 +139,14 @@ export default function Order({product}: { product?: Product }) {
                     const formData = new FormData(event.currentTarget);
                     startTransition(() => formAction(formData));
                 }}>
-                    <label>Как тебя зовут?<input required name="name" maxLength={100} placeholder="Твоё имя"/></label>
-                    <label>Твоя почта<input required type="email" name="email" maxLength={200} placeholder="name@mail.ru"/></label>
+                    <label>Как тебя зовут?<input required name="name" maxLength={100} placeholder="Твоё имя" value={draft.name}
+                               onChange={(event) => updateOrderDraft({name: event.target.value})}/></label>
+                    <label>Твоя почта<input required type="email" name="email" maxLength={200} placeholder="name@mail.ru" value={draft.email}
+                               onChange={(event) => updateOrderDraft({email: event.target.value})}/></label>
                     {product ? (
                         <>
                             <input type="hidden" name="product" value={product.id}/>
+                            {/* Не из черновика: там идея своего дизайна, её покупка готового чехла не трогает */}
                             <label className="order-wide">
                                 Комментарий к покупке
                                 <textarea required name="idea" maxLength={3000}
@@ -117,10 +155,11 @@ export default function Order({product}: { product?: Product }) {
                         </>
                     ) : (
                         <>
-                            <label>Модель телефона<input name="phoneModel" maxLength={100} placeholder="Например, iPhone 16 Pro"/></label>
+                            <label>Модель телефона<input name="phoneModel" maxLength={100} placeholder="Например, iPhone 16 Pro" value={draft.phoneModel}
+                                       onChange={(event) => updateOrderDraft({phoneModel: event.target.value})}/></label>
                             <label>
                                 Уровень сложности
-                                <select name="level" defaultValue="">
+                                <select name="level" value={draft.level} onChange={(event) => updateOrderDraft({level: event.target.value})}>
                                     <option value="">Пока не знаю</option>
                                     <option value="easy">Лёгкий</option>
                                     <option value="medium">Средний</option>
@@ -129,7 +168,8 @@ export default function Order({product}: { product?: Product }) {
                             </label>
                             <label className="order-wide">
                                 Твоя идея
-                                <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания…"/>
+                                <textarea required name="idea" maxLength={3000} placeholder="Герой, фон, пожелания…" value={draft.idea}
+                                          onChange={(event) => updateOrderDraft({idea: event.target.value})}/>
                             </label>
                         </>
                     )}

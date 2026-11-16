@@ -161,6 +161,7 @@ export interface Order {
   idea: string;
   preview?: (number | null) | OrderFile;
   sources?: (number | OrderFile)[] | null;
+  references?: (number | OrderFile)[] | null;
   design?:
     | {
         [k: string]: unknown;
@@ -435,6 +436,7 @@ export interface OrdersSelect<T extends boolean = true> {
   idea?: T;
   preview?: T;
   sources?: T;
+  references?: T;
   design?: T;
   consentAt?: T;
   updatedAt?: T;
