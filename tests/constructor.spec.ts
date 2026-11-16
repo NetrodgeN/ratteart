@@ -1,4 +1,4 @@
-import {expect, test} from "@playwright/test";
+import {expect, type Page, test} from "@playwright/test";
 
 test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({page}) => {
     await page.goto("/constructor");
@@ -130,7 +130,14 @@ test("варианты: сохранённый остаётся после пе�
     await save.click();
     await expect(variants).toHaveCount(1);
 
+    // Рабочий макет переживает перезагрузку: убираем картинку с холста, чтобы вернуть её мог только вариант
+    await page.locator(".layer-hit").click();
+    await page.keyboard.press("Delete");
+    await expect(page.locator(".layer-hit")).toHaveCount(0);
+    await expect.poll(async () => (await storedDraft(page))?.layers.length).toBe(0);
+
     await page.reload();
+    await constructorReady(page);
     await expect(page.locator(".layer-hit")).toHaveCount(0);
     await openPanel();
     await expect(variants).toHaveCount(1);
@@ -202,4 +209,107 @@ test("нижнее меню на телефоне: при выбранной к�
 
     await toolbar.getByRole("button", {name: "Готово"}).click();
     await expect(toolbar.getByRole("button", {name: "Скачать"})).toBeEnabled();
+});
+
+/* --- Рабочий макет: сохраняется в браузере (IndexedDB) --- */
+
+/** Рабочий макет из IndexedDB браузера: в него пишет автосохранение конструктора */
+const storedDraft = (page: Page) => page.evaluate(() => new Promise<{ layers: { cx: number; rotation: number }[] } | undefined>((resolve, reject) => {
+    const open = indexedDB.open("che-hole");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const get = open.result.transaction("constructor-draft").objectStore("constructor-draft").get("current");
+        get.onsuccess = () => {
+            open.result.close();
+            resolve(get.result);
+        };
+    };
+}));
+
+/** Положение, размер и поворот картинки на холсте */
+const layerBox = (page: Page) => page.locator(".layer-hit").evaluate((rect) =>
+    ["transform", "x", "y", "width", "height"].map((name) => rect.getAttribute(name)));
+
+/** Конструктор прочитал рабочий макет и доступен */
+const constructorReady = (page: Page) => expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+
+test("рабочий макет переживает обновление страницы, история отмены — нет", async ({page, isMobile}) => {
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+
+    // Пустой конструктор после обновления остаётся пустым
+    await constructorReady(page);
+    await page.reload();
+    await constructorReady(page);
+    await expect(page.locator(".layer-hit")).toHaveCount(0);
+
+    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    // После загрузки картинка выбрана: двигаем стрелками и поворачиваем ползунком
+    for (let step = 0; step < 3; step++) await page.keyboard.press("Shift+ArrowRight");
+    const tools = isMobile ? page.getByRole("toolbar", {name: "Инструменты конструктора"}) : page.locator(".preview-bar");
+    await tools.getByRole("button", {name: "Поворот"}).click();
+    await page.getByRole("slider", {name: "Поворот"}).fill("-90");
+    await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(270\)/);
+    const before = await layerBox(page);
+
+    // Автосохранение срабатывает через полсекунды после последнего изменения
+    await expect.poll(async () => (await storedDraft(page))?.layers[0]?.rotation).toBe(270);
+    await page.reload();
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    expect(await layerBox(page)).toEqual(before);
+    await expect(page.getByRole("button", {name: "Отменить (Ctrl+Z)"})).toBeDisabled();
+});
+
+test("превью макета в заказе открывает его в конструкторе, правки возвращаются в заказ", async ({page, isMobile}) => {
+    // 1×1 красный пиксель
+    const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+    const design = {
+        phone: {width: 71.5, height: 147.6, radius: 10, frame: 3},
+        camera: {shape: "square", x: 6, y: 6, width: 30, height: 30, radius: 8},
+        layers: [{id: "l1", name: "dot", src: pixel, naturalWidth: 1, naturalHeight: 1, cx: 35, cy: 90, width: 40, height: 40, rotation: 30, flipX: true}],
+    };
+    const variants = [{id: "v1", design}, {id: "v2", design: {...design, layers: []}}];
+    const stored = (key: string) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) ?? "null"), key);
+    const addToOrder = () => isMobile
+        ? page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Заказать"}).click()
+        : page.getByRole("button", {name: "Добавить в заказ"}).click();
+
+    // Флага constructor-welcome-seen нет: с макетом приветствие всё равно не показывается
+    await page.goto("/order");
+    await page.evaluate(([order, saved]) => {
+        localStorage.setItem("constructor-order-design", JSON.stringify(order));
+        localStorage.setItem("constructor-variants", JSON.stringify(saved));
+    }, [design, variants]);
+    await page.reload();
+
+    const preview = page.getByRole("link", {name: "Открыть макет в конструкторе"});
+    await preview.click();
+    await expect(page).toHaveURL(/\/constructor$/);
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    await expect(page.getByRole("dialog", {name: "Создадим твой чехол?"})).toBeHidden();
+    await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(30\)/);
+
+    // Без правок в заказ возвращается тот же макет
+    await addToOrder();
+    await expect(page).toHaveURL(/\/order$/);
+    expect(await stored("constructor-order-design")).toEqual(design);
+
+    // С клавиатуры ссылка работает так же; правка переживает обновление страницы и попадает в заказ
+    await preview.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/constructor$/);
+    await page.locator(".layer-hit").click();
+    await page.keyboard.press("Shift+ArrowRight");
+    await expect.poll(async () => (await storedDraft(page))?.layers[0]?.cx).toBe(40);
+    const edited = await layerBox(page);
+    await page.reload();
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+    expect(await layerBox(page)).toEqual(edited);
+
+    await addToOrder();
+    await expect(page).toHaveURL(/\/order$/);
+    expect(await stored("constructor-order-design")).toEqual({...design, layers: [{...design.layers[0], cx: 40}]});
+    // Варианты вход из заказа не трогает
+    expect(await stored("constructor-variants")).toEqual(variants);
 });

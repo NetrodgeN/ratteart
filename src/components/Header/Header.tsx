@@ -15,9 +15,10 @@ const menu: { label: string; href?: string }[] = [
     {label: "Цены", href: "/prices"},
     /** После создания страницы Отзывы вернём переход */
     // {label: "Отзывы", href: "/#reviews"},
-    {label: "Купить", href: "/shop"},
+    {label: "Лавка", href: "/shop"},
     {label: "Конструктор", href: "/constructor"},
     {label: "Вопросы", href: "/faq"},
+    {label: "Корзина", href: "/order"},
 ];
 
 export default function Header() {

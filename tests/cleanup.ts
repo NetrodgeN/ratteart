@@ -6,7 +6,10 @@
  */
 export const TEST_PREFIX = "E2E ";
 
-type Doc = { id: number; name?: string; title?: string; preview?: number | null; sources?: number[] | null };
+type Doc = {
+    id: number; name?: string; title?: string; preview?: number | null; sources?: number[] | null;
+    references?: number[] | null;
+};
 
 export async function cleanupTestData(baseURL: string, token: string) {
     const headers = {Authorization: `JWT ${token}`};
@@ -23,7 +26,7 @@ export async function cleanupTestData(baseURL: string, token: string) {
     const orders = await list("orders", "name");
     for (const order of orders) {
         await remove("orders", order.id);
-        for (const file of [order.preview, ...(order.sources ?? [])]) {
+        for (const file of [order.preview, ...(order.sources ?? []), ...(order.references ?? [])]) {
             if (typeof file === "number") await remove("order-files", file);
         }
     }

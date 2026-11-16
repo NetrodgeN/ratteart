@@ -101,3 +101,193 @@ test("заказы недоступны без входа", async ({request}) =>
     const response = await request.get("/api/orders");
     expect(response.status()).toBe(403);
 });
+
+/* --- Референсы и черновик формы --- */
+
+const WORKS = ["public/portfolio/work-01.jpg", "public/portfolio/work-02.jpg", "public/portfolio/work-03.jpg"];
+
+const references = (page: Page) => page.locator(".order-references");
+const attach = (page: Page, files: string | string[]) => references(page).locator("input[type=file]").setInputFiles(files);
+
+/** Сколько референсов лежит в IndexedDB браузера */
+const storedReferences = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const open = indexedDB.open("che-hole");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const count = open.result.transaction("references").objectStore("references").count();
+        count.onsuccess = () => {
+            open.result.close();
+            resolve(count.result);
+        };
+    };
+}));
+
+async function submit(page: Page) {
+    await page.getByLabel(/Согласен\(на\) на обработку/).check();
+    await page.getByRole("button", {name: "отправить заявку"}).click();
+    await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
+}
+
+type OrderDoc = {
+    id: number;
+    preview?: { id: number } | null;
+    sources?: { id: number }[] | null;
+    references?: { id: number; url: string }[] | null;
+};
+
+async function removeOrder(request: APIRequestContext, name: string) {
+    const auth = {headers: {Authorization: `JWT ${adminToken()}`}};
+    const order: OrderDoc | undefined = await findOrder(request, adminToken(), name);
+    if (!order) return;
+    await request.delete(`/api/orders/${order.id}`, auth);
+    for (const file of [order.preview, ...(order.sources ?? []), ...(order.references ?? [])]) {
+        if (file) await request.delete(`/api/order-files/${file.id}`, auth);
+    }
+}
+
+test("заявка без макета с двумя референсами: они в заказе отдельно и закрыты без входа", async ({page, request, playwright, baseURL}, testInfo) => {
+    const name = `E2E refs ${testInfo.project.name} ${Date.now()}`;
+    try {
+        await page.goto("/order");
+        await attach(page, WORKS.slice(0, 2));
+        await expect(references(page).getByRole("listitem")).toHaveCount(2);
+        await fillForm(page, name);
+        await submit(page);
+
+        const order = await findOrder(request, adminToken(), name);
+        expect(order.references).toHaveLength(2);
+        expect(order.preview ?? null).toBeNull();
+        expect(order.sources ?? []).toHaveLength(0);
+
+        const anonymous = await playwright.request.newContext({baseURL});
+        expect((await anonymous.get(order.references[0].url)).status()).toBe(403);
+        await anonymous.dispose();
+    } finally {
+        await removeOrder(request, name);
+    }
+});
+
+test("заявка с макетом и референсом: в заказе и картинки макета, и референс", async ({page, request}, testInfo) => {
+    const name = `E2E design+ref ${testInfo.project.name} ${Date.now()}`;
+    try {
+        await page.goto("/order");
+        await page.evaluate((value) => localStorage.setItem("constructor-order-design", JSON.stringify(value)), design);
+        await page.reload();
+        await expect(page.getByText("Макет из конструктора")).toBeVisible();
+        // С макетом блок референсов есть, а подписи про примерку нет
+        await expect(references(page).getByText("примерить в конструкторе")).toHaveCount(0);
+        await attach(page, WORKS[0]);
+        await expect(references(page).getByRole("listitem")).toHaveCount(1);
+        await fillForm(page, name);
+        await submit(page);
+
+        const order = await findOrder(request, adminToken(), name);
+        expect(order.preview?.mimeType).toBe("image/png");
+        expect(order.sources).toHaveLength(1);
+        expect(order.references).toHaveLength(1);
+        expect(order.references[0].id).not.toBe(order.sources[0].id);
+    } finally {
+        await removeOrder(request, name);
+    }
+});
+
+test("референсы: не больше трёх, неподходящий файл отклонён, один можно убрать", async ({page}) => {
+    await page.goto("/order");
+    const items = references(page).getByRole("listitem");
+    const add = references(page).getByRole("button", {name: "приложить картинку"});
+
+    await references(page).locator("input[type=file]").setInputFiles({
+        name: "document.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4"),
+    });
+    await expect(references(page).getByRole("alert")).toContainText("document.pdf: Подойдут только JPG, PNG или WEBP");
+    await expect(items).toHaveCount(0);
+
+    // Один приложен, выбраны ещё три: проходят первые два, про третий — сообщение о лимите
+    await attach(page, WORKS[0]);
+    await expect(items).toHaveCount(1);
+    await attach(page, [WORKS[1], WORKS[2], WORKS[0]]);
+    await expect(items).toHaveCount(3);
+    await expect(references(page).getByRole("alert")).toContainText("не больше 3 изображений");
+    await expect(add).toBeDisabled();
+
+    await attach(page, WORKS[1]);
+    await expect(references(page).getByRole("alert")).toContainText("не больше 3 изображений");
+    await expect(items).toHaveCount(3);
+
+    await references(page).getByRole("button", {name: "Убрать work-02.jpg"}).click();
+    await expect(items).toHaveCount(2);
+    await expect(add).toBeEnabled();
+    await expect.poll(() => storedReferences(page)).toBe(2);
+});
+
+test("при покупке готового чехла блока референсов нет", async ({page, request}, testInfo) => {
+    const auth = {headers: {Authorization: `JWT ${adminToken()}`}};
+    const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
+    const created = await request.post("/api/products", {
+        ...auth,
+        data: {
+            title: `E2E чехол без референсов ${testInfo.project.name} ${Date.now()}`,
+            phoneModel: "iPhone E2E", price: 1234, status: "available", visible: true, photo: work.photo,
+        },
+    });
+    expect(created.ok()).toBe(true);
+    const product = (await created.json()).doc;
+    try {
+        await page.goto(`/order?product=${product.id}`);
+        await expect(page.getByLabel("Комментарий к покупке")).toBeVisible();
+        await expect(references(page)).toHaveCount(0);
+    } finally {
+        await request.delete(`/api/products/${product.id}`, auth);
+    }
+});
+
+test("текст формы и референсы переживают перезагрузку и уход в конструктор, после отправки очищаются", async ({page, request}, testInfo) => {
+    const name = `E2E draft ${testInfo.project.name} ${Date.now()}`;
+    const expectDraft = async () => {
+        await expect(page.getByLabel("Как тебя зовут?")).toHaveValue(name);
+        await expect(page.getByLabel("Твоя почта")).toHaveValue("e2e@example.com");
+        await expect(page.getByLabel("Модель телефона")).toHaveValue("iPhone 16");
+        await expect(page.getByLabel("Уровень сложности")).toHaveValue("medium");
+        await expect(page.getByLabel("Твоя идея")).toHaveValue("Тестовый заказ из Playwright");
+        await expect(references(page).getByRole("listitem")).toHaveCount(2);
+    };
+    try {
+        await page.goto("/order");
+        await fillForm(page, name);
+        await attach(page, WORKS.slice(0, 2));
+        await page.getByLabel(/Согласен\(на\) на обработку/).check();
+        await expectDraft();
+        await expect.poll(() => storedReferences(page)).toBe(2);
+
+        await page.reload();
+        await expectDraft();
+        // Согласие дают заново при каждой отправке
+        await expect(page.getByLabel(/Согласен\(на\) на обработку/)).not.toBeChecked();
+
+        // «Примерить»: в конструкторе одна картинка — первый референс, приветствия нет; она остаётся и после обновления
+        await references(page).getByRole("button", {name: "примерить в конструкторе"}).click();
+        await expect(page).toHaveURL(/\/constructor$/);
+        await expect(page.locator(".layer-hit")).toHaveCount(1);
+        await expect(page.getByRole("dialog", {name: "Создадим твой чехол?"})).toBeHidden();
+        await page.reload();
+        await expect(page.locator(".layer-hit")).toHaveCount(1);
+
+        await page.goto("/order");
+        await expectDraft();
+
+        await submit(page);
+        expect(await page.evaluate(() => localStorage.getItem("order-draft"))).toBeNull();
+        await expect.poll(() => storedReferences(page)).toBe(0);
+
+        // «Создать ещё одну» — пустая форма, а конструктор — пустой
+        await page.getByRole("button", {name: "создать ещё одну"}).click();
+        await expect(page.getByLabel("Как тебя зовут?")).toHaveValue("");
+        await expect(page.getByLabel("Твоя идея")).toHaveValue("");
+        await expect(references(page).getByRole("listitem")).toHaveCount(0);
+        await page.goto("/constructor");
+        await expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+        await expect(page.locator(".layer-hit")).toHaveCount(0);
+    } finally {
+        await removeOrder(request, name);
+    }
+});

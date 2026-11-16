@@ -137,9 +137,32 @@
 }
 
 .order-design .case-canvas {
+    display: block;
     width: 90px;
     height: auto;
     flex: 0 0 auto;
+}
+
+/* Превью макета — ссылка в конструктор */
+.order-design-link {
+    flex: 0 0 auto;
+    border-radius: 12px;
+    transition: transform .15s;
+}
+
+.order-design-link:hover {
+    transform: rotate(-2deg) scale(1.03);
+}
+
+.order-design-link:focus-visible {
+    outline: 3px solid #6965db;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .order-design-link {
+        transition: none;
+    }
 }
 
 .order-design b, .order-design span {

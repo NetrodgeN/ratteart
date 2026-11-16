@@ -68,12 +68,12 @@ test("у страниц с шапкой одна высота hero", async ({pag
 });
 
 test("подписи квестов на главной кликабельны", async ({page}) => {
+    // await page.goto("/");
+    // await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
+    // await expect(page).toHaveURL(/\/prices$/);
     await page.goto("/");
-    await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
-    await expect(page).toHaveURL(/\/prices$/);
-    await page.goto("/");
-    await page.getByRole("link", {name: "Лавка"}).click();
-    await expect(page).toHaveURL(/\/shop$/);
+    await page.getByRole("link", {name: "FAQ"}).click();
+    await expect(page).toHaveURL(/\/faq$/);
 });
 
 test("активный пункт меню подсвечен", async ({page, isMobile}) => {

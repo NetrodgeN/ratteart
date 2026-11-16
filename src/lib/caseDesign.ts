@@ -193,32 +193,57 @@ export function validateImageFile(file: File): string | null {
     return null;
 }
 
-/** Читает файл в data URL (уменьшая до MAX_SIDE) и создаёт слой, заполняющий чехол */
-export async function layerFromFile(file: File, phone: PhoneSize): Promise<Layer> {
+/** Рисует файл на canvas, уменьшая до MAX_SIDE по большой стороне */
+async function canvasFromFile(file: Blob): Promise<HTMLCanvasElement> {
     const url = URL.createObjectURL(file);
     try {
         const image = await loadImage(url);
         const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-        const width = Math.round(image.naturalWidth * scale);
-        const height = Math.round(image.naturalHeight * scale);
         const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
-        // webp сохраняет прозрачность и весит меньше png; если браузер не умеет — вернёт png
-        const src = canvas.toDataURL("image/webp", .92);
-        const layer: Layer = {
-            id: createId(),
-            name: file.name,
-            src,
-            naturalWidth: width,
-            naturalHeight: height,
-            cx: 0, cy: 0, width: 0, height: 0, rotation: 0, flipX: false,
-        };
-        return coverLayer(layer, phone);
+        canvas.width = Math.round(image.naturalWidth * scale);
+        canvas.height = Math.round(image.naturalHeight * scale);
+        canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas;
     } finally {
         URL.revokeObjectURL(url);
     }
+}
+
+/** Читает файл в data URL (уменьшая до MAX_SIDE) и создаёт слой, заполняющий чехол */
+export async function layerFromFile(file: File, phone: PhoneSize): Promise<Layer> {
+    const canvas = await canvasFromFile(file);
+    // webp сохраняет прозрачность и весит меньше png; если браузер не умеет — вернёт png
+    const src = canvas.toDataURL("image/webp", .92);
+    const layer: Layer = {
+        id: createId(),
+        name: file.name,
+        src,
+        naturalWidth: canvas.width,
+        naturalHeight: canvas.height,
+        cx: 0, cy: 0, width: 0, height: 0, rotation: 0, flipX: false,
+    };
+    return coverLayer(layer, phone);
+}
+
+/** Предел размера сжатой картинки (референс к заказу) */
+export const MAX_COMPRESSED_SIZE = 2 * 1024 * 1024;
+
+const canvasBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+/** Уменьшает картинку до MAX_SIDE и сжимает: webp, а если браузер не умеет его кодировать — JPEG
+    (PNG для фото такого размера весит слишком много). Не уложилась в MAX_COMPRESSED_SIZE — ошибка */
+export async function compressImage(file: Blob): Promise<Blob> {
+    const canvas = await canvasFromFile(file);
+    const encode = async (quality: { webp: number; jpeg: number }) => {
+        const webp = await canvasBlob(canvas, "image/webp", quality.webp);
+        return webp?.type === "image/webp" ? webp : canvasBlob(canvas, "image/jpeg", quality.jpeg);
+    };
+    let blob = await encode({webp: .92, jpeg: .9});
+    if (blob && blob.size > MAX_COMPRESSED_SIZE) blob = await encode({webp: .8, jpeg: .8});
+    if (!blob) throw new Error("Не удалось сжать картинку");
+    if (blob.size > MAX_COMPRESSED_SIZE) throw new Error("После сжатия картинка больше 2 МБ");
+    return blob;
 }
 
 export function loadImage(src: string) {

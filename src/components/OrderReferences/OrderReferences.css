@@ -1,0 +1,88 @@
+.order-references {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.order-references b {
+    font-family: var(--sketch);
+    font-size: 20px;
+}
+
+/* p внутри .order красит и разрежает .order > div p — здесь нужен плотный мелкий текст */
+.order-references .order-references-note {
+    margin: 0;
+    color: var(--soft-ink);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.order-references-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-references-list li {
+    position: relative;
+}
+
+.order-references-list img {
+    display: block;
+    width: 64px;
+    height: 64px;
+    border: var(--line);
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--paper-light);
+}
+
+.order-references-remove {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper-light);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.order-references .order-references-error {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1.5px solid var(--pink);
+    border-radius: 8px;
+    background: #fff0f2;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.order-references .plain-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.order-references .plain-link:disabled {
+    cursor: progress;
+}
+
+.order-references-remove:focus-visible, .order-references .plain-link:focus-visible {
+    outline: 3px solid #6965db;
+    outline-offset: 2px;
+}
