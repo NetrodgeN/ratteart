@@ -7,6 +7,9 @@
 }
 
 .case-canvas.is-interactive {
+    box-sizing: border-box;
+    /* Края картинки за чехлом видны в полях (padding); обрезает их контейнер редактора */
+    overflow: visible;
     touch-action: none;
     /* iOS: долгое нажатие на картинку не открывает меню «Сохранить изображение» */
     -webkit-touch-callout: none;
