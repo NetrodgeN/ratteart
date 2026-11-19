@@ -1,4 +1,4 @@
-import {expect, test} from "@playwright/test";
+import {expect, test} from "./fixtures";
 
 /** heroOnMobile: false — на телефоне Hero (а с ним и заголовок h1) скрыт */
 const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [

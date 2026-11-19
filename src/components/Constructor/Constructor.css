@@ -178,6 +178,8 @@
     flex: none;
     height: 600px;
     margin-top: 8px;
+    /* Края картинки за холстом (у .case-canvas overflow: visible) */
+    overflow: hidden;
 }
 
 .preview-empty {

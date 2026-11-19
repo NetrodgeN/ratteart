@@ -1,4 +1,4 @@
-import {expect, type Page, test} from "@playwright/test";
+import {expect, type Page, test} from "./fixtures";
 
 test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({page}) => {
     await page.goto("/constructor");

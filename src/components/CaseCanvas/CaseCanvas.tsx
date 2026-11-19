@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useId, useImperativeHandle, useRef, useState} from "react";
+import {useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState} from "react";
 import {type Camera, type CaseDesign, clampCamera, frameOf, type Layer} from "@/lib/caseDesign";
 import "./CaseCanvas.css";
 
@@ -42,8 +42,8 @@ type CaseCanvasProps = {
 /** Размер ручек в пикселях экрана */
 const HANDLE_PX = 10;
 const ROTATE_OFFSET_PX = 26;
-/** Поля вокруг чехла в редакторе: сверху над картинкой во весь чехол помещается ручка поворота,
-    снизу и по бокам — угловые ручки */
+/** Поля вокруг чехла в редакторе (CSS padding у <svg>): сверху над картинкой во весь чехол помещается
+    ручка поворота, снизу и по бокам — угловые ручки */
 const PAD_TOP_PX = ROTATE_OFFSET_PX + HANDLE_PX + 6;
 const PAD_PX = HANDLE_PX + 10;
 const SNAP_PX = 6;
@@ -92,11 +92,13 @@ export default function CaseCanvas({
     const [box, setBox] = useState<{ width: number; height: number } | null>(null);
     const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({x: false, y: false});
 
-    useEffect(() => {
+    // Замер до отрисовки: после перемонтирования (ConstructorLoader) ручки сразу нужного размера
+    useLayoutEffect(() => {
         const svg = ownRef.current;
         if (!svg || !interactive) return;
-        const observer = new ResizeObserver(([entry]) =>
-            setBox({width: entry.contentRect.width, height: entry.contentRect.height}));
+        const measure = () => setBox({width: svg.clientWidth, height: svg.clientHeight});
+        measure();
+        const observer = new ResizeObserver(measure);
         observer.observe(svg);
         return () => observer.disconnect();
     }, [interactive]);
@@ -112,26 +114,17 @@ export default function CaseCanvas({
         return () => types.forEach((type) => svg.removeEventListener(type, prevent));
     }, [interactive]);
 
-    // Сколько пикселей экрана в одном миллиметре: чехол максимально крупный, по краям — поля под ручки.
-    // viewBox повторяет пропорции редактора, поэтому пустых полос по бокам нет и вылезающие края картинки видно
+    // В редакторе viewBox — ровно чехол: поля под ручки задаёт padding, вылезающие края картинки видно
+    // благодаря overflow: visible. Раскладку делает браузер, поэтому уже HTML с сервера рисует чехол на месте.
+    // Миниатюрам — 1 мм под обводку
+    const pad = interactive ? 0 : 1;
+    const viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
+    // Сколько пикселей экрана в одном миллиметре — для ручек, обводок и примагничивания
     const fitScale = box && Math.min(
         (box.width - PAD_PX * 2) / phone.width,
         (box.height - PAD_TOP_PX - PAD_PX) / phone.height,
     );
-    let viewBox: number[];
-    let pxPerMm = 4;
-    if (interactive && box && fitScale && fitScale > 0) {
-        pxPerMm = fitScale;
-        const width = box.width / fitScale;
-        const height = box.height / fitScale;
-        // Свободное по высоте место делим поровну сверх полей
-        const top = PAD_TOP_PX + (box.height - PAD_TOP_PX - PAD_PX - phone.height * fitScale) / 2;
-        viewBox = [(phone.width - width) / 2, -top / fitScale, width, height];
-    } else {
-        // Миниатюры и первый кадр до замера
-        const pad = interactive ? Math.max(phone.width, phone.height) * .14 : 1;
-        viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
-    }
+    const pxPerMm = fitScale && fitScale > 0 ? fitScale : 4;
 
     // Родителю (скачать превью, заказ) отдаём тот же <svg>, не трогая его ref напрямую
     useImperativeHandle(svgRef, () => ownRef.current!, []);
@@ -342,6 +335,7 @@ export default function CaseCanvas({
             ref={ownRef}
             className={["case-canvas", interactive && "is-interactive", className].filter(Boolean).join(" ")}
             viewBox={viewBox.join(" ")}
+            style={interactive ? {padding: `${PAD_TOP_PX}px ${PAD_PX}px ${PAD_PX}px`} : undefined}
             onPointerDownCapture={interactive ? onPointerDownCapture : undefined}
             onPointerDown={interactive ? () => onSelect?.(null) : undefined}
             onPointerMove={interactive ? onPointerMove : undefined}
@@ -353,7 +347,7 @@ export default function CaseCanvas({
             <defs>
                 {/* Белое — где картинку видно: чехол минус вырез под камеру с бортиком */}
                 <mask id={`case-mask-${uid}`} maskUnits="userSpaceOnUse"
-                      x={viewBox[0]} y={viewBox[1]} width={viewBox[2]} height={viewBox[3]}>
+                      x={0} y={0} width={phone.width} height={phone.height}>
                     <rect x={frame} y={frame} width={phone.width - frame * 2} height={phone.height - frame * 2}
                           rx={Math.max(phone.radius - frame, 0)} fill="#fff"/>
                     <CameraRect camera={camera} grow={CAMERA_RIM} fill="#000"/>
@@ -533,6 +527,8 @@ function CameraBlock({camera}: { camera: Camera }) {
 export async function exportCasePng(svg: SVGSVGElement, design: CaseDesign, pxPerMm = 10): Promise<Blob> {
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.querySelectorAll(".no-export").forEach((node) => node.remove());
+    // Поля редактора (inline padding) в PNG не нужны: без CSS они сдвинули бы чехол
+    clone.removeAttribute("style");
     const width = Math.round(design.phone.width * pxPerMm);
     const height = Math.round(design.phone.height * pxPerMm);
     clone.setAttribute("viewBox", `0 0 ${design.phone.width} ${design.phone.height}`);

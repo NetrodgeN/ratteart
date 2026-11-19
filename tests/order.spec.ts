@@ -1,4 +1,4 @@
-import {type APIRequestContext, expect, type Page, test} from "@playwright/test";
+import {type APIRequestContext, expect, type Page, test} from "./fixtures";
 
 // 1×1 красный пиксель — картинка «клиента» в макете
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";

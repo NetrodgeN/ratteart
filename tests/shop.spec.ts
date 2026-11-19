@@ -1,4 +1,4 @@
-import {expect, test} from "@playwright/test";
+import {expect, test} from "./fixtures";
 
 test("покупка готового чехла: заявка с чехлом, чехол забронирован", async ({page, request}, testInfo) => {
     // Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов
