@@ -52,6 +52,7 @@ Component styles live in plain CSS next to the component. Global CSS, variables 
 ## Tests
 
 - Run `pnpm test` (Playwright) after changes.
+- Specs import `test`/`expect` from `./fixtures`, not `@playwright/test`: it hides the Next dev overlay indicator, which covers the mobile constructor toolbar and intercepts clicks.
 - Locally run with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). Otherwise `HTTP_PROXY` makes Playwright miss the running dev server, start a second one and fail with `EADDRINUSE :::8443`.
 - If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.
 

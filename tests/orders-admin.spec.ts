@@ -1,4 +1,4 @@
-import {type APIRequestContext, expect, test} from "@playwright/test";
+import {type APIRequestContext, expect, test} from "./fixtures";
 
 // Только REST — в мобильном проекте прогонять то же самое незачем, а общие чехлы менялись бы параллельно
 test.skip(({isMobile}) => isMobile, "достаточно одного прогона");
