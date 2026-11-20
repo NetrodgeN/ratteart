@@ -447,7 +447,7 @@ export default function Constructor({initialDesign, loading = false}: { initialD
                     {variantsContent}
                 </StepCard>
 
-                <StepCard title="Готово?" className="ready">
+                <StepCard step={3} title="Готово?" className="ready">
                     <div className="ready-order">
                         <Mascot pose="star" className="ready-mascot"/>
                         <Button color="yellow" size="sm" iconEnd={<Icon name="arrowRight"/>} onClick={addToOrder}

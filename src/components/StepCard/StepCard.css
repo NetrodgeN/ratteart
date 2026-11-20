@@ -1,30 +1,31 @@
 .step-card {
-    padding: 12px 14px 14px;
+    padding: 14px 14px 16px;
     border: var(--line);
-    border-radius: 14px;
-    background: rgba(255, 250, 240, .7);
+    /* Неровные углы, как у бумажных панелей сайта (.paper-panel) */
+    border-radius: 18px 15px 19px 16px;
+    background: var(--paper-light);
+    box-shadow: 3px 4px 0 rgba(31, 33, 64, .12);
 }
 
 .step-card-title {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin: 0 0 12px;
-    font-size: 19px;
-    line-height: 1.1;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 21px;
+    line-height: 1.05;
 }
 
 .step-card-number {
     display: grid;
     place-items: center;
     flex: 0 0 auto;
-    width: 26px;
-    height: 26px;
-    border: 2px solid var(--ink);
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: var(--sky);
-    color: var(--navy);
-    font-family: var(--body);
-    font-size: 14px;
-    font-weight: 800;
+    background: var(--navy);
+    color: var(--paper-light);
+    font-family: var(--sketch);
+    font-size: 18px;
+    line-height: 1;
 }
