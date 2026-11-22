@@ -37,7 +37,7 @@ test("заявка с макетом из конструктора попада�
     await fillForm(page, name);
     await page.getByLabel(/Согласен\(на\) на обработку/).check();
     await page.getByRole("button", {name: "отправить заявку"}).click();
-    await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
+    await expect(page.getByRole("heading", {name: "Заявка отправлена!"})).toBeVisible();
 
     // Макет после отправки убран из браузера
     expect(await page.evaluate(() => localStorage.getItem("constructor-order-design"))).toBeNull();
@@ -47,8 +47,8 @@ test("заявка с макетом из конструктора попада�
     expect(order).toMatchObject({status: "new", email: "e2e@example.com", phoneModel: "iPhone 16", level: "medium"});
 
     // Номер на экране — номер заказа в админке; с ним клиент пишет Соне в Telegram
-    await expect(page.getByRole("heading", {name: `Заявка №${order.id} отправлена!`})).toBeVisible();
-    const telegram = page.getByRole("link", {name: /Написать Соне в Telegram/});
+    await expect(page.locator(".order-handoff-tag")).toContainText(`№${order.id}`);
+    const telegram = page.getByRole("link", {name: "Написать мне в Telegram"});
     await expect(telegram).toHaveAttribute("target", "_blank");
     const href = new URL((await telegram.getAttribute("href"))!);
     expect(href.origin + href.pathname).toBe("https://t.me/Sopunka");
@@ -125,7 +125,7 @@ const storedReferences = (page: Page) => page.evaluate(() => new Promise<number>
 async function submit(page: Page) {
     await page.getByLabel(/Согласен\(на\) на обработку/).check();
     await page.getByRole("button", {name: "отправить заявку"}).click();
-    await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
+    await expect(page.getByRole("heading", {name: "Заявка отправлена!"})).toBeVisible();
 }
 
 type OrderDoc = {
@@ -279,8 +279,8 @@ test("текст формы и референсы переживают пере�
         expect(await page.evaluate(() => localStorage.getItem("order-draft"))).toBeNull();
         await expect.poll(() => storedReferences(page)).toBe(0);
 
-        // «Создать ещё одну» — пустая форма, а конструктор — пустой
-        await page.getByRole("button", {name: "создать ещё одну"}).click();
+        // Новая заявка после обновления страницы — пустая форма, а конструктор — пустой
+        await page.reload();
         await expect(page.getByLabel("Как тебя зовут?")).toHaveValue("");
         await expect(page.getByLabel("Твоя идея")).toHaveValue("");
         await expect(references(page).getByRole("listitem")).toHaveCount(0);

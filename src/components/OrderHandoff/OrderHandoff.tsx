@@ -10,8 +10,8 @@ import "./OrderHandoff.css";
 const hasClipboard = () => Boolean(navigator.clipboard);
 
 /**
- * Что делать после заявки: написать Соне в Telegram с номером заказа. Общий для формы заказа и будущей корзины.
- * Номер с «Скопировать» показан всегда: Telegram подставляет текст из ссылки не во всех приложениях
+ * Что делать после заявки: не ждать ответа, а написать Соне в Telegram первым. Общий для формы заказа и будущей корзины.
+ * Номер с «скопировать» показан всегда: Telegram подставляет текст из ссылки не во всех приложениях
  */
 export default function OrderHandoff({orderId}: { orderId: number }) {
     // Проверяем после гидратации, чтобы не разойтись с серверной разметкой
@@ -37,21 +37,30 @@ export default function OrderHandoff({orderId}: { orderId: number }) {
 
     return (
         <div className="order-handoff">
-            <Button color="blue" size="lg" href={telegramOrderLink(orderId)} target="_blank" iconEnd="→">
-                Написать Соне в Telegram
-            </Button>
-            <div className="order-handoff-number">
-                <span>Номер заказа</span>
-                <b>{orderId}</b>
-                {canCopy && (
-                    <Button color="paper" size="sm" onClick={() => void copy()}>
-                        {copied ? "скопировано" : "скопировать"}
-                    </Button>
-                )}
+            {/* Стикер с номером, приклеенный на лист */}
+            <div className="order-handoff-tag">
+                <span>Номер заявки</span>
+                <div>
+                    <b>№{orderId}</b>
+                    {canCopy && (
+                        <Button color="paper" size="sm" onClick={() => void copy()}>
+                            {copied ? "скопировано" : "скопировать"}
+                        </Button>
+                    )}
+                </div>
                 <span className="order-handoff-status" role="status">{copied ? "Номер скопирован" : ""}</span>
             </div>
+
+            <h3>Не хочешь ждать?</h3>
             <p>
-                Не открылось? Найди в Telegram <b>@{TELEGRAM_USERNAME}</b> и пришли номер заказа.
+                Напиши мне сейчас: так мы быстрее обсудим детали, оплату и доставку.
+                Номер заявки подставится в сообщение сам.
+            </p>
+            <Button color="blue" size="lg" href={telegramOrderLink(orderId)} target="_blank">
+                Написать мне в Telegram
+            </Button>
+            <p className="order-handoff-fallback">
+                Не открылось? Найди в Telegram <b>@{TELEGRAM_USERNAME}</b> и пришли номер заявки.
             </p>
         </div>
     );

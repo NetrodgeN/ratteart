@@ -27,7 +27,7 @@ test("покупка готового чехла: заявка с чехлом, 
         await page.getByLabel("Твоя почта").fill("e2e@example.com");
         await page.getByLabel(/Согласен\(на\) на обработку/).check();
         await page.getByRole("button", {name: "отправить заявку"}).click();
-        await expect(page.getByRole("heading", {name: /Заявка №\d+ отправлена!/})).toBeVisible();
+        await expect(page.getByRole("heading", {name: "Заявка отправлена!"})).toBeVisible();
 
         const orders = await (await request.get(`/api/orders?where[name][equals]=${encodeURIComponent(name)}&depth=0`, auth)).json();
         expect(orders.docs[0]).toMatchObject({product: product.id, phoneModel: "iPhone E2E"});

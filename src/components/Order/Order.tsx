@@ -6,6 +6,7 @@ import {startTransition, useActionState, useRef} from "react";
 import {type OrderState, submitOrder} from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
 import CaseCanvas, {exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
+import Mascot from "@/components/Mascot/Mascot";
 import {asset} from "@/lib/asset";
 import {type CaseDesign, clearOrderDesign, orderDesignStore} from "@/lib/caseDesign";
 import {constructorDraftStore} from "@/lib/constructorDraftStore";
@@ -87,16 +88,14 @@ export default function Order({product}: { product?: Product }) {
     const orderId = state.status === "success" ? state.orderId : undefined;
 
     return (
-        <section className="order paper-panel" id="order">
-            <div>
-                <span className="mini-kicker">НОВЫЙ КВЕСТ</span>
-                <h2>{!sent ? "Для связи со мной" : orderId ? `Заявка №${orderId} отправлена!` : "Заявка отправлена!"}</h2>
+        <section className="order" id="order">
+            <div className={sent ? "order-cover-sent" : undefined}>
+                <Mascot pose={sent ? "love" : "painter"} className="order-mascot"/>
+                <h2>{sent ? "Заявка отправлена!" : "Для связи со мной"}</h2>
                 <p>
                     {!sent
                         ? "Оставь почту и пару слов об идее. Обсудим всё в Telegram."
-                        : orderId
-                            ? "Последний шаг: напиши Соне в Telegram и пришли номер заказа. Там обсудите детали, оплату и доставку."
-                            : "Соня скоро свяжется с тобой."}
+                        : `Спасибо! Я получила ${product ? "твою заявку" : "твою идею"} и скоро свяжусь с тобой в Telegram.`}
                 </p>
                 {product && !sent && (
                     <div className="order-design">
@@ -130,7 +129,6 @@ export default function Order({product}: { product?: Product }) {
             {sent ? (
                 <div className="order-sent">
                     {orderId && <OrderHandoff orderId={orderId}/>}
-                    <Button color="yellow" onClick={() => window.location.reload()}>создать ещё одну</Button>
                 </div>
             ) : (
                 // Не action={formAction}: React очищает такую форму после отправки, и при ошибке пропал бы весь текст
