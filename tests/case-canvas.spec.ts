@@ -59,6 +59,13 @@ const center = async (page: Page, selector: string) => {
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
 };
 
+/** Центр нижней правой ручки ресайза: из двух ручек nwse — та, что ниже */
+const bottomRightHandle = (page: Page) => page.locator(".handle-nwse").evaluateAll((nodes) => {
+    const boxes = nodes.map((node) => node.getBoundingClientRect());
+    const box = boxes.reduce((lowest, item) => item.y > lowest.y ? item : lowest);
+    return {x: box.x + box.width / 2, y: box.y + box.height / 2};
+});
+
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, release = true) {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -133,10 +140,7 @@ test.describe("холст чехла мышью", () => {
         await page.locator(".layer-hit").click();
         const before = await readLayer(page);
         const {pxPerMm} = await screen(page);
-        // Нижний правый угол: из двух ручек nwse — та, что ниже
-        const handles = await page.locator(".handle-nwse").evaluateAll((nodes) =>
-            nodes.map((node) => node.getBoundingClientRect()).map((box) => ({x: box.x + box.width / 2, y: box.y + box.height / 2})));
-        const corner = handles.toSorted((a, b) => b.y - a.y)[0];
+        const corner = await bottomRightHandle(page);
 
         await drag(page, corner, {x: corner.x + 60, y: corner.y + 40});
         const after = await readLayer(page);
@@ -151,9 +155,7 @@ test.describe("холст чехла мышью", () => {
         await page.locator(".layer-hit").click();
         const before = await readLayer(page);
         const {pxPerMm} = await screen(page);
-        const handles = await page.locator(".handle-nwse").evaluateAll((nodes) =>
-            nodes.map((node) => node.getBoundingClientRect()).map((box) => ({x: box.x + box.width / 2, y: box.y + box.height / 2})));
-        const corner = handles.toSorted((a, b) => b.y - a.y)[0];
+        const corner = await bottomRightHandle(page);
 
         await page.keyboard.down("Shift");
         await drag(page, corner, {x: corner.x + 40, y: corner.y});

@@ -8,7 +8,7 @@ import Button from "@/components/Button/Button";
 import CameraLock from "@/components/CameraLock/CameraLock";
 import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
 import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
-import CaseCanvas, {CAMERA_ID, exportCasePng} from "@/components/CaseCanvas/CaseCanvas";
+import CaseCanvas, {CAMERA_ID} from "@/components/CaseCanvas/CaseCanvas";
 import ConstructorToolbar, {type ToolbarTool} from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
@@ -37,6 +37,7 @@ import {
     variantsStore,
 } from "@/lib/caseDesign";
 import {constructorDraftStore} from "@/lib/constructorDraftStore";
+import {exportCasePng} from "@/lib/exportCasePng";
 import {useBrowserStore} from "@/lib/useBrowserStore";
 import {useDesignHistory} from "@/lib/useDesignHistory";
 import "./Constructor.css";
