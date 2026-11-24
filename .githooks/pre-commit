@@ -1,0 +1,15 @@
+#!/bin/sh
+# Перед коммитом: oxfmt форматирует staged-файлы и добавляет результат обратно в индекс.
+# Файлы, которые oxfmt пропускает (ignorePatterns в .oxfmtrc.json), остаются как есть.
+# Обойти: git commit --no-verify
+files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACM)
+[ -n "$files" ] || exit 0
+
+echo "▶ oxfmt по staged-файлам…" >&2
+if ! echo "$files" | tr '\n' '\0' | xargs -0 pnpm exec oxfmt --no-error-on-unmatched-pattern; then
+  echo "✖ oxfmt не смог отформатировать файлы — коммит отменён." >&2
+  exit 1
+fi
+
+# Добавляем отформатированные файлы обратно в индекс
+echo "$files" | tr '\n' '\0' | xargs -0 git add --
