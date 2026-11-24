@@ -2,6 +2,7 @@ import {type CaseDesign, frameOf} from "@/lib/caseDesign";
 import CameraBlock from "./CameraBlock";
 import CameraRect, {CAMERA_RIM} from "./CameraRect";
 import LayerImage, {layerTransform} from "./LayerImage";
+import "./CaseArt.css";
 
 type CaseArtProps = {
     design: CaseDesign;

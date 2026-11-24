@@ -5,7 +5,7 @@ import Link from "next/link";
 import {startTransition, useActionState, useRef} from "react";
 import {type OrderState, submitOrder} from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
-import CaseCanvas from "@/components/CaseCanvas/CaseCanvas";
+import CasePreview from "@/components/CasePreview/CasePreview";
 import Mascot from "@/components/Mascot/Mascot";
 import {asset} from "@/lib/asset";
 import {type CaseDesign, clearOrderDesign, orderDesignStore} from "@/lib/caseDesign";
@@ -115,7 +115,7 @@ export default function Order({product}: { product?: Product }) {
                         {/* Клик возвращает к макету: он становится рабочим макетом конструктора */}
                         <Link href="/constructor" className="order-design-link" aria-label="Открыть макет в конструкторе"
                               onClick={() => constructorDraftStore.set(design)}>
-                            <CaseCanvas design={design} svgRef={svgRef}/>
+                            <CasePreview design={design} svgRef={svgRef}/>
                         </Link>
                         <div>
                             <b>Макет из конструктора</b>

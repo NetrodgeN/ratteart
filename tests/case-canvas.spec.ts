@@ -259,3 +259,17 @@ test("миниатюра макета в заказе: без ручек и об
     await expect(thumb.locator(".layer-hit, .handle, .camera-hit, .case-ghost")).toHaveCount(0);
     await expect(thumb.locator(".case-outline")).toHaveCount(1);
 });
+
+test("миниатюра варианта в конструкторе: без ручек, даже когда картинка на холсте выделена", async ({page, isMobile}) => {
+    test.skip(isMobile, "на телефоне варианты в шторке");
+    await openWithDesign(page, {phone, camera, layers: [layer({cx: 30, cy: 110, width: 30, height: 20})]});
+    await page.locator(".preview-stage .layer-hit").click();
+    await page.locator(".constructor-aside").getByRole("button", {name: "Сохранить вариант"}).click();
+
+    const thumb = page.locator(".constructor-aside .variant svg.case-canvas");
+    await expect(thumb).toHaveCount(1);
+    await expect(thumb.locator("image")).toHaveCount(1);
+    await expect(thumb.locator(".layer-hit, .handle, .camera-hit, .case-ghost, .selection-box")).toHaveCount(0);
+    // Выделение на холсте при этом осталось
+    await expect(page.locator(".preview-stage .handle-rotate")).toHaveCount(1);
+});

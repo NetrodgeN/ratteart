@@ -8,7 +8,8 @@ import Button from "@/components/Button/Button";
 import CameraLock from "@/components/CameraLock/CameraLock";
 import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
 import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
-import CaseCanvas, {CAMERA_ID} from "@/components/CaseCanvas/CaseCanvas";
+import CaseEditor, {CAMERA_ID} from "@/components/CaseEditor/CaseEditor";
+import CasePreview from "@/components/CasePreview/CasePreview";
 import ConstructorToolbar, {type ToolbarTool} from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
@@ -327,7 +328,7 @@ export default function Constructor({initialDesign, loading = false}: { initialD
                     <div className="variant" key={variant.id}>
                         <button type="button" onClick={() => loadVariant(variant)}
                                 aria-label={`Открыть вариант ${variants.length - index}`}>
-                            <CaseCanvas design={variant.design}/>
+                            <CasePreview design={variant.design}/>
                         </button>
                         <button type="button" className="layer-thumb-remove" onClick={() => deleteVariant(variant.id)}
                                 aria-label={`Удалить вариант ${variants.length - index}`}>
@@ -422,9 +423,8 @@ export default function Constructor({initialDesign, loading = false}: { initialD
                 </div>
                 {layerTool && <div className="preview-panel">{layerField(layerTool)}</div>}
                 <div className="preview-stage">
-                    <CaseCanvas
+                    <CaseEditor
                         design={design}
-                        interactive
                         selectedId={selectedId}
                         onSelect={setSelectedId}
                         onLayersChange={(next) => setDesign((current) => ({...current, layers: next}))}
