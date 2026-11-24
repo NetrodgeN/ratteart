@@ -152,7 +152,7 @@
     padding: 10px 14px;
     border-left: 4px solid var(--pink);
     border-radius: 0 8px 8px 0;
-    background: #fff0f2;
+    background: var(--pink-tint);
     font-size: 14px;
 }
 
@@ -205,7 +205,7 @@
 }
 
 .order-design-link:focus-visible {
-    outline: 3px solid #6965db;
+    outline: 3px solid var(--select);
     outline-offset: 3px;
 }
 

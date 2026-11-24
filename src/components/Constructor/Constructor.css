@@ -7,7 +7,6 @@
     margin-top: 16px;
     align-items: start;
     /* Раскройный коврик: превью и миниатюры вариантов */
-    --mat: #d3e1fb;
     --mat-line: rgba(43, 53, 128, .08);
     --mat-line-major: rgba(43, 53, 128, .17);
     --mat-tick: rgba(43, 53, 128, .45);
@@ -92,7 +91,7 @@
 }
 
 .layer-thumb.is-active > button:first-child {
-    outline: 3px solid #6965db;
+    outline: 3px solid var(--select);
     outline-offset: 1px;
 }
 
@@ -123,7 +122,7 @@
     border: var(--line);
     border-radius: 18px 15px 19px 16px;
     /* Сетка коврика от центра: чехол стоит ровно по линиям */
-    background-color: var(--mat);
+    background-color: #d3e1fb;
     background-image: linear-gradient(to right, var(--mat-line-major) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line-major) 1px, transparent 1px),
     linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
@@ -149,7 +148,7 @@
 }
 
 .constructor-preview.is-drag-over {
-    outline: 3px dashed #6965db;
+    outline: 3px dashed var(--select);
     outline-offset: -8px;
     background-color: var(--lavender);
 }
@@ -255,7 +254,7 @@
     position: relative;
     border: 1.5px solid var(--pink);
     border-radius: 10px;
-    background: #fff0f2;
+    background: var(--pink-tint);
     font-size: 13px;
 }
 
@@ -277,7 +276,7 @@
     width: 100%;
     aspect-ratio: 1 / 1.8;
     padding: 4px;
-    background-color: var(--mat);
+    background-color: #d3e1fb;
     background-image: linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
     background-size: 8px 8px;
@@ -330,7 +329,7 @@
     display: none;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
     .constructor {
         grid-template-columns: 250px minmax(0, 1fr);
         grid-template-areas: "controls preview" "aside aside";

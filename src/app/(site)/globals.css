@@ -9,20 +9,22 @@
     --navy: #2b3580;
     --sky: #c9dcfa;
     --lavender: #e2dbfb;
-    --green: #39c978;
     --yellow: #ffd33f;
     --pink: #fa7886;
     --blue: #45aeea;
-    --purple: #9b6bea;
     --mint: #78e0cf;
     --orange: #ff8b19;
-    --coral: #ff8d78;
-    --lilac: #ad88ea;
     --line: 2px solid var(--ink);
     --sketch: var(--font-neucha), "Neucha", cursive;
     --body: var(--font-nunito), "Nunito", sans-serif;
     /* Ширина контента всех страниц (PageLayout) */
     --page-width: 1120px;
+
+    /* Общие нейтрали и выделение: их используют несколько компонентов */
+    --white: #fff;
+    --black: #000;
+    --pink-tint: #fff0f2;
+    --select: #6965db;
 }
 
 * {
@@ -113,13 +115,6 @@ h3 {
 
 .level--hard {
     --level-color: #ff8f9c;
-}
-
-.mini-kicker {
-    display: inline-block;
-    font-family: var(--sketch);
-    font-size: 16px;
-    letter-spacing: .12em;
 }
 
 @media (max-width: 680px) {

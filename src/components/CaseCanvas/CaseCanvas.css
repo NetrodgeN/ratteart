@@ -22,7 +22,7 @@
 
 .case-outline {
     fill: none;
-    stroke: #1f2140;
+    stroke: var(--ink);
 }
 
 /* Рамка чехла — как тёмный силиконовый бортик */
@@ -34,6 +34,15 @@
 .camera-hit {
     fill: transparent;
     cursor: move;
+}
+
+/* Маска картинки (CaseCanvas.tsx): белое — где видно картинку, чёрное — вырез */
+.mask-open {
+    fill: var(--white);
+}
+
+.mask-hole {
+    fill: var(--black);
 }
 
 .case-ghost {
@@ -73,7 +82,7 @@
 
 .selection-box {
     fill: none;
-    stroke: #6965db;
+    stroke: var(--select);
     pointer-events: none;
 }
 
@@ -84,8 +93,8 @@
 }
 
 .handle {
-    fill: #fff;
-    stroke: #6965db;
+    fill: var(--white);
+    stroke: var(--select);
 }
 
 .handle-nwse {
