@@ -18,21 +18,19 @@ export const CAMERA_ID = "camera";
 
 type Options = {
     svgRef: RefObject<SVGSVGElement | null>;
-    interactive: boolean;
     design: CaseDesign;
     selectedId: string | null;
     pxPerMm: number;
-    onSelect?: (id: string | null) => void;
-    onLayersChange?: (layers: Layer[]) => void;
-    onCameraChange?: (camera: Camera) => void;
-    onInteractionStart?: () => void;
+    onSelect: (id: string | null) => void;
+    onLayersChange: (layers: Layer[]) => void;
+    onCameraChange: (camera: Camera) => void;
+    onInteractionStart: () => void;
 };
 
 /* Указатель на холсте: перетаскивание одним пальцем или мышью (режимы — dragModes.ts) и щипок двумя пальцами.
    Возвращает обработчики для <svg>, функции начала перетаскивания для ручек и направляющие примагничивания. */
 export function useCanvasGestures({
                                       svgRef,
-                                      interactive,
                                       design,
                                       selectedId,
                                       pxPerMm,
@@ -49,16 +47,16 @@ export function useCanvasGestures({
     const dragPointer = useRef<number | null>(null);
     const [guides, setGuides] = useState<Guides>(NO_GUIDES);
 
-    // iOS Safari: щипок по холсту не должен масштабировать страницу. touch-action: none (CaseCanvas.css)
+    // iOS Safari: щипок по холсту не должен масштабировать страницу. touch-action: none (CaseEditor.css)
     // Safari соблюдает не всегда, поэтому гасим и его собственные gesture-события
     useEffect(() => {
         const svg = svgRef.current;
-        if (!svg || !interactive) return;
+        if (!svg) return;
         const prevent = (event: Event) => event.preventDefault();
         const types = ["gesturestart", "gesturechange", "gestureend"];
         types.forEach((type) => svg.addEventListener(type, prevent));
         return () => types.forEach((type) => svg.removeEventListener(type, prevent));
-    }, [svgRef, interactive]);
+    }, [svgRef]);
 
     const toSvgPoint = (event: React.PointerEvent): Point => {
         const matrix = svgRef.current!.getScreenCTM()!.inverse();
@@ -66,20 +64,20 @@ export function useCanvasGestures({
         return {x: point.x, y: point.y};
     };
 
-    const changeLayer = (next: Layer) => onLayersChange?.(layers.map((layer) => layer.id === next.id ? next : layer));
+    const changeLayer = (next: Layer) => onLayersChange(layers.map((layer) => layer.id === next.id ? next : layer));
 
     /** Первое движение перетаскивания запоминает шаг для «Отменить» */
     const markMoved = (current: Drag) => {
         if (current.moved) return;
         current.moved = true;
-        onInteractionStart?.();
+        onInteractionStart();
     };
 
     /** Нажатие на картинку, ручку или вырез: выделяем его и ведём перетаскивание этим указателем */
     const begin = (event: React.PointerEvent, id: string, make: (start: Point) => PointerDrag) => {
-        if (!interactive || event.button !== 0) return;
+        if (event.button !== 0) return;
         event.stopPropagation();
-        onSelect?.(id);
+        onSelect(id);
         svgRef.current?.setPointerCapture(event.pointerId);
         dragPointer.current = event.pointerId;
         drag.current = make(toSvgPoint(event));
@@ -128,7 +126,7 @@ export function useCanvasGestures({
         const layer = layers.find((item) => item.id === id);
         if (!layer) return;
         svgRef.current?.setPointerCapture(event.pointerId);
-        onSelect?.(layer.id);
+        onSelect(layer.id);
         startPinch(layer, current?.moved ?? false);
     };
 
@@ -149,7 +147,7 @@ export function useCanvasGestures({
             phone: design.phone, snap: SNAP_PX / pxPerMm, shift: event.shiftKey,
         });
         setGuides(result.guides);
-        if ("camera" in result) onCameraChange?.(result.camera);
+        if ("camera" in result) onCameraChange(result.camera);
         else changeLayer(result.layer);
     };
 
@@ -175,14 +173,14 @@ export function useCanvasGestures({
         }
     };
 
-    const svgHandlers = interactive ? {
+    const svgHandlers = {
         onPointerDownCapture,
         // Нажатие мимо картинок и выреза снимает выделение
-        onPointerDown: () => onSelect?.(null),
+        onPointerDown: () => onSelect(null),
         onPointerMove,
         onPointerUp: onPointerEnd,
         onPointerCancel: onPointerEnd,
-    } : {};
+    };
 
     return {guides, start, svgHandlers};
 }

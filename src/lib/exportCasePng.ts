@@ -1,4 +1,4 @@
-/* PNG-превью чехла из SVG-холста (CaseCanvas): без ручек и полей редактора. Только в браузере. */
+/* PNG-превью чехла из SVG-холста (CaseEditor или CasePreview): без ручек и полей редактора. Только в браузере. */
 
 import type {CaseDesign} from "@/lib/caseDesign";
 

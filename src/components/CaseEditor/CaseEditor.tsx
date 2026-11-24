@@ -1,80 +1,76 @@
 "use client";
 
 import {useId, useImperativeHandle, useRef} from "react";
+import CaseArt from "@/components/CaseArt/CaseArt";
+import LayerImage, {layerTransform} from "@/components/CaseArt/LayerImage";
 import type {Camera, CaseDesign, Layer} from "@/lib/caseDesign";
 import {NO_EXPORT} from "@/lib/exportCasePng";
-import CaseArt from "./CaseArt";
 import EditorOverlay from "./EditorOverlay";
 import {PAD_PX, PAD_TOP_PX} from "./editorMetrics";
-import LayerImage, {layerTransform} from "./LayerImage";
 import {CAMERA_ID, useCanvasGestures} from "./useCanvasGestures";
 import {usePxPerMm} from "./usePxPerMm";
-import "./CaseCanvas.css";
+import "./CaseEditor.css";
 
-/* Холст чехла на SVG. Единицы — миллиметры. Здесь только сборка частей:
+/* Редактор чехла на SVG (единицы — мм). Здесь только сборка частей:
    - CaseArt — сам чехол (то, что попадёт в PNG, см. src/lib/exportCasePng.ts);
    - EditorOverlay — ручки, рамки и области захвата;
    - useCanvasGestures — мышь и пальцы: картинки таскают, масштабируют за углы (Shift — без пропорций),
      вращают за верхнюю ручку (Shift — шаг 15°), двумя пальцами щипком; вырез под камеру тоже таскают.
      Режимы перетаскивания — dragModes.ts, геометрия — src/lib/canvasGeometry.ts.
-   Без interactive — миниатюра: только чехол. */
+   Миниатюра без редактора — CasePreview. */
 
 export {CAMERA_ID};
 
-type CaseCanvasProps = {
+type CaseEditorProps = {
     design: CaseDesign;
-    interactive?: boolean;
-    selectedId?: string | null;
-    onSelect?: (id: string | null) => void;
+    /** id выделенной картинки или CAMERA_ID */
+    selectedId: string | null;
+    onSelect: (id: string | null) => void;
     /** Живое изменение слоёв во время перетаскивания */
-    onLayersChange?: (layers: Layer[]) => void;
+    onLayersChange: (layers: Layer[]) => void;
     /** Живое перемещение выреза под камеру */
-    onCameraChange?: (camera: Camera) => void;
+    onCameraChange: (camera: Camera) => void;
     /** Закреплённый вырез нельзя схватить: клик проходит к картинкам под ним */
-    cameraLocked?: boolean;
+    cameraLocked: boolean;
     /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
-    onInteractionStart?: () => void;
+    onInteractionStart: () => void;
     svgRef?: React.Ref<SVGSVGElement>;
     className?: string;
 };
 
-export default function CaseCanvas({
+export default function CaseEditor({
                                        design,
-                                       interactive = false,
-                                       selectedId = null,
+                                       selectedId,
                                        onSelect,
                                        onLayersChange,
                                        onCameraChange,
-                                       cameraLocked = false,
+                                       cameraLocked,
                                        onInteractionStart,
                                        svgRef,
                                        className,
-                                   }: CaseCanvasProps) {
+                                   }: CaseEditorProps) {
     const {phone, camera, layers} = design;
     const maskId = `case-mask-${useId().replace(/:/g, "")}`;
     const ownRef = useRef<SVGSVGElement>(null);
-    const pxPerMm = usePxPerMm(ownRef, interactive, phone);
+    const pxPerMm = usePxPerMm(ownRef, phone);
     const {guides, start, svgHandlers} = useCanvasGestures({
-        svgRef: ownRef, interactive, design, selectedId, pxPerMm,
+        svgRef: ownRef, design, selectedId, pxPerMm,
         onSelect, onLayersChange, onCameraChange, onInteractionStart,
     });
 
-    // Родителю (скачать превью, заказ) отдаём тот же <svg>, не трогая его ref напрямую
+    // Родителю (скачать превью) отдаём тот же <svg>: свой ref нужен жестам и замеру
     useImperativeHandle(svgRef, () => ownRef.current!, []);
 
-    // В редакторе viewBox — ровно чехол: поля под ручки задаёт padding, вылезающие края картинки видно
-    // благодаря overflow: visible. Раскладку делает браузер, поэтому уже HTML с сервера рисует чехол на месте.
-    // Миниатюрам — 1 мм под обводку
-    const pad = interactive ? 0 : 1;
-    const viewBox = [-pad, -pad, phone.width + pad * 2, phone.height + pad * 2];
-    const selected = interactive ? layers.find((layer) => layer.id === selectedId) : undefined;
+    const selected = layers.find((layer) => layer.id === selectedId);
 
     return (
+        // viewBox — ровно чехол: поля под ручки задаёт padding, вылезающие края картинки видно благодаря
+        // overflow: visible. Раскладку делает браузер, поэтому уже HTML с сервера рисует чехол на месте
         <svg
             ref={ownRef}
-            className={["case-canvas", interactive && "is-interactive", className].filter(Boolean).join(" ")}
-            viewBox={viewBox.join(" ")}
-            style={interactive ? {padding: `${PAD_TOP_PX}px ${PAD_PX}px ${PAD_PX}px`} : undefined}
+            className={["case-canvas is-interactive", className].filter(Boolean).join(" ")}
+            viewBox={`0 0 ${phone.width} ${phone.height}`}
+            style={{padding: `${PAD_TOP_PX}px ${PAD_PX}px ${PAD_PX}px`}}
             {...svgHandlers}
             role="img"
             aria-label="Предпросмотр чехла"
@@ -86,13 +82,12 @@ export default function CaseCanvas({
                 </g>
             )}
 
-            <CaseArt design={design} maskId={maskId} outlineWidth={interactive ? 1.95 / pxPerMm : .8}/>
+            {/* Контур — 1.95 px на экране при любом масштабе */}
+            <CaseArt design={design} maskId={maskId} outlineWidth={1.95 / pxPerMm}/>
 
-            {interactive && (
-                <EditorOverlay phone={phone} camera={camera} layers={layers} selected={selected}
-                               cameraSelected={selectedId === CAMERA_ID} cameraLocked={cameraLocked}
-                               guides={guides} pxPerMm={pxPerMm} start={start}/>
-            )}
+            <EditorOverlay phone={phone} camera={camera} layers={layers} selected={selected}
+                           cameraSelected={selectedId === CAMERA_ID} cameraLocked={cameraLocked}
+                           guides={guides} pxPerMm={pxPerMm} start={start}/>
         </svg>
     );
 }

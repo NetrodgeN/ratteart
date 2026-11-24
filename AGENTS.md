@@ -21,7 +21,7 @@ Start with the task-relevant files below; inspect others only when a documented 
 - `src/components/<Name>/<Name>.tsx` + `<Name>.css` - one folder per component, it imports its own CSS (including media queries)
 - `src/components/Button/` - UI-kit button; use it for all button-looking buttons (showcase: `/ui-kit`)
 - `src/components/PageLayout/` - wrapper for every page; new pages must use it instead of their own `<main>`
-- `src/components/Constructor/`, `CaseCanvas/`, `src/lib/caseDesign.ts` - case constructor; details in `docs/constructor.md`
+- `src/components/Constructor/`, `CaseEditor/`, `CasePreview/`, `CaseArt/`, `src/lib/caseDesign.ts` - case constructor; details in `docs/constructor.md`
 - `src/lib/content.ts` - server-only site content from Payload, read from the DB on every request (pages use `dynamic = "force-dynamic"`). Do NOT use `unstable_cache` here: a revalidated tag lives only in process memory, so after a restart stale data came back from `.next/cache`. Components get content via props
 - `src/lib/formatPrice.ts` - price formatting, safe for client components
 - `src/seed/` - `pnpm seed`; fills only empty collections, never overwrites admin edits

@@ -3,9 +3,9 @@
 import type {Guides} from "@/lib/canvasGeometry";
 import type {Camera, Layer, PhoneSize} from "@/lib/caseDesign";
 import {NO_EXPORT} from "@/lib/exportCasePng";
-import CameraRect, {CAMERA_RIM} from "./CameraRect";
+import CameraRect, {CAMERA_RIM} from "@/components/CaseArt/CameraRect";
 import {HANDLE_PX, ROTATE_OFFSET_PX} from "./editorMetrics";
-import {layerTransform} from "./LayerImage";
+import {layerTransform} from "@/components/CaseArt/LayerImage";
 import type {CanvasDragStart} from "./useCanvasGestures";
 
 type EditorOverlayProps = {
