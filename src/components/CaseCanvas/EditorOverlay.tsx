@@ -1,3 +1,5 @@
+"use client";
+
 import type {Guides} from "@/lib/canvasGeometry";
 import type {Camera, Layer, PhoneSize} from "@/lib/caseDesign";
 import {NO_EXPORT} from "@/lib/exportCasePng";
