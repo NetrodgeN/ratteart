@@ -526,6 +526,16 @@ function CameraBlock({camera}: { camera: Camera }) {
 /** Рендерит чехол из SVG-холста в PNG (без ручек и полей) и отдаёт Blob */
 export async function exportCasePng(svg: SVGSVGElement, design: CaseDesign, pxPerMm = 10): Promise<Blob> {
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    // Стили из CSS в отдельный файл не попадут — переносим их в атрибуты. Всем элементам, а не списку классов:
+    // новый класс в отрисовке (например, у маски) иначе молча ломал бы PNG. Клон и оригинал идут в одном порядке
+    const originals = svg.querySelectorAll<SVGElement>("*");
+    clone.querySelectorAll<SVGElement>("*").forEach((node, index) => {
+        const style = getComputedStyle(originals[index]);
+        node.setAttribute("fill", style.fill);
+        node.setAttribute("stroke", style.stroke);
+        node.setAttribute("opacity", style.opacity);
+        if (!node.hasAttribute("stroke-width")) node.setAttribute("stroke-width", style.strokeWidth);
+    });
     clone.querySelectorAll(".no-export").forEach((node) => node.remove());
     // Поля редактора (inline padding) в PNG не нужны: без CSS они сдвинули бы чехол
     clone.removeAttribute("style");
@@ -535,16 +545,6 @@ export async function exportCasePng(svg: SVGSVGElement, design: CaseDesign, pxPe
     clone.setAttribute("width", String(width));
     clone.setAttribute("height", String(height));
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    // Стили из CSS в отдельный файл не попадут — переносим нужные прямо в атрибуты
-    clone.querySelectorAll<SVGElement>(".case-base, .case-outline, .case-frame, .camera-rim, .camera-hole, .camera-lens, .camera-glass, .camera-glint")
-        .forEach((node) => {
-            const original = svg.querySelector(`.${node.getAttribute("class")?.split(" ")[0]}`);
-            if (!original) return;
-            const style = getComputedStyle(original);
-            node.setAttribute("fill", style.fill);
-            node.setAttribute("stroke", style.stroke);
-            if (!node.hasAttribute("stroke-width")) node.setAttribute("stroke-width", style.strokeWidth);
-        });
 
     const markup = new XMLSerializer().serializeToString(clone);
     const url = URL.createObjectURL(new Blob([markup], {type: "image/svg+xml"}));
