@@ -62,7 +62,7 @@
     padding: 8px 12px;
     border: 1.5px solid var(--pink);
     border-radius: 8px;
-    background: #fff0f2;
+    background: var(--pink-tint);
     color: var(--ink);
     font-size: 13px;
     line-height: 1.4;
@@ -83,6 +83,6 @@
 }
 
 .order-references-remove:focus-visible, .order-references .plain-link:focus-visible {
-    outline: 3px solid #6965db;
+    outline: 3px solid var(--select);
     outline-offset: 2px;
 }

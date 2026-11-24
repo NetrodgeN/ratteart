@@ -1,7 +1,7 @@
 /* Глянцевая «наклейка»: толстая обводка, объём и блики по углам.
    Цвета задаются переменными в Button.colors.css, размеры — модификаторами ниже. */
 .btn {
-    --btn-border: #1f1d2b;
+    --btn-border: var(--ink);
     --btn-lift: 4px;
     --btn-offset: var(--btn-lift);
 
@@ -40,7 +40,7 @@
 .btn:before, .btn:after {
     content: "";
     position: absolute;
-    background: #fff;
+    background: var(--white);
     border-radius: 999px;
     transform: rotate(-35deg);
     pointer-events: none;

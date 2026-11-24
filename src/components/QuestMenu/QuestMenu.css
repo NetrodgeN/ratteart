@@ -49,7 +49,7 @@
 
 @media (hover: hover) {
     a.quest-note:hover {
-        background: #fff;
+        background: var(--white);
     }
 }
 

@@ -39,7 +39,7 @@
     /* Край, за которым спрятаны кнопки, затухает (классы ставит ConstructorToolbar) */
     --fade-left: 0px;
     --fade-right: 0px;
-    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--black) var(--fade-left), var(--black) calc(100% - var(--fade-right)), transparent);
 }
 
 .constructor-toolbar-scroll.has-more-left {

@@ -349,8 +349,8 @@ export default function CaseCanvas({
                 <mask id={`case-mask-${uid}`} maskUnits="userSpaceOnUse"
                       x={0} y={0} width={phone.width} height={phone.height}>
                     <rect x={frame} y={frame} width={phone.width - frame * 2} height={phone.height - frame * 2}
-                          rx={Math.max(phone.radius - frame, 0)} fill="#fff"/>
-                    <CameraRect camera={camera} grow={CAMERA_RIM} fill="#000"/>
+                          rx={Math.max(phone.radius - frame, 0)} className="mask-open"/>
+                    <CameraRect camera={camera} grow={CAMERA_RIM} className="mask-hole"/>
                 </mask>
             </defs>
 

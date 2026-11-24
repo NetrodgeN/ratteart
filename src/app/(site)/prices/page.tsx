@@ -21,7 +21,7 @@ export default async function PricesPage() {
     return (
         <PageLayout>
             <Hero title="Прайс-лист" mascot="coins"
-                  bubble="Каждый чехол — это маленькая история, а цена — просто цифры в её начале!">
+                  bubble="Цена — только начало истории!">
                 <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
             </Hero>
             <Services/>

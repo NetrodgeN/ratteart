@@ -70,9 +70,9 @@
 
 .like-button--round.is-liked {
     background: var(--pink);
-    color: #fff;
+    color: var(--white);
 }
 
 .like-button--round.is-liked .like-heart {
-    color: #fff;
+    color: var(--white);
 }
