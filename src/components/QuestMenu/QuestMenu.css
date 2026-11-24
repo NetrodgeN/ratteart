@@ -1,77 +1,77 @@
 .quest-menu {
-    margin: 22px auto 34px;
-    display: grid;
-    gap: 14px;
+  margin: 22px auto 34px;
+  display: grid;
+  gap: 14px;
 }
 
 .quest-row {
-    display: grid;
-    grid-template-columns: minmax(230px, 46%) 30px 1fr;
-    align-items: center;
+  display: grid;
+  grid-template-columns: minmax(230px, 46%) 30px 1fr;
+  align-items: center;
 }
 
 .quest-button .btn__icon {
-    font-size: 1.15em;
+  font-size: 1.15em;
 }
 
 .connector {
-    height: 1.5px;
-    background: var(--ink);
-    position: relative;
+  height: 1.5px;
+  background: var(--ink);
+  position: relative;
 }
 
 .connector:before {
-    content: "";
-    position: absolute;
-    left: -2px;
-    top: -3px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ink);
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 .quest-note {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    margin: 0;
-    padding: 6px 18px;
-    border: 1.8px solid var(--ink);
-    border-radius: 12px;
-    background: var(--paper-light);
-    color: inherit;
-    text-decoration: none;
-    font-family: var(--sketch);
-    font-size: 17px;
-    line-height: 1.15;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 18px;
+  border: 1.8px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-light);
+  color: inherit;
+  text-decoration: none;
+  font-family: var(--sketch);
+  font-size: 17px;
+  line-height: 1.15;
 }
 
 @media (hover: hover) {
-    a.quest-note:hover {
-        background: var(--white);
-    }
+  a.quest-note:hover {
+    background: var(--white);
+  }
 }
 
 @media (max-width: 680px) {
-    .quest-menu {
-        gap: 10px;
-    }
+  .quest-menu {
+    gap: 10px;
+  }
 
-    .quest-row {
-        grid-template-columns: 47% 14px 1fr;
-    }
+  .quest-row {
+    grid-template-columns: 47% 14px 1fr;
+  }
 
-    .quest-row .quest-button {
-        --btn-height: 46px;
-        --btn-font: 18px;
-        --btn-px: 8px;
-        --btn-lift: 3px;
-    }
+  .quest-row .quest-button {
+    --btn-height: 46px;
+    --btn-font: 18px;
+    --btn-px: 8px;
+    --btn-lift: 3px;
+  }
 
-    .quest-note {
-        min-height: 42px;
-        padding: 4px 9px;
-        font-size: 13px;
-    }
+  .quest-note {
+    min-height: 42px;
+    padding: 4px 9px;
+    font-size: 13px;
+  }
 }

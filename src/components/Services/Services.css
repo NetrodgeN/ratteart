@@ -1,93 +1,95 @@
 .services-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
 }
 
 .service-card {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    align-items: center;
-    gap: 22px;
-    padding: 18px 22px;
-    border: var(--line);
-    border-radius: 12px;
-    background: var(--paper-light);
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 22px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper-light);
 }
 
 .service-card h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 6px;
-    font-size: 26px;
-    line-height: 1.1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 1.1;
 }
 
 .service-card p {
-    margin: 10px 0 0;
-    color: var(--soft-ink);
-    font-size: 15px;
-    line-height: 1.4;
+  margin: 10px 0 0;
+  color: var(--soft-ink);
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .service-sparkle {
-    font-size: 16px;
-    color: var(--navy);
+  font-size: 16px;
+  color: var(--navy);
 }
 
 .service-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 6px;
-    font-family: var(--sketch);
-    font-size: 16px;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  font-family: var(--sketch);
+  font-size: 16px;
 }
 
 .service-badge--extra {
-    background: #ffe48a;
+  background: #ffe48a;
 }
 
 .service-badge--main {
-    background: var(--sky);
+  background: var(--sky);
 }
 
 .service-picture {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    border: var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    transform: rotate(-4deg);
-    box-shadow: 3px 4px 0 rgba(31, 33, 64, .15);
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  transform: rotate(-4deg);
+  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.15);
 }
 
 .service-picture img {
-    object-fit: cover;
+  object-fit: cover;
 }
 
 /* Листок бумаги с карандашом — заглушка для иллюстрации эскиза */
 .service-picture--sketch {
-    display: grid;
-    place-items: center;
-    color: var(--navy);
-    background: repeating-linear-gradient(transparent 0 13px, rgba(43, 53, 128, .12) 13px 14px), var(--paper-light);
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background:
+    repeating-linear-gradient(transparent 0 13px, rgba(43, 53, 128, 0.12) 13px 14px),
+    var(--paper-light);
 }
 
 @media (max-width: 900px) {
-    .services-grid {
-        grid-template-columns: 1fr;
-    }
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 680px) {
-    .service-card {
-        grid-template-columns: 80px 1fr;
-        gap: 16px;
-        padding: 14px;
-    }
+  .service-card {
+    grid-template-columns: 80px 1fr;
+    gap: 16px;
+    padding: 14px;
+  }
 
-    .service-card h3 {
-        font-size: 22px;
-    }
+  .service-card h3 {
+    font-size: 22px;
+  }
 }

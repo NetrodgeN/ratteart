@@ -2,307 +2,320 @@
    Колечки на шве — переплёт блокнота, единственное украшение блока. */
 
 .order {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    margin-bottom: 55px;
-    overflow: hidden;
-    border: var(--line);
-    border-radius: 18px 15px 19px 16px;
-    background: var(--paper-light);
-    box-shadow: 3px 4px 0 rgba(31, 33, 64, .12);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  margin-bottom: 55px;
+  overflow: hidden;
+  border: var(--line);
+  border-radius: 18px 15px 19px 16px;
+  background: var(--paper-light);
+  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.12);
 }
 
 /* Обложка */
 .order > div:first-child {
-    position: relative;
-    padding: 52px 56px 56px;
-    border-right: var(--line);
-    background: var(--lavender);
+  position: relative;
+  padding: 52px 56px 56px;
+  border-right: var(--line);
+  background: var(--lavender);
 }
 
 /* Переплёт: ряд отверстий, центрированных на линии шва */
 .order > div:first-child::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: -13px;
-    bottom: 0;
-    width: 26px;
-    background-image: radial-gradient(circle, var(--paper-light) 0 4.5px, var(--ink) 5px 6.5px, transparent 7px);
-    background-size: 26px 34px;
-    /* space: целые отверстия распределяются по высоте, верхнее и нижнее не обрезаются */
-    background-repeat: no-repeat space;
-    pointer-events: none;
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -13px;
+  bottom: 0;
+  width: 26px;
+  background-image: radial-gradient(
+    circle,
+    var(--paper-light) 0 4.5px,
+    var(--ink) 5px 6.5px,
+    transparent 7px
+  );
+  background-size: 26px 34px;
+  /* space: целые отверстия распределяются по высоте, верхнее и нижнее не обрезаются */
+  background-repeat: no-repeat space;
+  pointer-events: none;
 }
 
 /* Маскот, заголовок и вводный текст обложки — по центру; блоки макета и референсов ниже — как были */
 .order-mascot {
-    width: 150px;
-    margin: 0 auto 14px;
+  width: 150px;
+  margin: 0 auto 14px;
 }
 
-.order > div:first-child > h2, .order > div:first-child > p {
-    margin-inline: auto;
-    text-align: center;
+.order > div:first-child > h2,
+.order > div:first-child > p {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .order h2 {
-    margin-block: 0 22px;
+  margin-block: 0 22px;
 }
 
 .order > div:first-child > p {
-    max-width: 22rem;
+  max-width: 22rem;
 }
 
 /* После отправки на обложке только маскот и благодарность — ещё и по вертикали */
 .order > .order-cover-sent {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .order-cover-sent p {
-    margin-bottom: 0;
+  margin-bottom: 0;
 }
 
 .order > div:first-child p {
-    color: var(--soft-ink);
-    line-height: 1.7;
+  color: var(--soft-ink);
+  line-height: 1.7;
 }
 
 /* Лист с формой */
-.order > form, .order > .order-sent {
-    padding: 52px 56px 56px;
+.order > form,
+.order > .order-sent {
+  padding: 52px 56px 56px;
 }
 
 .order form {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 22px;
 }
 
 .order label {
-    display: grid;
-    gap: 2px;
-    font-family: var(--sketch);
-    font-size: 20px;
-    line-height: 1.1;
+  display: grid;
+  gap: 2px;
+  font-family: var(--sketch);
+  font-size: 20px;
+  line-height: 1.1;
 }
 
 .order .order-wide {
-    grid-column: 1 / -1;
+  grid-column: 1 / -1;
 }
 
 /* Поля — строчки, как на листе: только нижняя линия */
-.order input, .order textarea, .order select {
-    width: 100%;
-    margin-top: 4px;
-    padding: 8px 2px 6px;
-    border: 0;
-    border-bottom: 2px solid var(--ink);
-    border-radius: 0;
-    background: transparent;
-    font-family: var(--body);
-    font-size: 16px;
+.order input,
+.order textarea,
+.order select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 2px 6px;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--body);
+  font-size: 16px;
 }
 
 /* Идея — лист в линейку, текст ложится на строки */
 .order textarea {
-    min-height: 168px;
-    padding: 0 2px;
-    line-height: 28px;
-    resize: vertical;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--sky) 27px 28px);
-    background-attachment: local;
-    border-bottom-color: var(--ink);
+  min-height: 168px;
+  padding: 0 2px;
+  line-height: 28px;
+  resize: vertical;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--sky) 27px 28px);
+  background-attachment: local;
+  border-bottom-color: var(--ink);
 }
 
 .order select {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 .order .order-consent {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    font-family: var(--body);
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--soft-ink);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--soft-ink);
 }
 
 .order .order-consent input {
-    flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    margin: 2px 0 0;
-    padding: 0;
-    border: 2px solid var(--ink);
-    border-radius: 4px;
-    accent-color: var(--navy);
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  accent-color: var(--navy);
 }
 
 .order-consent a {
-    color: var(--navy);
+  color: var(--navy);
 }
 
 .order-error {
-    margin: 0;
-    padding: 10px 14px;
-    border-left: 4px solid var(--pink);
-    border-radius: 0 8px 8px 0;
-    background: var(--pink-tint);
-    font-size: 14px;
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--pink);
+  border-radius: 0 8px 8px 0;
+  background: var(--pink-tint);
+  font-size: 14px;
 }
 
 /* Поле-ловушка для ботов: обрезано до нуля на месте (не display: none — такие поля боты пропускают) */
 .order .order-trap {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .order-sent {
-    display: grid;
-    gap: 28px;
-    align-content: start;
-    justify-items: start;
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  justify-items: start;
 }
 
 .order form .btn {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 8px;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 8px;
 }
 
 .order-design {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
 }
 
 .order-design .case-canvas {
-    display: block;
-    width: 90px;
-    height: auto;
-    flex: 0 0 auto;
+  display: block;
+  width: 90px;
+  height: auto;
+  flex: 0 0 auto;
 }
 
 /* Превью макета — ссылка в конструктор */
 .order-design-link {
-    flex: 0 0 auto;
-    border-radius: 12px;
-    transition: transform .15s;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  transition: transform 0.15s;
 }
 
 .order-design-link:hover {
-    transform: rotate(-2deg) scale(1.03);
+  transform: rotate(-2deg) scale(1.03);
 }
 
 .order-design-link:focus-visible {
-    outline: 3px solid var(--select);
-    outline-offset: 3px;
+  outline: 3px solid var(--select);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .order-design-link {
-        transition: none;
-    }
+  .order-design-link {
+    transition: none;
+  }
 }
 
-.order-design b, .order-design span {
-    display: block;
+.order-design b,
+.order-design span {
+  display: block;
 }
 
 .order-design b {
-    font-family: var(--sketch);
-    font-size: 20px;
+  font-family: var(--sketch);
+  font-size: 20px;
 }
 
 .order-design span {
-    font-variant-numeric: tabular-nums;
-    color: var(--soft-ink);
-    font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft-ink);
+  font-size: 13px;
 }
 
 .order-design .plain-link {
-    margin-top: 6px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: var(--sketch);
-    font-size: 16px;
-    text-decoration: underline;
-    cursor: pointer;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--sketch);
+  font-size: 16px;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Готовый чехол с витрины (/order?product=id) */
 .order-design .order-product-photo {
-    position: relative;
-    width: 90px;
-    aspect-ratio: 4 / 5;
-    flex: 0 0 auto;
-    border: var(--line);
-    border-radius: 8px;
-    overflow: hidden;
+  position: relative;
+  width: 90px;
+  aspect-ratio: 4 / 5;
+  flex: 0 0 auto;
+  border: var(--line);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .order-product-photo img {
-    object-fit: cover;
+  object-fit: cover;
 }
 
 @media (max-width: 900px) {
-    .order > div:first-child {
-        padding: 40px 36px 48px;
-    }
+  .order > div:first-child {
+    padding: 40px 36px 48px;
+  }
 
-    .order > form, .order > .order-sent {
-        padding: 40px 36px 44px;
-    }
+  .order > form,
+  .order > .order-sent {
+    padding: 40px 36px 44px;
+  }
 }
 
 @media (max-width: 680px) {
-    .order {
-        margin-inline: 7px;
-        grid-template-columns: minmax(0, 1fr);
-    }
+  .order {
+    margin-inline: 7px;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-    /* Переплёт уходит наверх шва: отверстия идут вдоль нижнего края обложки */
-    .order > div:first-child {
-        padding: 32px 24px 40px;
-        border-right: 0;
-        border-bottom: var(--line);
-    }
+  /* Переплёт уходит наверх шва: отверстия идут вдоль нижнего края обложки */
+  .order > div:first-child {
+    padding: 32px 24px 40px;
+    border-right: 0;
+    border-bottom: var(--line);
+  }
 
-    .order > div:first-child::after {
-        top: auto;
-        right: 0;
-        bottom: -13px;
-        left: 0;
-        width: auto;
-        height: 26px;
-        background-size: 34px 26px;
-        background-repeat: space no-repeat;
-    }
+  .order > div:first-child::after {
+    top: auto;
+    right: 0;
+    bottom: -13px;
+    left: 0;
+    width: auto;
+    height: 26px;
+    background-size: 34px 26px;
+    background-repeat: space no-repeat;
+  }
 
-    .order-mascot {
-        width: 116px;
-    }
+  .order-mascot {
+    width: 116px;
+  }
 
-    .order > form, .order > .order-sent {
-        padding: 36px 24px 32px;
-    }
+  .order > form,
+  .order > .order-sent {
+    padding: 36px 24px 32px;
+  }
 
-    .order form {
-        grid-template-columns: 1fr;
-    }
+  .order form {
+    grid-template-columns: 1fr;
+  }
 
-    .order .order-wide, .order form .btn {
-        grid-column: auto;
-    }
+  .order .order-wide,
+  .order form .btn {
+    grid-column: auto;
+  }
 }

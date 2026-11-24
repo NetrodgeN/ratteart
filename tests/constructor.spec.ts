@@ -1,315 +1,412 @@
-import {expect, type Page, test} from "./fixtures";
+import { expect, type Page, test } from "./fixtures";
 
-test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({page}) => {
-    await page.goto("/constructor");
-    const welcome = page.getByRole("dialog", {name: "Создадим твой чехол?"});
-    await expect(welcome).toBeVisible();
+test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({
+  page,
+}) => {
+  await page.goto("/constructor");
+  const welcome = page.getByRole("dialog", { name: "Создадим твой чехол?" });
+  await expect(welcome).toBeVisible();
 
-    // Клик по затемнению и Esc окно не закрывают
-    await page.mouse.click(5, 5);
-    await page.keyboard.press("Escape");
-    await expect(welcome).toBeVisible();
+  // Клик по затемнению и Esc окно не закрывают
+  await page.mouse.click(5, 5);
+  await page.keyboard.press("Escape");
+  await expect(welcome).toBeVisible();
 
-    await welcome.getByRole("button", {name: "Начать без изображения"}).click();
-    await expect(welcome).toBeHidden();
+  await welcome.getByRole("button", { name: "Начать без изображения" }).click();
+  await expect(welcome).toBeHidden();
 
-    await page.reload();
-    await expect(page.locator(".constructor")).toBeVisible();
-    await expect(welcome).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".constructor")).toBeVisible();
+  await expect(welcome).toBeHidden();
 });
 
-test("приветствие: «Загрузить изображение» кладёт картинку на чехол", async ({page}) => {
-    await page.goto("/constructor");
-    const welcome = page.getByRole("dialog", {name: "Создадим твой чехол?"});
+test("приветствие: «Загрузить изображение» кладёт картинку на чехол", async ({ page }) => {
+  await page.goto("/constructor");
+  const welcome = page.getByRole("dialog", { name: "Создадим твой чехол?" });
 
-    const chooser = page.waitForEvent("filechooser");
-    await welcome.getByRole("button", {name: "Загрузить изображение"}).click();
-    await (await chooser).setFiles("public/portfolio/work-01.jpg");
+  const chooser = page.waitForEvent("filechooser");
+  await welcome.getByRole("button", { name: "Загрузить изображение" }).click();
+  await (await chooser).setFiles("public/portfolio/work-01.jpg");
 
-    await expect(welcome).toBeHidden();
-    await expect(page.locator(".preview-empty")).toBeHidden();
+  await expect(welcome).toBeHidden();
+  await expect(page.locator(".preview-empty")).toBeHidden();
 });
 
-test("щипок двумя пальцами масштабирует и вращает картинку одним шагом отмены", async ({page, isMobile}) => {
-    test.skip(!isMobile, "жест для сенсорного экрана");
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    const hit = page.locator(".layer-hit");
-    await expect(hit).toHaveCount(1);
+test("щипок двумя пальцами масштабирует и вращает картинку одним шагом отмены", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "жест для сенсорного экрана");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const hit = page.locator(".layer-hit");
+  await expect(hit).toHaveCount(1);
 
-    const readLayer = () => hit.evaluate((rect) => ({
-        width: Number(rect.getAttribute("width")),
-        rotation: Number(rect.getAttribute("transform")!.match(/rotate\(([-\d.]+)/)![1]),
+  const readLayer = () =>
+    hit.evaluate((rect) => ({
+      width: Number(rect.getAttribute("width")),
+      rotation: Number(rect.getAttribute("transform")!.match(/rotate\(([-\d.]+)/)![1]),
     }));
-    const before = await readLayer();
+  const before = await readLayer();
 
-    // Настоящий мультитач через CDP: два пальца расходятся с 80 до 120 px и поворачиваются на 30°
-    const box = (await page.locator(".case-canvas").boundingBox())!;
-    const center = {x: box.x + box.width / 2, y: box.y + box.height / 2};
-    const fingers = (radius: number, deg: number) => {
-        const dx = radius * Math.cos(deg * Math.PI / 180);
-        const dy = radius * Math.sin(deg * Math.PI / 180);
-        return [
-            {x: center.x - dx, y: center.y - dy, id: 0},
-            {x: center.x + dx, y: center.y + dy, id: 1},
-        ];
-    };
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: fingers(40, 0)});
-    for (let step = 1; step <= 10; step++) {
-        await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: fingers(40 + step * 2, step * 3)});
-    }
-    await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+  // Настоящий мультитач через CDP: два пальца расходятся с 80 до 120 px и поворачиваются на 30°
+  const box = (await page.locator(".case-canvas").boundingBox())!;
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const fingers = (radius: number, deg: number) => {
+    const dx = radius * Math.cos((deg * Math.PI) / 180);
+    const dy = radius * Math.sin((deg * Math.PI) / 180);
+    return [
+      { x: center.x - dx, y: center.y - dy, id: 0 },
+      { x: center.x + dx, y: center.y + dy, id: 1 },
+    ];
+  };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(40, 0) });
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: fingers(40 + step * 2, step * 3),
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
-    const after = await readLayer();
-    expect(after.width / before.width).toBeCloseTo(1.5, 1);
-    expect(after.rotation).toBeCloseTo(30, 0);
-    // Страница при этом не масштабировалась
-    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  const after = await readLayer();
+  expect(after.width / before.width).toBeCloseTo(1.5, 1);
+  expect(after.rotation).toBeCloseTo(30, 0);
+  // Страница при этом не масштабировалась
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
 
-    await page.getByRole("button", {name: "Отменить (Ctrl+Z)"}).click();
-    expect(await readLayer()).toEqual(before);
+  await page.getByRole("button", { name: "Отменить (Ctrl+Z)" }).click();
+  expect(await readLayer()).toEqual(before);
 });
 
-test("«Скачать превью» недоступна, пока на чехле нет картинок", async ({page, isMobile}) => {
-    test.skip(isMobile, "на телефоне кнопки нет");
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    const download = page.getByRole("button", {name: "Скачать превью"});
-    await expect(download).toBeDisabled();
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    await expect(download).toBeEnabled();
+test("«Скачать превью» недоступна, пока на чехле нет картинок", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне кнопки нет");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const download = page.getByRole("button", { name: "Скачать превью" });
+  await expect(download).toBeDisabled();
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await expect(download).toBeEnabled();
 });
 
-test("вырез под камеру откреплён по умолчанию, закрепляется булавкой", async ({page, isMobile}) => {
-    test.skip(isMobile, "на телефоне настройки выреза в шторке");
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    const controls = page.locator(".constructor-controls");
-    const pin = controls.getByRole("button", {name: "Закрепить"});
-    await expect(pin).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".camera-hit")).toHaveCount(1);
-    await expect(controls.getByRole("radio").first()).toBeEnabled();
-    await expect(controls.locator("input[type=range]").first()).toBeEnabled();
+test("вырез под камеру откреплён по умолчанию, закрепляется булавкой", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "на телефоне настройки выреза в шторке");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const controls = page.locator(".constructor-controls");
+  const pin = controls.getByRole("button", { name: "Закрепить" });
+  await expect(pin).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".camera-hit")).toHaveCount(1);
+  await expect(controls.getByRole("radio").first()).toBeEnabled();
+  await expect(controls.locator("input[type=range]").first()).toBeEnabled();
 
-    await pin.click();
-    await expect(controls.getByRole("button", {name: "Закреплён"})).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".camera-hit")).toHaveCount(0);
-    await expect(controls.getByRole("radio").first()).toBeDisabled();
-    await expect(controls.locator("input[type=range]").first()).toBeDisabled();
+  await pin.click();
+  await expect(controls.getByRole("button", { name: "Закреплён" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".camera-hit")).toHaveCount(0);
+  await expect(controls.getByRole("radio").first()).toBeDisabled();
+  await expect(controls.locator("input[type=range]").first()).toBeDisabled();
 });
 
-test("на чехол можно положить только одну картинку", async ({page}) => {
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    const input = page.locator(".constructor-controls input[type=file]");
-    await input.setInputFiles("public/portfolio/work-01.jpg");
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    await input.setInputFiles("public/portfolio/work-01.jpg");
-    await expect(page.locator(".constructor-message")).toContainText("только одну картинку");
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
+test("на чехол можно положить только одну картинку", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const input = page.locator(".constructor-controls input[type=file]");
+  await input.setInputFiles("public/portfolio/work-01.jpg");
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await input.setInputFiles("public/portfolio/work-01.jpg");
+  await expect(page.locator(".constructor-message")).toContainText("только одну картинку");
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
 });
 
-test("варианты: сохранённый остаётся после перезагрузки и открывается, удалённый не возвращается", async ({page, isMobile}) => {
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    // На десктопе варианты в карточке справа, на телефоне — в шторке из нижнего меню
-    const panel = isMobile ? page.locator(".variants-sheet") : page.locator(".constructor-aside");
-    const openPanel = async () => {
-        if (isMobile) await page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Варианты"}).click();
-    };
-    const save = panel.getByRole("button", {name: "Сохранить вариант"});
-    const variants = panel.locator(".variant");
+test("варианты: сохранённый остаётся после перезагрузки и открывается, удалённый не возвращается", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  // На десктопе варианты в карточке справа, на телефоне — в шторке из нижнего меню
+  const panel = isMobile ? page.locator(".variants-sheet") : page.locator(".constructor-aside");
+  const openPanel = async () => {
+    if (isMobile)
+      await page
+        .getByRole("toolbar", { name: "Инструменты конструктора" })
+        .getByRole("button", { name: "Варианты" })
+        .click();
+  };
+  const save = panel.getByRole("button", { name: "Сохранить вариант" });
+  const variants = panel.locator(".variant");
 
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    // На телефоне после загрузки картинка выбрана и в нижнем меню её инструменты — возвращаем общие
-    if (isMobile) await page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Готово"}).click();
-    await openPanel();
-    await save.click();
-    await expect(variants).toHaveCount(1);
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  // На телефоне после загрузки картинка выбрана и в нижнем меню её инструменты — возвращаем общие
+  if (isMobile)
+    await page
+      .getByRole("toolbar", { name: "Инструменты конструктора" })
+      .getByRole("button", { name: "Готово" })
+      .click();
+  await openPanel();
+  await save.click();
+  await expect(variants).toHaveCount(1);
 
-    // Рабочий макет переживает перезагрузку: убираем картинку с холста, чтобы вернуть её мог только вариант
-    await page.locator(".layer-hit").click();
-    await page.keyboard.press("Delete");
-    await expect(page.locator(".layer-hit")).toHaveCount(0);
-    await expect.poll(async () => (await storedDraft(page))?.layers.length).toBe(0);
+  // Рабочий макет переживает перезагрузку: убираем картинку с холста, чтобы вернуть её мог только вариант
+  await page.locator(".layer-hit").click();
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".layer-hit")).toHaveCount(0);
+  await expect.poll(async () => (await storedDraft(page))?.layers.length).toBe(0);
 
-    await page.reload();
-    await constructorReady(page);
-    await expect(page.locator(".layer-hit")).toHaveCount(0);
-    await openPanel();
-    await expect(variants).toHaveCount(1);
-    await panel.getByRole("button", {name: "Открыть вариант 1"}).click();
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await page.reload();
+  await constructorReady(page);
+  await expect(page.locator(".layer-hit")).toHaveCount(0);
+  await openPanel();
+  await expect(variants).toHaveCount(1);
+  await panel.getByRole("button", { name: "Открыть вариант 1" }).click();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
 
-    await panel.getByRole("button", {name: "Удалить вариант 1"}).click();
-    await expect(variants).toHaveCount(0);
-    await page.reload();
-    await openPanel();
-    await expect(save).toBeVisible();
-    await expect(variants).toHaveCount(0);
+  await panel.getByRole("button", { name: "Удалить вариант 1" }).click();
+  await expect(variants).toHaveCount(0);
+  await page.reload();
+  await openPanel();
+  await expect(save).toBeVisible();
+  await expect(variants).toHaveCount(0);
 });
 
-test("зеркало — кнопкой над превью", async ({page, isMobile}) => {
-    test.skip(isMobile, "на телефоне зеркало в нижнем меню");
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    const flip = page.locator(".preview-actions").getByRole("button", {name: "Зеркало"});
-    await expect(flip).toBeEnabled();
-    await flip.click();
-    await expect(page.locator(".case-canvas image[transform='scale(-1 1)']").first()).toBeAttached();
+test("зеркало — кнопкой над превью", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне зеркало в нижнем меню");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const flip = page.locator(".preview-actions").getByRole("button", { name: "Зеркало" });
+  await expect(flip).toBeEnabled();
+  await flip.click();
+  await expect(page.locator(".case-canvas image[transform='scale(-1 1)']").first()).toBeAttached();
 });
 
-test("масштаб и поворот выбранной картинки ползунками, поворот сбрасывается в 0°", async ({page, isMobile}) => {
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    const tools = isMobile ? page.getByRole("toolbar", {name: "Инструменты конструктора"}) : page.locator(".preview-bar");
-    const scaleButton = tools.getByRole("button", {name: "Масштаб"});
-    // На телефоне кнопка появляется в нижнем меню только при выбранной картинке
-    if (isMobile) await expect(scaleButton).toHaveCount(0);
-    else await expect(scaleButton).toBeDisabled();
+test("масштаб и поворот выбранной картинки ползунками, поворот сбрасывается в 0°", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const tools = isMobile
+    ? page.getByRole("toolbar", { name: "Инструменты конструктора" })
+    : page.locator(".preview-bar");
+  const scaleButton = tools.getByRole("button", { name: "Масштаб" });
+  // На телефоне кнопка появляется в нижнем меню только при выбранной картинке
+  if (isMobile) await expect(scaleButton).toHaveCount(0);
+  else await expect(scaleButton).toBeDisabled();
 
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    const hit = page.locator(".layer-hit");
-    await expect(hit).toHaveCount(1);
-    const width = async () => Number(await hit.getAttribute("width"));
-    const before = await width();
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const hit = page.locator(".layer-hit");
+  await expect(hit).toHaveCount(1);
+  const width = async () => Number(await hit.getAttribute("width"));
+  const before = await width();
 
-    await scaleButton.click();
-    const scale = page.getByRole("slider", {name: "Масштаб"});
-    await scale.fill("50");
-    expect(await width()).toBeCloseTo(before / 2, 1);
+  await scaleButton.click();
+  const scale = page.getByRole("slider", { name: "Масштаб" });
+  await scale.fill("50");
+  expect(await width()).toBeCloseTo(before / 2, 1);
 
-    await tools.getByRole("button", {name: "Поворот"}).click();
-    const rotate = page.getByRole("slider", {name: "Поворот"});
-    await rotate.fill("-90");
-    await expect(hit).toHaveAttribute("transform", /rotate\(270\)/);
-    await page.getByRole("button", {name: "Сбросить"}).click();
-    await expect(hit).toHaveAttribute("transform", /rotate\(0\)/);
-    await expect(rotate).toHaveValue("0");
+  await tools.getByRole("button", { name: "Поворот" }).click();
+  const rotate = page.getByRole("slider", { name: "Поворот" });
+  await rotate.fill("-90");
+  await expect(hit).toHaveAttribute("transform", /rotate\(270\)/);
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await expect(hit).toHaveAttribute("transform", /rotate\(0\)/);
+  await expect(rotate).toHaveValue("0");
 });
 
-test("нижнее меню на телефоне: при выбранной картинке — её инструменты, «Готово» возвращает общие", async ({page, isMobile}) => {
-    test.skip(!isMobile, "нижнее меню только на телефоне");
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
-    const toolbar = page.getByRole("toolbar", {name: "Инструменты конструктора"});
-    const labels = () => toolbar.getByRole("button").allInnerTexts();
-    await expect(toolbar.getByRole("button", {name: "Скачать"})).toBeDisabled();
-    expect(await labels()).toEqual(["Вырез", "Фото", "Варианты", "Скачать", "Заказать"]);
+test("нижнее меню на телефоне: при выбранной картинке — её инструменты, «Готово» возвращает общие", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "нижнее меню только на телефоне");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const toolbar = page.getByRole("toolbar", { name: "Инструменты конструктора" });
+  const labels = () => toolbar.getByRole("button").allInnerTexts();
+  await expect(toolbar.getByRole("button", { name: "Скачать" })).toBeDisabled();
+  expect(await labels()).toEqual(["Вырез", "Фото", "Варианты", "Скачать", "Заказать"]);
 
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    await expect(toolbar.getByRole("button", {name: "Готово"})).toBeVisible();
-    expect(await labels()).toEqual(["Масштаб", "Поворот", "Зеркало", "Удалить", "Готово"]);
-    // Над холстом на телефоне — только «Отменить» и «Повторить»
-    await expect(page.locator(".preview-bar").getByRole("button", {name: "Зеркало"})).toBeHidden();
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await expect(toolbar.getByRole("button", { name: "Готово" })).toBeVisible();
+  expect(await labels()).toEqual(["Масштаб", "Поворот", "Зеркало", "Удалить", "Готово"]);
+  // Над холстом на телефоне — только «Отменить» и «Повторить»
+  await expect(page.locator(".preview-bar").getByRole("button", { name: "Зеркало" })).toBeHidden();
 
-    await toolbar.getByRole("button", {name: "Готово"}).click();
-    await expect(toolbar.getByRole("button", {name: "Скачать"})).toBeEnabled();
+  await toolbar.getByRole("button", { name: "Готово" }).click();
+  await expect(toolbar.getByRole("button", { name: "Скачать" })).toBeEnabled();
 });
 
 /* --- Рабочий макет: сохраняется в браузере (IndexedDB) --- */
 
 /** Рабочий макет из IndexedDB браузера: в него пишет автосохранение конструктора */
-const storedDraft = (page: Page) => page.evaluate(() => new Promise<{ layers: { cx: number; rotation: number }[] } | undefined>((resolve, reject) => {
-    const open = indexedDB.open("che-hole");
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-        const get = open.result.transaction("constructor-draft").objectStore("constructor-draft").get("current");
-        get.onsuccess = () => {
+const storedDraft = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<{ layers: { cx: number; rotation: number }[] } | undefined>((resolve, reject) => {
+        const open = indexedDB.open("che-hole");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const get = open.result
+            .transaction("constructor-draft")
+            .objectStore("constructor-draft")
+            .get("current");
+          get.onsuccess = () => {
             open.result.close();
             resolve(get.result);
+          };
         };
-    };
-}));
+      }),
+  );
 
 /** Положение, размер и поворот картинки на холсте */
-const layerBox = (page: Page) => page.locator(".layer-hit").evaluate((rect) =>
-    ["transform", "x", "y", "width", "height"].map((name) => rect.getAttribute(name)));
+const layerBox = (page: Page) =>
+  page
+    .locator(".layer-hit")
+    .evaluate((rect) =>
+      ["transform", "x", "y", "width", "height"].map((name) => rect.getAttribute(name)),
+    );
 
 /** Конструктор прочитал рабочий макет и доступен */
-const constructorReady = (page: Page) => expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+const constructorReady = (page: Page) =>
+  expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
 
-test("рабочий макет переживает обновление страницы, история отмены — нет", async ({page, isMobile}) => {
-    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
-    await page.goto("/constructor");
+test("рабочий макет переживает обновление страницы, история отмены — нет", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
 
-    // Пустой конструктор после обновления остаётся пустым
-    await constructorReady(page);
-    await page.reload();
-    await constructorReady(page);
-    await expect(page.locator(".layer-hit")).toHaveCount(0);
+  // Пустой конструктор после обновления остаётся пустым
+  await constructorReady(page);
+  await page.reload();
+  await constructorReady(page);
+  await expect(page.locator(".layer-hit")).toHaveCount(0);
 
-    await page.locator(".constructor-controls input[type=file]").setInputFiles("public/portfolio/work-01.jpg");
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    // После загрузки картинка выбрана: двигаем стрелками и поворачиваем ползунком
-    for (let step = 0; step < 3; step++) await page.keyboard.press("Shift+ArrowRight");
-    const tools = isMobile ? page.getByRole("toolbar", {name: "Инструменты конструктора"}) : page.locator(".preview-bar");
-    await tools.getByRole("button", {name: "Поворот"}).click();
-    await page.getByRole("slider", {name: "Поворот"}).fill("-90");
-    await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(270\)/);
-    const before = await layerBox(page);
+  await page
+    .locator(".constructor-controls input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  // После загрузки картинка выбрана: двигаем стрелками и поворачиваем ползунком
+  for (let step = 0; step < 3; step++) await page.keyboard.press("Shift+ArrowRight");
+  const tools = isMobile
+    ? page.getByRole("toolbar", { name: "Инструменты конструктора" })
+    : page.locator(".preview-bar");
+  await tools.getByRole("button", { name: "Поворот" }).click();
+  await page.getByRole("slider", { name: "Поворот" }).fill("-90");
+  await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(270\)/);
+  const before = await layerBox(page);
 
-    // Автосохранение срабатывает через полсекунды после последнего изменения
-    await expect.poll(async () => (await storedDraft(page))?.layers[0]?.rotation).toBe(270);
-    await page.reload();
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    expect(await layerBox(page)).toEqual(before);
-    await expect(page.getByRole("button", {name: "Отменить (Ctrl+Z)"})).toBeDisabled();
+  // Автосохранение срабатывает через полсекунды после последнего изменения
+  await expect.poll(async () => (await storedDraft(page))?.layers[0]?.rotation).toBe(270);
+  await page.reload();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  expect(await layerBox(page)).toEqual(before);
+  await expect(page.getByRole("button", { name: "Отменить (Ctrl+Z)" })).toBeDisabled();
 });
 
-test("превью макета в заказе открывает его в конструкторе, правки возвращаются в заказ", async ({page, isMobile}) => {
-    // 1×1 красный пиксель
-    const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
-    const design = {
-        phone: {width: 71.5, height: 147.6, radius: 10, frame: 3},
-        camera: {shape: "square", x: 6, y: 6, width: 30, height: 30, radius: 8},
-        layers: [{id: "l1", name: "dot", src: pixel, naturalWidth: 1, naturalHeight: 1, cx: 35, cy: 90, width: 40, height: 40, rotation: 30, flipX: true}],
-    };
-    const variants = [{id: "v1", design}, {id: "v2", design: {...design, layers: []}}];
-    const stored = (key: string) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) ?? "null"), key);
-    const addToOrder = () => isMobile
-        ? page.getByRole("toolbar", {name: "Инструменты конструктора"}).getByRole("button", {name: "Заказать"}).click()
-        : page.getByRole("button", {name: "Добавить в заказ"}).click();
+test("превью макета в заказе открывает его в конструкторе, правки возвращаются в заказ", async ({
+  page,
+  isMobile,
+}) => {
+  // 1×1 красный пиксель
+  const pixel =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+  const design = {
+    phone: { width: 71.5, height: 147.6, radius: 10, frame: 3 },
+    camera: { shape: "square", x: 6, y: 6, width: 30, height: 30, radius: 8 },
+    layers: [
+      {
+        id: "l1",
+        name: "dot",
+        src: pixel,
+        naturalWidth: 1,
+        naturalHeight: 1,
+        cx: 35,
+        cy: 90,
+        width: 40,
+        height: 40,
+        rotation: 30,
+        flipX: true,
+      },
+    ],
+  };
+  const variants = [
+    { id: "v1", design },
+    { id: "v2", design: { ...design, layers: [] } },
+  ];
+  const stored = (key: string) =>
+    page.evaluate((name) => JSON.parse(localStorage.getItem(name) ?? "null"), key);
+  const addToOrder = () =>
+    isMobile
+      ? page
+          .getByRole("toolbar", { name: "Инструменты конструктора" })
+          .getByRole("button", { name: "Заказать" })
+          .click()
+      : page.getByRole("button", { name: "Добавить в заказ" }).click();
 
-    // Флага constructor-welcome-seen нет: с макетом приветствие всё равно не показывается
-    await page.goto("/order");
-    await page.evaluate(([order, saved]) => {
-        localStorage.setItem("constructor-order-design", JSON.stringify(order));
-        localStorage.setItem("constructor-variants", JSON.stringify(saved));
-    }, [design, variants]);
-    await page.reload();
+  // Флага constructor-welcome-seen нет: с макетом приветствие всё равно не показывается
+  await page.goto("/order");
+  await page.evaluate(
+    ([order, saved]) => {
+      localStorage.setItem("constructor-order-design", JSON.stringify(order));
+      localStorage.setItem("constructor-variants", JSON.stringify(saved));
+    },
+    [design, variants],
+  );
+  await page.reload();
 
-    const preview = page.getByRole("link", {name: "Открыть макет в конструкторе"});
-    await preview.click();
-    await expect(page).toHaveURL(/\/constructor$/);
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    await expect(page.getByRole("dialog", {name: "Создадим твой чехол?"})).toBeHidden();
-    await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(30\)/);
+  const preview = page.getByRole("link", { name: "Открыть макет в конструкторе" });
+  await preview.click();
+  await expect(page).toHaveURL(/\/constructor$/);
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Создадим твой чехол?" })).toBeHidden();
+  await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(30\)/);
 
-    // Без правок в заказ возвращается тот же макет
-    await addToOrder();
-    await expect(page).toHaveURL(/\/order$/);
-    expect(await stored("constructor-order-design")).toEqual(design);
+  // Без правок в заказ возвращается тот же макет
+  await addToOrder();
+  await expect(page).toHaveURL(/\/order$/);
+  expect(await stored("constructor-order-design")).toEqual(design);
 
-    // С клавиатуры ссылка работает так же; правка переживает обновление страницы и попадает в заказ
-    await preview.focus();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/constructor$/);
-    await page.locator(".layer-hit").click();
-    await page.keyboard.press("Shift+ArrowRight");
-    await expect.poll(async () => (await storedDraft(page))?.layers[0]?.cx).toBe(40);
-    const edited = await layerBox(page);
-    await page.reload();
-    await expect(page.locator(".layer-hit")).toHaveCount(1);
-    expect(await layerBox(page)).toEqual(edited);
+  // С клавиатуры ссылка работает так же; правка переживает обновление страницы и попадает в заказ
+  await preview.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/constructor$/);
+  await page.locator(".layer-hit").click();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(async () => (await storedDraft(page))?.layers[0]?.cx).toBe(40);
+  const edited = await layerBox(page);
+  await page.reload();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  expect(await layerBox(page)).toEqual(edited);
 
-    await addToOrder();
-    await expect(page).toHaveURL(/\/order$/);
-    expect(await stored("constructor-order-design")).toEqual({...design, layers: [{...design.layers[0], cx: 40}]});
-    // Варианты вход из заказа не трогает
-    expect(await stored("constructor-variants")).toEqual(variants);
+  await addToOrder();
+  await expect(page).toHaveURL(/\/order$/);
+  expect(await stored("constructor-order-design")).toEqual({
+    ...design,
+    layers: [{ ...design.layers[0], cx: 40 }],
+  });
+  // Варианты вход из заказа не трогает
+  expect(await stored("constructor-variants")).toEqual(variants);
 });

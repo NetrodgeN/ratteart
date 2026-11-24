@@ -1,153 +1,157 @@
 /* Глянцевая «наклейка»: толстая обводка, объём и блики по углам.
    Цвета задаются переменными в Button.colors.css, размеры — модификаторами ниже. */
 .btn {
-    --btn-border: var(--ink);
-    --btn-lift: 4px;
-    --btn-offset: var(--btn-lift);
+  --btn-border: var(--ink);
+  --btn-lift: 4px;
+  --btn-offset: var(--btn-lift);
 
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .45em;
-    min-height: var(--btn-height);
-    padding: 0 var(--btn-px);
-    font-family: var(--sketch);
-    font-size: var(--btn-font);
-    line-height: 1;
-    white-space: nowrap;
-    color: var(--btn-fg);
-    text-decoration: none;
-    background: var(--btn-bg);
-    border: var(--btn-border-width) solid var(--btn-border);
-    border-radius: var(--btn-radius);
-    box-shadow: inset 0 -5px 0 var(--btn-shade),
-    inset 0 3px 0 rgba(255, 255, 255, .22),
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: var(--btn-height);
+  padding: 0 var(--btn-px);
+  font-family: var(--sketch);
+  font-size: var(--btn-font);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--btn-fg);
+  text-decoration: none;
+  background: var(--btn-bg);
+  border: var(--btn-border-width) solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  box-shadow:
+    inset 0 -5px 0 var(--btn-shade),
+    inset 0 3px 0 rgba(255, 255, 255, 0.22),
     0 var(--btn-offset) 0 var(--btn-border),
-    0 calc(var(--btn-offset) + 2px) 6px rgba(31, 29, 43, .25);
-    transform: translateY(calc(var(--btn-lift) - var(--btn-offset)));
-    cursor: pointer;
-    user-select: none;
+    0 calc(var(--btn-offset) + 2px) 6px rgba(31, 29, 43, 0.25);
+  transform: translateY(calc(var(--btn-lift) - var(--btn-offset)));
+  cursor: pointer;
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .btn {
-        transition: transform .15s, box-shadow .15s;
-    }
+  .btn {
+    transition:
+      transform 0.15s,
+      box-shadow 0.15s;
+  }
 }
 
 /* Блики */
-.btn:before, .btn:after {
-    content: "";
-    position: absolute;
-    background: var(--white);
-    border-radius: 999px;
-    transform: rotate(-35deg);
-    pointer-events: none;
+.btn:before,
+.btn:after {
+  content: "";
+  position: absolute;
+  background: var(--white);
+  border-radius: 999px;
+  transform: rotate(-35deg);
+  pointer-events: none;
 }
 
 .btn:before {
-    width: 15px;
-    height: 6px;
-    left: 7px;
-    top: 9px;
+  width: 15px;
+  height: 6px;
+  left: 7px;
+  top: 9px;
 }
 
 .btn:after {
-    width: 11px;
-    height: 7px;
-    right: 7px;
-    bottom: 8px;
+  width: 11px;
+  height: 7px;
+  right: 7px;
+  bottom: 8px;
 }
 
 /* Состояния */
 @media (hover: hover) {
-    .btn:hover {
-        --btn-offset: calc(var(--btn-lift) / 2);
-    }
+  .btn:hover {
+    --btn-offset: calc(var(--btn-lift) / 2);
+  }
 }
 
 .btn:active {
-    --btn-offset: 0px;
+  --btn-offset: 0px;
 }
 
 .btn:disabled {
-    --btn-offset: var(--btn-lift);
-    cursor: not-allowed;
-    opacity: .5;
-    filter: grayscale(.35);
+  --btn-offset: var(--btn-lift);
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: grayscale(0.35);
 }
 
 .btn__icon {
-    display: inline-flex;
-    font-size: .85em;
+  display: inline-flex;
+  font-size: 0.85em;
 }
 
 .btn--block {
-    display: flex;
-    width: 100%;
+  display: flex;
+  width: 100%;
 }
 
 /* Размеры */
 .btn--sm {
-    --btn-height: 38px;
-    --btn-px: 16px;
-    --btn-font: 17px;
-    --btn-radius: 9px;
-    --btn-border-width: 2.5px;
-    --btn-lift: 3px;
+  --btn-height: 38px;
+  --btn-px: 16px;
+  --btn-font: 17px;
+  --btn-radius: 9px;
+  --btn-border-width: 2.5px;
+  --btn-lift: 3px;
 }
 
 .btn--sm:before {
-    width: 11px;
-    height: 5px;
-    left: 5px;
-    top: 7px;
+  width: 11px;
+  height: 5px;
+  left: 5px;
+  top: 7px;
 }
 
 .btn--sm:after {
-    width: 8px;
-    height: 5px;
-    right: 5px;
-    bottom: 6px;
+  width: 8px;
+  height: 5px;
+  right: 5px;
+  bottom: 6px;
 }
 
 .btn--md {
-    --btn-height: 49px;
-    --btn-px: 24px;
-    --btn-font: 21px;
-    --btn-radius: 11px;
-    --btn-border-width: 3px;
+  --btn-height: 49px;
+  --btn-px: 24px;
+  --btn-font: 21px;
+  --btn-radius: 11px;
+  --btn-border-width: 3px;
 }
 
 .btn--lg {
-    --btn-height: 56px;
-    --btn-px: 28px;
-    --btn-font: 24px;
-    --btn-radius: 12px;
-    --btn-border-width: 3px;
+  --btn-height: 56px;
+  --btn-px: 28px;
+  --btn-font: 24px;
+  --btn-radius: 12px;
+  --btn-border-width: 3px;
 }
 
 .btn--icon {
-    --btn-height: 44px;
-    --btn-px: 0px;
-    --btn-font: 22px;
-    --btn-radius: 10px;
-    --btn-border-width: 2.5px;
-    --btn-lift: 3px;
-    width: var(--btn-height);
+  --btn-height: 44px;
+  --btn-px: 0px;
+  --btn-font: 22px;
+  --btn-radius: 10px;
+  --btn-border-width: 2.5px;
+  --btn-lift: 3px;
+  width: var(--btn-height);
 }
 
 .btn--icon:before {
-    width: 9px;
-    height: 4px;
-    left: 4px;
-    top: 6px;
+  width: 9px;
+  height: 4px;
+  left: 4px;
+  top: 6px;
 }
 
 .btn--icon:after {
-    width: 6px;
-    height: 4px;
-    right: 4px;
-    bottom: 6px;
+  width: 6px;
+  height: 4px;
+  right: 4px;
+  bottom: 6px;
 }
