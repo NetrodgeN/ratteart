@@ -24,6 +24,8 @@
   --white: #fff;
   --black: #000;
   --pink-tint: #fff0f2;
+  /* Текст ошибок: розовый маскота, затемнённый до читаемого (6:1 на бумаге) */
+  --pink-ink: #b3263a;
   --select: #6965db;
 }
 
@@ -50,6 +52,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -63,6 +66,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;

@@ -151,6 +151,10 @@ export interface Order {
    * Запасной канал, если клиент не написал в Telegram
    */
   email?: string | null;
+  /**
+   * Ник без @, если клиент его оставил
+   */
+  telegram?: string | null;
   contact?: string | null;
   phoneModel?: string | null;
   level?: ('easy' | 'medium' | 'hard') | null;
@@ -429,6 +433,7 @@ export interface OrdersSelect<T extends boolean = true> {
   notes?: T;
   name?: T;
   email?: T;
+  telegram?: T;
   contact?: T;
   phoneModel?: T;
   level?: T;

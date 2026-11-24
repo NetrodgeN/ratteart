@@ -41,7 +41,7 @@ export default async function PricesPage() {
             href="/order"
             iconStart={<Icon name="brush" />}
             iconEnd={<Icon name="arrowRight" />}>
-            Перейти к заказу
+            Заказать чехол
           </Button>
         }>
         <p>Уникальный дизайн, сделанный специально для тебя!</p>

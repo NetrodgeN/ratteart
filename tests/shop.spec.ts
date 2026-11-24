@@ -35,8 +35,8 @@ test("покупка готового чехла: заявка с чехлом, 
 
     await page.getByLabel("Как тебя зовут?").fill(name);
     await page.getByLabel("Твоя почта").fill("e2e@example.com");
-    await page.getByLabel(/Согласен\(на\) на обработку/).check();
-    await page.getByRole("button", { name: "отправить заявку" }).click();
+    await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+    await page.getByRole("button", { name: "Отправить Соне" }).click();
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
     const orders = await (

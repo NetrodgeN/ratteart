@@ -6,12 +6,20 @@ import { createBrowserStore } from "@/lib/browserStore";
 export type OrderDraft = {
   name: string;
   email: string;
+  telegram: string;
   phoneModel: string;
   level: string;
   idea: string;
 };
 
-export const EMPTY_DRAFT: OrderDraft = { name: "", email: "", phoneModel: "", level: "", idea: "" };
+export const EMPTY_DRAFT: OrderDraft = {
+  name: "",
+  email: "",
+  telegram: "",
+  phoneModel: "",
+  level: "",
+  idea: "",
+};
 
 const normalize = (stored: unknown): OrderDraft | null => {
   if (typeof stored !== "object" || stored === null) return null;
