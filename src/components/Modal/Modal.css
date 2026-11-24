@@ -1,44 +1,44 @@
 .modal {
-    /* Браузер центрирует <dialog> через margin: auto, а preflight Tailwind обнуляет margin — возвращаем */
-    margin: auto;
-    width: min(400px, calc(100% - 32px));
-    padding: 22px 22px 20px;
-    border: var(--line);
-    border-radius: 18px;
-    background: var(--paper-light);
-    color: var(--ink);
-    box-shadow: 0 4px 0 var(--ink);
+  /* Браузер центрирует <dialog> через margin: auto, а preflight Tailwind обнуляет margin — возвращаем */
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  padding: 22px 22px 20px;
+  border: var(--line);
+  border-radius: 18px;
+  background: var(--paper-light);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 /* Пока окно открыто, страница за ним не прокручивается (scrollbar-gutter в globals.css не даёт ей прыгнуть вбок) */
 html:has(.modal[open]) {
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .modal::backdrop {
-    background: rgba(31, 33, 64, .45);
+  background: rgba(31, 33, 64, 0.45);
 }
 
 /* Класс сильнее глобального h2 — заголовок окна меньше заголовков разделов */
 .modal-title {
-    margin: 0 0 8px;
-    font-family: var(--sketch);
-    font-size: 28px;
-    font-weight: 400;
-    line-height: 1.1;
-    color: var(--navy);
-    text-align: center;
+  margin: 0 0 8px;
+  font-family: var(--sketch);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--navy);
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .modal[open] {
-        animation: modal-in .22s ease-out;
-    }
+  .modal[open] {
+    animation: modal-in 0.22s ease-out;
+  }
 
-    @keyframes modal-in {
-        from {
-            opacity: 0;
-            translate: 0 14px;
-        }
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
     }
+  }
 }

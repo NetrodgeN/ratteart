@@ -5,4 +5,4 @@ export const TELEGRAM_USERNAME = "Sopunka";
 
 /** Ссылка на личку Сони с готовым первым сообщением про номер заказа */
 export const telegramOrderLink = (orderId: number) =>
-    `https://t.me/${TELEGRAM_USERNAME}?text=${encodeURIComponent(`Привет! Мой заказ №${orderId}`)}`;
+  `https://t.me/${TELEGRAM_USERNAME}?text=${encodeURIComponent(`Привет! Мой заказ №${orderId}`)}`;

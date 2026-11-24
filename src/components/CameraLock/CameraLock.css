@@ -1,13 +1,13 @@
 .camera-lock {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .camera-lock-hint {
-    font-family: var(--sketch);
-    font-size: 14px;
-    line-height: 1.15;
-    color: var(--soft-ink);
+  font-family: var(--sketch);
+  font-size: 14px;
+  line-height: 1.15;
+  color: var(--soft-ink);
 }

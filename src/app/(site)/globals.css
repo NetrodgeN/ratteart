@@ -1,130 +1,145 @@
 @import "tailwindcss";
 
 :root {
-    /* Палитра маскота: navy, blue, red, yellow, lavender, cream */
-    --paper: #f8f0df;
-    --paper-light: #fffaf0;
-    --ink: #1f2140;
-    --soft-ink: #4a4d6e;
-    --navy: #2b3580;
-    --sky: #c9dcfa;
-    --lavender: #e2dbfb;
-    --yellow: #ffd33f;
-    --pink: #fa7886;
-    --blue: #45aeea;
-    --mint: #78e0cf;
-    --orange: #ff8b19;
-    --line: 2px solid var(--ink);
-    --sketch: var(--font-neucha), "Neucha", cursive;
-    --body: var(--font-nunito), "Nunito", sans-serif;
-    /* Ширина контента всех страниц (PageLayout) */
-    --page-width: 1120px;
+  /* Палитра маскота: navy, blue, red, yellow, lavender, cream */
+  --paper: #f8f0df;
+  --paper-light: #fffaf0;
+  --ink: #1f2140;
+  --soft-ink: #4a4d6e;
+  --navy: #2b3580;
+  --sky: #c9dcfa;
+  --lavender: #e2dbfb;
+  --yellow: #ffd33f;
+  --pink: #fa7886;
+  --blue: #45aeea;
+  --mint: #78e0cf;
+  --orange: #ff8b19;
+  --line: 2px solid var(--ink);
+  --sketch: var(--font-neucha), "Neucha", cursive;
+  --body: var(--font-nunito), "Nunito", sans-serif;
+  /* Ширина контента всех страниц (PageLayout) */
+  --page-width: 1120px;
 
-    /* Общие нейтрали и выделение: их используют несколько компонентов */
-    --white: #fff;
-    --black: #000;
-    --pink-tint: #fff0f2;
-    --select: #6965db;
+  /* Общие нейтрали и выделение: их используют несколько компонентов */
+  --white: #fff;
+  --black: #000;
+  --pink-tint: #fff0f2;
+  --select: #6965db;
 }
 
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 html {
-    scrollbar-gutter: stable;
+  scrollbar-gutter: stable;
 }
 
 body {
-    margin: 0;
-    background-color: var(--paper);
-    background-image: radial-gradient(rgba(39, 37, 34, .055) .7px, transparent .7px),
-    linear-gradient(90deg, rgba(218, 192, 157, .04), transparent 30%, rgba(218, 192, 157, .05));
-    background-size: 7px 7px, 100% 100%;
-    color: var(--ink);
-    font-family: var(--body);
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(rgba(39, 37, 34, 0.055) 0.7px, transparent 0.7px),
+    linear-gradient(90deg, rgba(218, 192, 157, 0.04), transparent 30%, rgba(218, 192, 157, 0.05));
+  background-size:
+    7px 7px,
+    100% 100%;
+  color: var(--ink);
+  font-family: var(--body);
 }
 
-button, input, textarea {
-    font: inherit;
-    color: inherit;
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-button, a {
-    -webkit-tap-highlight-color: transparent;
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
-    outline: 3px solid var(--blue);
-    outline-offset: 3px;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
 }
 
-h1, h2, h3, p {
-    margin-top: 0;
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
 }
 
 p {
-    text-wrap: pretty;
+  text-wrap: pretty;
 }
 
-h1, h2, h3 {
-    font-family: var(--sketch);
-    text-wrap: balance;
-    font-weight: 400;
+h1,
+h2,
+h3 {
+  font-family: var(--sketch);
+  text-wrap: balance;
+  font-weight: 400;
 }
 
 h2 {
-    font-size: clamp(42px, 5vw, 64px);
-    line-height: 1;
+  font-size: clamp(42px, 5vw, 64px);
+  line-height: 1;
 }
 
 h3 {
-    font-size: 27px;
+  font-size: 27px;
 }
 
 /* Общие утилиты, которые используются в нескольких секциях */
 .paper-panel {
-    border: var(--line);
-    border-radius: 18px 15px 19px 16px;
-    background: rgba(255, 250, 240, .55);
-    box-shadow: 2px 3px 0 rgba(31, 33, 64, .1);
+  border: var(--line);
+  border-radius: 18px 15px 19px 16px;
+  background: rgba(255, 250, 240, 0.55);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.1);
 }
 
 /* Тонкая линия по бокам от центрального элемента (кнопка «наверх», логотип в подвале) */
 .line-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
 }
 
-.line-divider:before, .line-divider:after {
-    content: "";
-    flex: 0 1 140px;
-    border-top: 1.5px solid var(--ink);
+.line-divider:before,
+.line-divider:after {
+  content: "";
+  flex: 0 1 140px;
+  border-top: 1.5px solid var(--ink);
 }
 
 /* Цвет уровня сложности (--level-color): карточки уровней и шапка таблицы цен */
 .level--easy {
-    --level-color: #9fe2ae;
+  --level-color: #9fe2ae;
 }
 
 .level--medium {
-    --level-color: var(--yellow);
+  --level-color: var(--yellow);
 }
 
 .level--hard {
-    --level-color: #ff8f9c;
+  --level-color: #ff8f9c;
 }
 
 @media (max-width: 680px) {
-    h2 {
-        font-size: 42px;
-    }
+  h2 {
+    font-size: 42px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    html {
-        scroll-behavior: smooth;
-    }
+  html {
+    scroll-behavior: smooth;
+  }
 }

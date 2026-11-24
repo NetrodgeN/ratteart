@@ -1,411 +1,425 @@
 .constructor {
-    display: grid;
-    /* Правая колонка не уже 230px: в неё должна влезть строка «маскот + Добавить в заказ» */
-    grid-template-columns: 250px minmax(0, 1fr) 230px;
-    grid-template-areas: "controls preview aside";
-    gap: 16px;
-    margin-top: 16px;
-    align-items: start;
-    /* Раскройный коврик: превью и миниатюры вариантов */
-    --mat-line: rgba(43, 53, 128, .08);
-    --mat-line-major: rgba(43, 53, 128, .17);
-    --mat-tick: rgba(43, 53, 128, .45);
+  display: grid;
+  /* Правая колонка не уже 230px: в неё должна влезть строка «маскот + Добавить в заказ» */
+  grid-template-columns: 250px minmax(0, 1fr) 230px;
+  grid-template-areas: "controls preview aside";
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+  /* Раскройный коврик: превью и миниатюры вариантов */
+  --mat-line: rgba(43, 53, 128, 0.08);
+  --mat-line-major: rgba(43, 53, 128, 0.17);
+  --mat-tick: rgba(43, 53, 128, 0.45);
 }
 
-.constructor-controls, .constructor-aside {
-    display: grid;
-    gap: 14px;
+.constructor-controls,
+.constructor-aside {
+  display: grid;
+  gap: 14px;
 }
 
 .constructor-controls {
-    grid-area: controls;
+  grid-area: controls;
 }
 
 .constructor-aside {
-    grid-area: aside;
+  grid-area: aside;
 }
 
 /* Карточки не распирают колонку своим содержимым (иначе при более широком шрифте вылезают за край) */
 .constructor-aside > * {
-    min-width: 0;
+  min-width: 0;
 }
 
 .constructor-hint {
-    margin: 8px 0 0;
-    font-family: var(--sketch);
-    font-size: 14px;
-    color: var(--soft-ink);
-    text-align: center;
+  margin: 8px 0 0;
+  font-family: var(--sketch);
+  font-size: 14px;
+  color: var(--soft-ink);
+  text-align: center;
 }
 
 /* --- Шаг 1 --- */
 
 .constructor-ranges {
-    margin-top: 12px;
+  margin-top: 12px;
 }
 
 /* --- Шаг 2 --- */
 
 .layer-thumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    min-height: 74px;
-    margin-top: 10px;
-    padding: 8px;
-    /* Пунктир — сюда можно перетащить файл */
-    border: 1.5px dashed var(--soft-ink);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .45);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 74px;
+  margin-top: 10px;
+  padding: 8px;
+  /* Пунктир — сюда можно перетащить файл */
+  border: 1.5px dashed var(--soft-ink);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .layer-thumbs .constructor-hint {
-    margin: auto;
+  margin: auto;
 }
 
-.layer-thumb, .variant {
-    position: relative;
+.layer-thumb,
+.variant {
+  position: relative;
 }
 
-.layer-thumb > button:first-child, .variant > button:first-child {
-    display: block;
-    padding: 0;
-    border: 1.8px solid var(--ink);
-    border-radius: 9px;
-    overflow: hidden;
-    background: var(--paper);
-    cursor: pointer;
-    box-shadow: 2px 2px 0 rgba(31, 33, 64, .14);
+.layer-thumb > button:first-child,
+.variant > button:first-child {
+  display: block;
+  padding: 0;
+  border: 1.8px solid var(--ink);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--paper);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(31, 33, 64, 0.14);
 }
 
 .layer-thumb > button:first-child {
-    width: 50px;
-    height: 58px;
+  width: 50px;
+  height: 58px;
 }
 
 .layer-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .layer-thumb.is-active > button:first-child {
-    outline: 3px solid var(--select);
-    outline-offset: 1px;
+  outline: 3px solid var(--select);
+  outline-offset: 1px;
 }
 
 .layer-thumb-remove {
-    position: absolute;
-    top: -7px;
-    right: -7px;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    border: 1.5px solid var(--ink);
-    border-radius: 50%;
-    background: var(--paper-light);
-    font-size: 11px;
-    cursor: pointer;
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-light);
+  font-size: 11px;
+  cursor: pointer;
 }
 
 /* --- Предпросмотр --- */
 
 .constructor-preview {
-    grid-area: preview;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 12px 12px 18px;
-    border: var(--line);
-    border-radius: 18px 15px 19px 16px;
-    /* Сетка коврика от центра: чехол стоит ровно по линиям */
-    background-color: #d3e1fb;
-    background-image: linear-gradient(to right, var(--mat-line-major) 1px, transparent 1px),
+  grid-area: preview;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 18px;
+  border: var(--line);
+  border-radius: 18px 15px 19px 16px;
+  /* Сетка коврика от центра: чехол стоит ровно по линиям */
+  background-color: #d3e1fb;
+  background-image:
+    linear-gradient(to right, var(--mat-line-major) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line-major) 1px, transparent 1px),
     linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
-    background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
-    background-position: center;
-    box-shadow: 3px 4px 0 rgba(31, 33, 64, .12);
-    overflow: hidden;
+  background-size:
+    80px 80px,
+    80px 80px,
+    16px 16px,
+    16px 16px;
+  background-position: center;
+  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.12);
+  overflow: hidden;
 }
 
 /* Линейка по нижнему краю коврика */
 .constructor-preview::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 12px;
-    /* Плитки той же ширины и от того же центра, что и сетка: штрихи стоят на её линиях */
-    background: linear-gradient(to right, var(--mat-tick) 1.5px, transparent 1.5px) center bottom / 80px 12px repeat-x,
-    linear-gradient(to right, var(--mat-tick) 1px, transparent 1px) center bottom / 16px 6px repeat-x;
-    pointer-events: none;
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  /* Плитки той же ширины и от того же центра, что и сетка: штрихи стоят на её линиях */
+  background:
+    linear-gradient(to right, var(--mat-tick) 1.5px, transparent 1.5px) center bottom / 80px 12px
+      repeat-x,
+    linear-gradient(to right, var(--mat-tick) 1px, transparent 1px) center bottom / 16px 6px
+      repeat-x;
+  pointer-events: none;
 }
 
 .constructor-preview.is-drag-over {
-    outline: 3px dashed var(--select);
-    outline-offset: -8px;
-    background-color: var(--lavender);
+  outline: 3px dashed var(--select);
+  outline-offset: -8px;
+  background-color: var(--lavender);
 }
 
 .preview-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 /* Палитра инструментов: кнопки в одной плашке с разделителями */
 .preview-actions {
-    display: flex;
-    border: var(--line);
-    border-radius: 12px;
-    background: var(--paper-light);
-    box-shadow: 2px 3px 0 rgba(31, 33, 64, .16);
-    overflow: hidden;
+  display: flex;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper-light);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.16);
+  overflow: hidden;
 }
 
 .preview-actions button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--navy);
-    font-size: 20px;
-    cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font-size: 20px;
+  cursor: pointer;
 }
 
 .preview-actions button + button {
-    border-left: 1.5px solid rgba(31, 33, 64, .18);
+  border-left: 1.5px solid rgba(31, 33, 64, 0.18);
 }
 
 /* Рамка фокуса внутри палитры: снаружи её обрезал бы overflow */
 .preview-actions button:focus-visible {
-    outline-offset: -5px;
+  outline-offset: -5px;
 }
 
 .preview-actions button:hover:not(:disabled) {
-    background: rgba(255, 211, 63, .35);
+  background: rgba(255, 211, 63, 0.35);
 }
 
 .preview-actions button:disabled {
-    color: rgba(31, 33, 64, .3);
-    cursor: not-allowed;
+  color: rgba(31, 33, 64, 0.3);
+  cursor: not-allowed;
 }
 
 .preview-actions button[aria-pressed="true"] {
-    background: var(--yellow);
+  background: var(--yellow);
 }
 
 /* Ползунок масштаба или поворота поверх холста, под кнопками */
 .preview-panel {
-    position: absolute;
-    top: 56px;
-    left: 12px;
-    z-index: 2;
-    width: min(300px, calc(100% - 24px));
-    padding: 10px 12px;
-    border: var(--line);
-    border-radius: 14px 12px 15px 12px;
-    background: var(--paper-light);
-    box-shadow: 2px 3px 0 rgba(31, 33, 64, .16);
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  z-index: 2;
+  width: min(300px, calc(100% - 24px));
+  padding: 10px 12px;
+  border: var(--line);
+  border-radius: 14px 12px 15px 12px;
+  background: var(--paper-light);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.16);
 }
 
 .preview-stage {
-    position: relative;
-    flex: none;
-    height: 600px;
-    margin-top: 8px;
-    /* Края картинки за холстом (у .case-canvas overflow: visible) */
-    overflow: hidden;
+  position: relative;
+  flex: none;
+  height: 600px;
+  margin-top: 8px;
+  /* Края картинки за холстом (у .case-canvas overflow: visible) */
+  overflow: hidden;
 }
 
 .preview-empty {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    width: min(190px, 60%);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--soft-ink);
-    font-family: var(--sketch);
-    font-size: 17px;
-    line-height: 1.2;
-    text-align: center;
-    transform: translate(-50%, -50%);
-    cursor: pointer;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(190px, 60%);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft-ink);
+  font-family: var(--sketch);
+  font-size: 17px;
+  line-height: 1.2;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
 }
 
 .constructor-message {
-    margin: 8px 0 0;
-    padding: 8px 12px;
-    position: relative;
-    border: 1.5px solid var(--pink);
-    border-radius: 10px;
-    background: var(--pink-tint);
-    font-size: 13px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  position: relative;
+  border: 1.5px solid var(--pink);
+  border-radius: 10px;
+  background: var(--pink-tint);
+  font-size: 13px;
 }
 
 /* --- Правая колонка --- */
 
 .variants-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 10px;
-    padding: 8px 6px 2px 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 8px 6px 2px 2px;
 }
 
 .variants-list .constructor-hint {
-    grid-column: 1 / -1;
+  grid-column: 1 / -1;
 }
 
 .variant > button:first-child {
-    width: 100%;
-    aspect-ratio: 1 / 1.8;
-    padding: 4px;
-    background-color: #d3e1fb;
-    background-image: linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
+  width: 100%;
+  aspect-ratio: 1 / 1.8;
+  padding: 4px;
+  background-color: #d3e1fb;
+  background-image:
+    linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
-    background-size: 8px 8px;
-    background-position: center;
+  background-size: 8px 8px;
+  background-position: center;
 }
 
 .ready-order {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .ready-mascot {
-    width: 54px;
-    flex: 0 0 auto;
+  width: 54px;
+  flex: 0 0 auto;
 }
 
 .ready-order .btn {
-    flex: 1;
-    --btn-px: 8px;
-    --btn-font: 15px;
-    /* С Neucha влезает в одну строку впритык; если шрифт шире (не загрузился, другая ОС) — перенос, а не вылет за край */
-    min-width: 0;
-    white-space: normal;
-    text-align: center;
+  flex: 1;
+  --btn-px: 8px;
+  --btn-font: 15px;
+  /* С Neucha влезает в одну строку впритык; если шрифт шире (не загрузился, другая ОС) — перенос, а не вылет за край */
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
 }
 
 .ready-note {
-    display: flex;
-    gap: 6px;
-    margin: 12px 0 0;
-    padding: 10px;
-    border: 1.5px dashed rgba(31, 33, 64, .45);
-    border-radius: 10px;
-    background: rgba(255, 250, 240, .6);
-    font-family: var(--sketch);
-    font-size: 14px;
-    line-height: 1.25;
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px;
+  border: 1.5px dashed rgba(31, 33, 64, 0.45);
+  border-radius: 10px;
+  background: rgba(255, 250, 240, 0.6);
+  font-family: var(--sketch);
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 .ready-note svg {
-    flex: 0 0 auto;
-    color: var(--orange);
-    font-size: 18px;
+  flex: 0 0 auto;
+  color: var(--orange);
+  font-size: 18px;
 }
 
 /* Нижнее меню и шторка — только на телефоне */
 .constructor-mobile {
-    display: none;
+  display: none;
 }
 
 @media (max-width: 1024px) {
-    .constructor {
-        grid-template-columns: 250px minmax(0, 1fr);
-        grid-template-areas: "controls preview" "aside aside";
-    }
+  .constructor {
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-areas: "controls preview" "aside aside";
+  }
 
-    .constructor-aside {
-        grid-template-columns: 1fr 1fr;
-        align-items: start;
-    }
+  .constructor-aside {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
 }
 
 @media (max-width: 680px) {
-    .constructor {
-        grid-template-columns: 1fr;
-        grid-template-areas: "preview" "aside";
-    }
+  .constructor {
+    grid-template-columns: 1fr;
+    grid-template-areas: "preview" "aside";
+  }
 
-    /* Шаги, варианты и «Готово?» переезжают в нижнее меню и шторки.
+  /* Шаги, варианты и «Готово?» переезжают в нижнее меню и шторки.
        Предпросмотр занимает всё оставшееся место (высоту страницы задаёт constructor/constructor.css) */
-    .constructor {
-        flex: 1;
-        min-height: 0;
-        grid-template-rows: minmax(0, 1fr);
-        grid-template-areas: "preview";
-        align-items: stretch;
-        margin-top: 10px;
-    }
+  .constructor {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "preview";
+    align-items: stretch;
+    margin-top: 10px;
+  }
 
-    .constructor-controls, .constructor-aside {
-        display: none;
-    }
+  .constructor-controls,
+  .constructor-aside {
+    display: none;
+  }
 
-    .constructor-mobile {
-        display: contents;
-    }
+  .constructor-mobile {
+    display: contents;
+  }
 
-    .constructor-preview {
-        min-height: 0;
-        padding-bottom: 12px;
-    }
+  .constructor-preview {
+    min-height: 0;
+    padding-bottom: 12px;
+  }
 
-    /* Щипок, начатый пальцем рядом с чехлом, тоже не масштабирует страницу (iOS Safari) */
-    .preview-stage {
-        flex: 1;
-        min-height: 0;
-        height: auto;
-        touch-action: none;
-    }
+  /* Щипок, начатый пальцем рядом с чехлом, тоже не масштабирует страницу (iOS Safari) */
+  .preview-stage {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    touch-action: none;
+  }
 
-    /* Инструменты картинки на телефоне — в нижнем меню, ползунки — в шторке */
-    .preview-actions .preview-desktop-only, .preview-panel {
-        display: none;
-    }
+  /* Инструменты картинки на телефоне — в нижнем меню, ползунки — в шторке */
+  .preview-actions .preview-desktop-only,
+  .preview-panel {
+    display: none;
+  }
 
-    /* В левой палитре только инструменты картинки: на телефоне от неё осталась бы пустая рамка */
-    .preview-bar {
-        justify-content: flex-end;
-    }
+  /* В левой палитре только инструменты картинки: на телефоне от неё осталась бы пустая рамка */
+  .preview-bar {
+    justify-content: flex-end;
+  }
 
-    .preview-bar > .preview-actions:first-child {
-        display: none;
-    }
+  .preview-bar > .preview-actions:first-child {
+    display: none;
+  }
 
-    /* Под палец — рекомендуемые 44px */
-    .preview-actions button {
-        width: 46px;
-        height: 44px;
-        font-size: 22px;
-    }
+  /* Под палец — рекомендуемые 44px */
+  .preview-actions button {
+    width: 46px;
+    height: 44px;
+    font-size: 22px;
+  }
 
-    .variants-sheet .variants-list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  .variants-sheet .variants-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* Финиш — тёплая жёлтая карточка */
 .constructor-aside .ready {
-    background: #fff3c9;
+  background: #fff3c9;
 }

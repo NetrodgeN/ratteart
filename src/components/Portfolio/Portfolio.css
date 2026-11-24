@@ -1,37 +1,37 @@
 .portfolio-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
 .portfolio-card {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 5;
-    border: var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--paper-light);
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  border: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper-light);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .portfolio-card .portfolio-photo {
-        transition: transform .4s ease;
-    }
+  .portfolio-card .portfolio-photo {
+    transition: transform 0.4s ease;
+  }
 }
 
 @media (hover: hover) {
-    .portfolio-card:hover .portfolio-photo {
-        transform: scale(1.05);
-    }
+  .portfolio-card:hover .portfolio-photo {
+    transform: scale(1.05);
+  }
 }
 
 @media (max-width: 680px) {
-    .portfolio-grid {
-        gap: 8px;
-    }
+  .portfolio-grid {
+    gap: 8px;
+  }
 
-    .portfolio-card {
-        border-radius: 9px;
-    }
+  .portfolio-card {
+    border-radius: 9px;
+  }
 }

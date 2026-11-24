@@ -1,94 +1,104 @@
 /* Отступы по бокам — как у .page-layout на телефоне, чтобы панель не выходила за ширину контента */
 .constructor-toolbar {
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    z-index: 50;
-    display: flex;
-    gap: 4px;
-    height: var(--constructor-toolbar-height);
-    padding: 5px;
-    border: var(--line);
-    border-radius: 16px;
-    background: var(--paper-light);
-    box-shadow: 0 3px 0 var(--ink);
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  gap: 4px;
+  height: var(--constructor-toolbar-height);
+  padding: 5px;
+  border: var(--line);
+  border-radius: 16px;
+  background: var(--paper-light);
+  box-shadow: 0 3px 0 var(--ink);
 }
 
 /* Панель только для телефона (на десктопе Constructor её прячет).
    Пока она на странице: место под ней в конце страницы, и шторки выезжают над ней */
 @media (max-width: 680px) {
-    body:has(.constructor-toolbar) {
-        --constructor-toolbar-height: 64px;
-        /* Место внизу страницы, занятое панелью */
-        --constructor-toolbar-space: calc(var(--constructor-toolbar-height) + 20px + env(safe-area-inset-bottom));
-        --bottom-sheet-offset: calc(var(--constructor-toolbar-height) + 18px + env(safe-area-inset-bottom));
-        padding-bottom: var(--constructor-toolbar-space);
-    }
+  body:has(.constructor-toolbar) {
+    --constructor-toolbar-height: 64px;
+    /* Место внизу страницы, занятое панелью */
+    --constructor-toolbar-space: calc(
+      var(--constructor-toolbar-height) + 20px + env(safe-area-inset-bottom)
+    );
+    --bottom-sheet-offset: calc(
+      var(--constructor-toolbar-height) + 18px + env(safe-area-inset-bottom)
+    );
+    padding-bottom: var(--constructor-toolbar-space);
+  }
 }
 
 /* Кнопки, кроме последней: если влезают — делят ширину поровну, если нет — листаются пальцем */
 .constructor-toolbar-scroll {
-    display: flex;
-    flex: 1;
-    gap: 4px;
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    /* Край, за которым спрятаны кнопки, затухает (классы ставит ConstructorToolbar) */
-    --fade-left: 0px;
-    --fade-right: 0px;
-    mask-image: linear-gradient(to right, transparent, var(--black) var(--fade-left), var(--black) calc(100% - var(--fade-right)), transparent);
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Край, за которым спрятаны кнопки, затухает (классы ставит ConstructorToolbar) */
+  --fade-left: 0px;
+  --fade-right: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--black) var(--fade-left),
+    var(--black) calc(100% - var(--fade-right)),
+    transparent
+  );
 }
 
 .constructor-toolbar-scroll.has-more-left {
-    --fade-left: 36px;
+  --fade-left: 36px;
 }
 
 .constructor-toolbar-scroll.has-more-right {
-    --fade-right: 36px;
+  --fade-right: 36px;
 }
 
 .constructor-toolbar-scroll::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 
 /* Ширина по подписи: подпись не обрезается, лишнее место делится между кнопками */
 .constructor-toolbar-button {
-    flex: 1 0 auto;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 2px;
-    min-width: 56px;
-    padding: 2px 6px;
-    border: 1.8px solid transparent;
-    border-radius: 11px;
-    background: none;
-    color: var(--navy);
-    font-family: var(--sketch);
-    font-size: 13px;
-    line-height: 1.1;
-    cursor: pointer;
+  flex: 1 0 auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 2px 6px;
+  border: 1.8px solid transparent;
+  border-radius: 11px;
+  background: none;
+  color: var(--navy);
+  font-family: var(--sketch);
+  font-size: 13px;
+  line-height: 1.1;
+  cursor: pointer;
 }
 
 .constructor-toolbar-button[aria-pressed="true"] {
-    border-color: var(--ink);
-    background: var(--sky);
-    color: var(--ink);
+  border-color: var(--ink);
+  background: var(--sky);
+  color: var(--ink);
 }
 
 .constructor-toolbar-button.is-accent {
-    flex: none;
-    padding-inline: 10px;
-    border-color: var(--ink);
-    background: var(--yellow);
-    color: var(--ink);
-    box-shadow: 0 2px 0 var(--ink);
+  flex: none;
+  padding-inline: 10px;
+  border-color: var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .constructor-toolbar-button:disabled {
-    opacity: .4;
-    cursor: not-allowed;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
