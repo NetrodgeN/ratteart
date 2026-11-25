@@ -1,6 +1,6 @@
 #!/bin/sh
 # Перед пушем: 1) запрет пуша в master — изменения попадают туда только через PR (squash merge на GitHub);
-# 2) e2e-тесты (pnpm test) — в CI их нет, это единственное место, где они обязательны.
+# 2) линтер (pnpm lint); 3) e2e-тесты (pnpm test) — в CI их нет, это единственное место, где они обязательны.
 # Ловит любой способ: git push, git push origin HEAD:master, удаление master. Обойти: git push --no-verify
 # Git передаёт на stdin строки: <локальная ссылка> <локальный sha> <удалённая ссылка> <удалённый sha>
 protected="refs/heads/master"
@@ -21,6 +21,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 done
 
 [ "$need_tests" = 1 ] || exit 0
+
+# Линтер быстрый (доли секунды) — сначала он, чтобы не ждать тесты ради очевидной ошибки
+echo "▶ линтер перед пушем…" >&2
+if ! pnpm lint; then
+  echo "✖ Линтер нашёл ошибки — пуш отменён. Повторить: pnpm lint" >&2
+  exit 1
+fi
 
 echo "▶ e2e-тесты перед пушем (нужна база: docker compose up -d)…" >&2
 if ! pnpm test; then

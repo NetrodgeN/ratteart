@@ -1,112 +1,128 @@
 .site-header {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    border: var(--line);
-    border-radius: 14px;
-    padding: 7px;
-    position: relative;
-    z-index: 20;
-    background: rgba(255, 250, 240, .94);
-    box-shadow: 2px 3px 0 rgba(31, 33, 64, .1);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: var(--line);
+  border-radius: 14px;
+  padding: 7px;
+  position: relative;
+  z-index: 20;
+  background: rgba(255, 250, 240, 0.94);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.1);
 }
 
-.header-logo, .header-burger {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 48px;
-    height: 48px;
-    border: var(--line);
-    border-radius: 11px;
-    background: var(--paper-light);
-    color: var(--navy);
-    cursor: pointer;
+.header-logo,
+.header-burger {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border: var(--line);
+  border-radius: 11px;
+  background: var(--paper-light);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.header-logo {
+  overflow: hidden;
+}
+
+.header-avatar {
+  width: 100%;
 }
 
 .header-burger {
-    margin-left: auto;
-    color: var(--ink);
-    padding: 0;
+  margin-left: auto;
+  color: var(--ink);
+  padding: 0;
 }
 
 /* Все пункты в одну строку */
 .header-nav {
-    display: flex;
-    margin-left: auto;
-    gap: 10px;
+  display: flex;
+  margin-left: auto;
+  gap: 10px;
 }
 
-.header-nav a, .header-nav span, .header-dropdown a, .header-dropdown span {
-    color: inherit;
-    text-decoration: none;
-    padding: 2px 10px;
-    border: 1.5px solid transparent;
-    border-radius: 8px;
-    font-family: var(--sketch);
-    font-size: 17px;
-    line-height: 1.15;
-    white-space: nowrap;
+.header-nav a,
+.header-nav span,
+.header-dropdown a,
+.header-dropdown span {
+  color: inherit;
+  text-decoration: none;
+  padding: 2px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  font-family: var(--sketch);
+  font-size: 17px;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
-    .header-nav a:hover, .header-dropdown a:hover {
-        border-color: var(--ink);
-    }
+  .header-nav a:hover,
+  .header-dropdown a:hover {
+    border-color: var(--ink);
+  }
 }
 
-.header-nav a[aria-current="page"], .header-dropdown a[aria-current="page"] {
-    background: var(--yellow);
-    border-color: var(--ink);
+.header-nav a[aria-current="page"],
+.header-dropdown a[aria-current="page"] {
+  background: var(--yellow);
+  border-color: var(--ink);
 }
 
 .is-soon {
-    opacity: .5;
-    cursor: default;
+  opacity: 0.5;
+  cursor: default;
 }
 
 .header-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    min-width: 220px;
-    display: grid;
-    gap: 4px;
-    padding: 10px;
-    border: var(--line);
-    border-radius: 14px;
-    background: var(--paper-light);
-    box-shadow: 3px 4px 0 rgba(31, 33, 64, .15);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: var(--line);
+  border-radius: 14px;
+  background: var(--paper-light);
+  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.15);
 }
 
-.header-dropdown a, .header-dropdown span {
-    font-size: 19px;
-    padding: 6px 12px;
+.header-dropdown a,
+.header-dropdown span {
+  font-size: 19px;
+  padding: 6px 12px;
 }
 
 @media (max-width: 680px) {
-    .site-header {
-        gap: 8px;
-        padding: 6px;
-    }
+  .site-header {
+    gap: 8px;
+    padding: 6px;
+  }
 
-    .header-logo, .header-burger {
-        width: 42px;
-        height: 42px;
-    }
-
+  .header-logo,
+  .header-burger {
+    width: 42px;
+    height: 42px;
+  }
 }
 
 /* Компьютер — меню в шапке, бургер не нужен */
 @media (min-width: 1025px) {
-    .header-burger, .header-dropdown {
-        display: none;
-    }
+  .header-burger,
+  .header-dropdown {
+    display: none;
+  }
 }
 
 /* Планшет и телефон — только бургер */
 @media (max-width: 1024px) {
-    .header-nav {
-        display: none;
-    }
+  .header-nav {
+    display: none;
+  }
 }

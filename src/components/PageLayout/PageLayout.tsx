@@ -5,17 +5,23 @@ import "./PageLayout.css";
 
 /** Общая обёртка страницы: одна ширина для всех страниц, шапка и низ страницы.
     end — что показать внизу: логотип (footer), кнопку «наверх» (backTop) или ничего (none) */
-export default function PageLayout({children, end = "footer", header = true}: {
-    children: React.ReactNode;
-    end?: "footer" | "backTop" | "none";
-    header?: boolean;
+export default function PageLayout({
+  children,
+  end = "footer",
+  header = true,
+}: {
+  children: React.ReactNode;
+  end?: "footer" | "backTop" | "none";
+  header?: boolean;
 }) {
-    return (
-        <main id="top" className="page-layout">
-            {header && <Header/>}
-            {children}
-            {end === "footer" && <Footer/>}
-            {end === "backTop" && <BackTop/>}
-        </main>
-    );
+  return (
+    <main
+      id="top"
+      className="page-layout">
+      {header && <Header />}
+      {children}
+      {end === "footer" && <Footer />}
+      {end === "backTop" && <BackTop />}
+    </main>
+  );
 }

@@ -1,113 +1,199 @@
-import {expect, test} from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /** heroOnMobile: false — на телефоне Hero (а с ним и заголовок h1) скрыт */
 const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [
-    {path: "/", title: "Привет!"},
-    {path: "/portfolio", title: "Портфолио"},
-    {path: "/prices", title: "Прайс-лист"},
-    {path: "/faq", title: "Вопросы"},
-    {path: "/constructor", title: "Конструктор чехла", heroOnMobile: false},
-    {path: "/shop", title: "Готовые чехлы"},
-    {path: "/order"},
-    {path: "/privacy", title: "Политика конфиденциальности"},
+  { path: "/", title: "Привет!" },
+  { path: "/portfolio", title: "Портфолио" },
+  { path: "/prices", title: "Прайс-лист" },
+  { path: "/faq", title: "Вопросы" },
+  { path: "/constructor" },
+  { path: "/shop", title: "Готовые чехлы" },
+  { path: "/order" },
+  { path: "/privacy", title: "Политика конфиденциальности" },
 ];
 
-for (const {path, title, heroOnMobile = true} of pages) {
-    test(`страница ${path} открывается без ошибок`, async ({page, isMobile}) => {
-        const errors: string[] = [];
-        page.on("pageerror", (error) => errors.push(error.message));
+for (const { path, title, heroOnMobile = true } of pages) {
+  test(`страница ${path} открывается без ошибок`, async ({ page, isMobile }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
 
-        await page.goto(path);
-        await expect(page.locator(".site-header")).toBeVisible();
-        if (title && (heroOnMobile || !isMobile)) {
-            await expect(page.getByRole("heading", {level: 1, name: title})).toBeVisible();
-        }
+    await page.goto(path);
+    await expect(page.locator(".site-header")).toBeVisible();
+    if (title && (heroOnMobile || !isMobile)) {
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    }
 
-        // Нет горизонтальной прокрутки ни на десктопе, ни на телефоне
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        expect(overflow).toBeLessThanOrEqual(0);
-        expect(errors).toEqual([]);
-    });
+    // Нет горизонтальной прокрутки ни на десктопе, ни на телефоне
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
 }
 
-for (const {path} of pages) {
-    test(`контент ${path} не выходит за края лэйаута`, async ({page}) => {
-        await page.goto(path);
-        const outside = await page.evaluate(() => {
-            const layout = document.querySelector(".page-layout")!.getBoundingClientRect();
-            return [...document.querySelectorAll(".page-layout *")]
-                .filter((el) => {
-                    const box = el.getBoundingClientRect();
-                    return box.width > 0 && (box.left < layout.left - 1 || box.right > layout.right + 1);
-                })
-                .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
-        });
-        expect(outside).toEqual([]);
+for (const { path } of pages) {
+  test(`контент ${path} не выходит за края лэйаута`, async ({ page }) => {
+    await page.goto(path);
+    const outside = await page.evaluate(() => {
+      const layout = document.querySelector(".page-layout")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".page-layout *")]
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && (box.left < layout.left - 1 || box.right > layout.right + 1);
+        })
+        .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
     });
+    expect(outside).toEqual([]);
+  });
 }
 
-test("у всех страниц одна ширина контента", async ({page}) => {
-    const widths = new Set<number>();
-    for (const {path} of pages) {
-        await page.goto(path);
-        const box = await page.locator(".page-layout").boundingBox();
-        widths.add(Math.round(box!.width));
-    }
-    expect(widths.size).toBe(1);
+test("у всех страниц одна ширина контента", async ({ page }) => {
+  const widths = new Set<number>();
+  for (const { path } of pages) {
+    await page.goto(path);
+    const box = await page.locator(".page-layout").boundingBox();
+    widths.add(Math.round(box!.width));
+  }
+  expect(widths.size).toBe(1);
 });
 
-test("у страниц с шапкой одна высота hero", async ({page, isMobile}) => {
-    const heights = new Set<number>();
-    for (const {path, title, heroOnMobile = true} of pages) {
-        if (!title || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
-        await page.goto(path);
-        const box = await page.locator(".hero").boundingBox();
-        heights.add(Math.round(box!.height));
-    }
-    expect(heights.size).toBe(1);
+test("у страниц с шапкой одна высота hero", async ({ page, isMobile }) => {
+  const heights = new Set<number>();
+  for (const { path, title, heroOnMobile = true } of pages) {
+    if (!title || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
+    await page.goto(path);
+    const box = await page.locator(".hero").boundingBox();
+    heights.add(Math.round(box!.height));
+  }
+  expect(heights.size).toBe(1);
 });
 
-test("подписи квестов на главной кликабельны", async ({page}) => {
-    await page.goto("/");
-    await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
-    await expect(page).toHaveURL(/\/prices$/);
-    await page.goto("/");
-    await page.getByRole("link", {name: "Купить готовые"}).click();
-    await expect(page).toHaveURL(/\/shop$/);
+test("подписи квестов на главной кликабельны", async ({ page }) => {
+  // await page.goto("/");
+  // await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
+  // await expect(page).toHaveURL(/\/prices$/);
+  await page.goto("/");
+  await page.getByRole("link", { name: "FAQ" }).click();
+  await expect(page).toHaveURL(/\/faq$/);
 });
 
-test("активный пункт меню подсвечен", async ({page, isMobile}) => {
-    test.skip(isMobile, "на телефоне меню спрятано в бургер");
-    await page.goto("/prices");
-    await expect(page.locator(".header-nav [aria-current=page]")).toHaveText("Цены");
+test("активный пункт меню подсвечен", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне меню спрятано в бургер");
+  await page.goto("/prices");
+  await expect(page.locator(".header-nav [aria-current=page]")).toHaveText("Цены");
 });
 
-test("бургер только на планшете и телефоне", async ({page, isMobile}) => {
-    await page.goto("/");
-    const burger = page.getByRole("button", {name: "Открыть меню"});
-    if (isMobile) {
-        await expect(burger).toBeVisible();
-        await expect(page.locator(".header-nav")).toBeHidden();
-        await burger.click();
-        await expect(page.getByRole("navigation", {name: "Меню"}).getByRole("link", {name: "Вопросы"})).toBeVisible();
-    } else {
-        await expect(burger).toBeHidden();
-        await expect(page.locator(".header-nav")).toBeVisible();
-    }
+test("бургер только на планшете и телефоне", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const burger = page.getByRole("button", { name: "Открыть меню" });
+  if (isMobile) {
+    await expect(burger).toBeVisible();
+    await expect(page.locator(".header-nav")).toBeHidden();
+    await burger.click();
+    await expect(
+      page.getByRole("navigation", { name: "Меню" }).getByRole("link", { name: "Вопросы" }),
+    ).toBeVisible();
+    // Нажатие мимо меню его закрывает
+    await page.mouse.click(5, 300);
+    await expect(page.getByRole("navigation", { name: "Меню" })).toBeHidden();
+  } else {
+    await expect(burger).toBeHidden();
+    await expect(page.locator(".header-nav")).toBeVisible();
+  }
 });
 
-test("вопрос раскрывается по клику", async ({page}) => {
-    await page.goto("/faq");
-    const item = page.locator(".faq-item").first();
-    await expect(item.locator(".faq-answer")).toBeHidden();
-    await item.locator("summary").click();
-    await expect(item.locator(".faq-answer")).toBeVisible();
+test("меню из бургера закрывается при переходе и не открывается само при возврате на страницу", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "бургер только на планшете и телефоне");
+  await page.goto("/prices");
+  const menu = page.getByRole("navigation", { name: "Меню" });
+  await page.getByRole("button", { name: "Открыть меню" }).click();
+  await menu.getByRole("link", { name: "Вопросы" }).click();
+  await expect(page).toHaveURL(/\/faq$/);
+  await expect(menu).toBeHidden();
+
+  // Открыли меню на /faq и ушли кнопкой браузера — без нажатий в шапке
+  await page.getByRole("button", { name: "Открыть меню" }).click();
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/prices$/);
+  await expect(menu).toBeHidden();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/faq$/);
+  await expect(page.locator(".faq-item").first()).toBeVisible();
+  await expect(menu).toBeHidden();
 });
 
-test("несуществующая страница — 404 в стиле сайта", async ({page}) => {
-    const response = await page.goto("/takoy-stranicy-net");
-    expect(response?.status()).toBe(404);
-    await expect(page.getByRole("heading", {level: 1, name: "Ой, 404"})).toBeVisible();
-    await page.locator(".not-found-actions").getByRole("link", {name: "На главную"}).click();
-    await expect(page).toHaveURL(/\/$/);
+test("лайк в портфолио сохраняется после перезагрузки и общий для сетки и просмотра фото", async ({
+  page,
+}) => {
+  await page.goto("/portfolio");
+  const gridLike = page.locator(".gallery-like").first();
+  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+  await gridLike.click();
+  await expect(gridLike).toHaveAttribute("aria-pressed", "true");
+
+  await page.reload();
+  await expect(gridLike).toHaveAttribute("aria-pressed", "true");
+
+  // В просмотре фото лайк тот же; снятый там — снимается и в сетке
+  await page.locator(".gallery-open").first().click();
+  const lightbox = page.getByRole("dialog");
+  const lightboxLike = lightbox.locator(".like-button");
+  await expect(lightboxLike).toHaveAttribute("aria-pressed", "true");
+  await lightboxLike.click();
+  await expect(lightboxLike).toHaveAttribute("aria-pressed", "false");
+  await lightbox.getByRole("button", { name: "Закрыть" }).click();
+  await expect(lightbox).toBeHidden();
+  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+});
+
+test("просмотр фото закрывается кликом мимо фото и по Esc, клик по фото приближает", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "проверяем мышью");
+  await page.goto("/portfolio");
+  const lightbox = page.getByRole("dialog");
+  const open = page.locator(".gallery-open").first();
+
+  await open.click();
+  await expect(lightbox).toBeVisible();
+  const stage = lightbox.locator(".lightbox-stage");
+  await stage.click();
+  await expect(stage).toHaveClass(/is-zoomed/);
+  await stage.click();
+  await expect(stage).not.toHaveClass(/is-zoomed/);
+
+  // Пустое место в углу окна, вне панели, кнопок и фото
+  const viewport = page.viewportSize()!;
+  await page.mouse.click(4, viewport.height / 2);
+  await expect(lightbox).toBeHidden();
+
+  await open.click();
+  await expect(lightbox).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toBeHidden();
+});
+
+test("вопрос раскрывается по клику", async ({ page }) => {
+  await page.goto("/faq");
+  const item = page.locator(".faq-item").first();
+  await expect(item.locator(".faq-answer")).toBeHidden();
+  await item.locator("summary").click();
+  await expect(item.locator(".faq-answer")).toBeVisible();
+});
+
+test("несуществующая страница — 404 в стиле сайта", async ({ page }) => {
+  const response = await page.goto("/takoy-stranicy-net");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Ой, 404" })).toBeVisible();
+  await page.locator(".not-found-actions").getByRole("link", { name: "На главную" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

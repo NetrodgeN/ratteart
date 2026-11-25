@@ -1,128 +1,128 @@
 .product-card {
-    display: flex;
-    flex-direction: column;
-    border: var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--paper-light);
-    box-shadow: 2px 3px 0 rgba(31, 33, 64, .12);
+  display: flex;
+  flex-direction: column;
+  border: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper-light);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.12);
 }
 
 .product-card-photo {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    border-bottom: var(--line);
-    overflow: hidden;
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-bottom: var(--line);
+  overflow: hidden;
 }
 
 .product-card-photo img {
-    object-fit: cover;
+  object-fit: cover;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .product-card-photo img {
-        transition: transform .4s ease;
-    }
+  .product-card-photo img {
+    transition: transform 0.4s ease;
+  }
 }
 
 @media (hover: hover) {
-    .product-card:hover .product-card-photo img {
-        transform: scale(1.04);
-    }
+  .product-card:hover .product-card-photo img {
+    transform: scale(1.04);
+  }
 }
 
 .product-card-status {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    padding: 3px 10px;
-    border: 1.8px solid var(--ink);
-    border-radius: 999px;
-    background: var(--mint);
-    font-family: var(--sketch);
-    font-size: 15px;
-    line-height: 1.2;
-    transform: rotate(-3deg);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border: 1.8px solid var(--ink);
+  border-radius: 999px;
+  background: var(--mint);
+  font-family: var(--sketch);
+  font-size: 15px;
+  line-height: 1.2;
+  transform: rotate(-3deg);
 }
 
 .product-card--reserved .product-card-status {
-    background: var(--yellow);
+  background: var(--yellow);
 }
 
 .product-card--sold .product-card-status {
-    background: var(--pink);
+  background: var(--pink);
 }
 
 /* Проданный чехол остаётся на витрине как пример, но приглушён */
 .product-card--sold .product-card-photo img {
-    filter: grayscale(.6);
-    opacity: .75;
+  filter: grayscale(0.6);
+  opacity: 0.75;
 }
 
 .product-card-body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 14px 14px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 14px;
 }
 
 .product-card h3 {
-    margin: 0;
-    font-size: 23px;
-    line-height: 1.1;
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.1;
 }
 
 .product-card-model {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    color: var(--soft-ink);
-    font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--soft-ink);
+  font-size: 15px;
 }
 
 .product-card-text {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.35;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .product-card-buy {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: auto;
-    padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
 }
 
 .product-card-buy b {
-    font-variant-numeric: tabular-nums;
-    font-family: var(--sketch);
-    font-size: 24px;
-    white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--sketch);
+  font-size: 24px;
+  white-space: nowrap;
 }
 
 @media (max-width: 680px) {
-    .product-card-body {
-        padding: 10px;
-    }
+  .product-card-body {
+    padding: 10px;
+  }
 
-    .product-card h3 {
-        font-size: 19px;
-    }
+  .product-card h3 {
+    font-size: 19px;
+  }
 
-    .product-card-text {
-        display: none;
-    }
+  .product-card-text {
+    display: none;
+  }
 
-    .product-card-buy {
-        flex-direction: column;
-        align-items: stretch;
-    }
+  .product-card-buy {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-    .product-card-buy b {
-        font-size: 20px;
-    }
+  .product-card-buy b {
+    font-size: 20px;
+  }
 }

@@ -1,88 +1,58 @@
-.case-art {
-    position: relative;
-    border: var(--line);
-    border-radius: 21px 23px 25px 22px;
-    box-shadow: 7px 8px 0 rgba(39, 37, 34, .17);
-    overflow: hidden;
-    display: grid;
-    place-items: center;
+/* Корневой <svg> чехла — общий для миниатюры (CasePreview) и редактора (CaseEditor) */
+.case-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
 }
 
-.case-mint {
-    background: var(--mint);
+/* Прозрачный чехол без картинки */
+.case-base {
+  fill: #f2eee6;
 }
 
-.case-coral {
-    background: var(--coral);
+.case-outline {
+  fill: none;
+  stroke: var(--ink);
 }
 
-.case-lilac {
-    background: var(--lilac);
+/* Рамка чехла — как тёмный силиконовый бортик */
+.case-frame {
+  fill: none;
+  stroke: #2e3040;
 }
 
-.case-camera {
-    position: absolute;
-    width: 43px;
-    height: 42px;
-    left: 10px;
-    top: 11px;
-    border: 1.7px solid var(--ink);
-    background: var(--paper-light);
-    border-radius: 11px;
+/* Маска картинки: белое — где видно картинку, чёрное — вырез */
+.mask-open {
+  fill: var(--white);
 }
 
-.case-camera i {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: var(--ink);
-    border-radius: 50%;
-    top: 6px;
-    left: 6px;
+.mask-hole {
+  fill: var(--black);
 }
 
-.case-camera i:nth-child(2) {
-    top: 22px;
-    left: 23px;
+.camera-rim {
+  fill: #e4ded2;
+  stroke: #b9b0a0;
+  stroke-width: 0.3;
 }
 
-.case-art strong {
-    font-family: var(--sketch);
-    font-size: 72px;
-    text-shadow: 3px 3px 0 var(--paper-light);
-    transform: rotate(-7deg);
+.camera-hole {
+  fill: #262833;
 }
 
-.case-wave {
-    position: absolute;
-    width: 140%;
-    height: 90px;
-    border: 3px solid var(--ink);
-    border-radius: 50%;
-    bottom: -61px;
-    transform: rotate(-8deg);
-    background: var(--yellow);
+.camera-lens {
+  fill: #0d0e14;
+  stroke: #5b5f72;
+  stroke-width: 0.5;
 }
 
-.case-spark {
-    position: absolute;
-    font-family: var(--sketch);
-    font-size: 25px;
+.camera-glass {
+  fill: #2c3352;
 }
 
-.spark-a {
-    right: 22px;
-    top: 54px;
-}
-
-.spark-b {
-    left: 26px;
-    bottom: 75px;
-    font-size: 40px;
-}
-
-@media (max-width: 680px) {
-    .case-art strong {
-        font-size: 35px;
-    }
+.camera-glint {
+  fill: #c9d4ff;
+  opacity: 0.7;
 }

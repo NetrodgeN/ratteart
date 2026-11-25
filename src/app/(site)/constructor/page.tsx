@@ -1,34 +1,36 @@
-import type {Metadata} from "next";
+import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
-import Constructor from "@/components/Constructor/Constructor";
-import Hero from "@/components/Hero/Hero";
+import ConstructorLoader from "@/components/Constructor/ConstructorLoader";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
 import "./constructor.css";
 
 export const metadata: Metadata = {
-    title: "Конструктор · Кастомные чехлы",
+  title: "Конструктор · Кастомные чехлы",
 };
 
 export default function ConstructorPage() {
-    return (
-        <PageLayout>
-            <Hero title="Конструктор чехла" mascot="cool" hideOnMobile bubble="Настрой всё под себя! Это просто!">
-                <p>Загрузи свою картинку, размести её на чехле и посмотри, как будет выглядеть!</p>
-            </Hero>
-            <Constructor/>
-            <MascotBanner
-                mascot="oops"
-                inline
-                action={<Button color="yellow" href="/order" iconStart={<Icon name="mail"/>}>Написать</Button>}
-            >
-                <p className="constructor-tip-title">Полезно знать!</p>
-                <p>
-                    Чем выше сложность рисунка, тем больше времени требуется на его создание.
-                    Если у тебя есть вопросы — напиши нам, мы с радостью поможем!
-                </p>
-            </MascotBanner>
-        </PageLayout>
-    );
+  return (
+    <PageLayout>
+      <ConstructorLoader />
+      <MascotBanner
+        mascot="oops"
+        inline
+        action={
+          <Button
+            color="yellow"
+            href="/order"
+            iconStart={<Icon name="mail" />}>
+            Написать
+          </Button>
+        }>
+        <p className="constructor-tip-title">Полезно знать!</p>
+        <p>
+          Чем выше сложность рисунка, тем больше времени требуется на его создание. Если у тебя есть
+          вопросы — напиши мне, я с радостью помогу!
+        </p>
+      </MascotBanner>
+    </PageLayout>
+  );
 }

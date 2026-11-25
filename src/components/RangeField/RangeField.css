@@ -1,30 +1,38 @@
 .range-field {
-    display: grid;
-    gap: 4px;
-    font-family: var(--sketch);
-    font-size: 14px;
-    color: var(--soft-ink);
+  display: grid;
+  gap: 4px;
+  font-family: var(--sketch);
+  font-size: 14px;
+  color: var(--soft-ink);
 }
 
 .range-field + .range-field {
-    margin-top: 10px;
+  margin-top: 10px;
 }
 
 .range-field-label {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .range-field-label b {
-    font-variant-numeric: tabular-nums;
-    font-family: var(--body);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .range-field input {
-    width: 100%;
-    accent-color: var(--yellow);
+  width: 100%;
+  accent-color: var(--yellow);
+}
+
+.range-field.is-disabled {
+  opacity: 0.45;
+}
+
+.range-field input:disabled {
+  cursor: not-allowed;
 }

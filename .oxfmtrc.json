@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleAttributePerLine": true,
+  "objectWrap": "preserve",
+  "experimentalOperatorPosition": "start",
+  "trailingComma": "all",
+  "bracketSameLine": true,
+  "ignorePatterns": [
+    "**/*.md",
+    "docs/**",
+    "openspec/**",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".kilo/**",
+    "src/app/(payload)/**",
+    "src/payload-types.ts",
+    "next-env.d.ts",
+    "package.json",
+    "pnpm-lock.yaml"
+  ]
+}

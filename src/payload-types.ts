@@ -140,12 +140,22 @@ export interface UserAuthOperations {
 export interface Order {
   id: number;
   status: 'new' | 'discussion' | 'sketch' | 'painting' | 'ready' | 'shipped' | 'cancelled';
+  attention?: string | null;
+  productWarning?: string | null;
   /**
    * Клиент их не видит
    */
   notes?: string | null;
   name: string;
-  contact: string;
+  /**
+   * Запасной канал, если клиент не написал в Telegram
+   */
+  email?: string | null;
+  /**
+   * Ник без @, если клиент его оставил
+   */
+  telegram?: string | null;
+  contact?: string | null;
   phoneModel?: string | null;
   level?: ('easy' | 'medium' | 'hard') | null;
   /**
@@ -155,6 +165,7 @@ export interface Order {
   idea: string;
   preview?: (number | null) | OrderFile;
   sources?: (number | OrderFile)[] | null;
+  references?: (number | OrderFile)[] | null;
   design?:
     | {
         [k: string]: unknown;
@@ -417,8 +428,12 @@ export interface PayloadMigration {
  */
 export interface OrdersSelect<T extends boolean = true> {
   status?: T;
+  attention?: T;
+  productWarning?: T;
   notes?: T;
   name?: T;
+  email?: T;
+  telegram?: T;
   contact?: T;
   phoneModel?: T;
   level?: T;
@@ -426,6 +441,7 @@ export interface OrdersSelect<T extends boolean = true> {
   idea?: T;
   preview?: T;
   sources?: T;
+  references?: T;
   design?: T;
   consentAt?: T;
   updatedAt?: T;

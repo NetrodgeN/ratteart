@@ -1,50 +1,50 @@
-import {postgresAdapter} from "@payloadcms/db-postgres";
-import {lexicalEditor} from "@payloadcms/richtext-lexical";
-import {ru} from "@payloadcms/translations/languages/ru";
+import { postgresAdapter } from "@payloadcms/db-postgres";
+import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { ru } from "@payloadcms/translations/languages/ru";
 import path from "path";
-import {buildConfig} from "payload";
+import { buildConfig } from "payload";
 import sharp from "sharp";
-import {fileURLToPath} from "url";
-import {FaqTopics} from "./collections/FaqTopics";
-import {Media} from "./collections/Media";
-import {OrderFiles} from "./collections/OrderFiles";
-import {Orders} from "./collections/Orders";
-import {Portfolio} from "./collections/Portfolio";
-import {Products} from "./collections/Products";
-import {Reviews} from "./collections/Reviews";
-import {Users} from "./collections/Users";
-import {Prices} from "./globals/Prices";
+import { fileURLToPath } from "url";
+import { FaqTopics } from "./collections/FaqTopics";
+import { Media } from "./collections/Media";
+import { OrderFiles } from "./collections/OrderFiles";
+import { Orders } from "./collections/Orders";
+import { Portfolio } from "./collections/Portfolio";
+import { Products } from "./collections/Products";
+import { Reviews } from "./collections/Reviews";
+import { Users } from "./collections/Users";
+import { Prices } from "./globals/Prices";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default buildConfig({
-    admin: {
-        user: Users.slug,
-        importMap: {
-            baseDir: path.resolve(dirname),
-        },
-        meta: {
-            titleSuffix: " · Кастомные чехлы",
-        },
-        // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
-        dateFormat: "dd.MM.yyyy, HH:mm",
+  admin: {
+    user: Users.slug,
+    importMap: {
+      baseDir: path.resolve(dirname),
     },
-    // Админка только на русском — ей пользуется художник
-    i18n: {
-        supportedLanguages: {ru},
-        fallbackLanguage: "ru",
+    meta: {
+      titleSuffix: " · Кастомные чехлы",
     },
-    collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
-    globals: [Prices],
-    editor: lexicalEditor(),
-    secret: process.env.PAYLOAD_SECRET || "",
-    typescript: {
-        outputFile: path.resolve(dirname, "payload-types.ts"),
+    // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
+    dateFormat: "dd.MM.yyyy, HH:mm",
+  },
+  // Админка только на русском — ей пользуется художник
+  i18n: {
+    supportedLanguages: { ru },
+    fallbackLanguage: "ru",
+  },
+  collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
+  globals: [Prices],
+  editor: lexicalEditor(),
+  secret: process.env.PAYLOAD_SECRET || "",
+  typescript: {
+    outputFile: path.resolve(dirname, "payload-types.ts"),
+  },
+  db: postgresAdapter({
+    pool: {
+      connectionString: process.env.DATABASE_URL || "",
     },
-    db: postgresAdapter({
-        pool: {
-            connectionString: process.env.DATABASE_URL || "",
-        },
-    }),
-    sharp,
+  }),
+  sharp,
 });

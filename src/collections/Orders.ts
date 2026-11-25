@@ -1,107 +1,226 @@
-import type {CollectionConfig} from "payload";
-import {isAdmin, isLoggedIn} from "../access";
+import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
+import { releaseProduct, switchProductStatus } from "../lib/productStatus";
+import { isAdmin, isLoggedIn } from "../access";
 
 export const orderStatuses = [
-    {label: "Новый", value: "new"},
-    {label: "Обсуждение", value: "discussion"},
-    {label: "Эскиз", value: "sketch"},
-    {label: "Роспись", value: "painting"},
-    {label: "Готов", value: "ready"},
-    {label: "Отправлен", value: "shipped"},
-    {label: "Отменён", value: "cancelled"},
+  { label: "Новый", value: "new" },
+  { label: "Обсуждение", value: "discussion" },
+  { label: "Эскиз", value: "sketch" },
+  { label: "Роспись", value: "painting" },
+  { label: "Готов", value: "ready" },
+  { label: "Отправлен", value: "shipped" },
+  { label: "Отменён", value: "cancelled" },
 ];
 
 export const orderLevels = [
-    {label: "Лёгкий", value: "easy"},
-    {label: "Средний", value: "medium"},
-    {label: "Сложный", value: "hard"},
+  { label: "Лёгкий", value: "easy" },
+  { label: "Средний", value: "medium" },
+  { label: "Сложный", value: "hard" },
 ];
+
+/** Через сколько суток заказ в статусе «Новый» помечается «Клиент не написал?» */
+export const NO_REPLY_DAYS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const relationId = (value: unknown): number | undefined => {
+  if (typeof value === "number") return value;
+  if (value && typeof value === "object" && "id" in value && typeof value.id === "number")
+    return value.id;
+  return undefined;
+};
+
+/**
+ * Готовый чехол следует за отменой заказа: «Отменён» возвращает его из брони на витрину,
+ * выход из «Отменён» бронирует снова. Проданный чехол и бронь другого активного заказа не трогаем
+ */
+const syncProductWithCancel: CollectionBeforeChangeHook = async ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  if (operation !== "update" || !originalDoc) return data;
+  const before = originalDoc.status;
+  const after = data.status ?? before;
+  if (before === after) return data;
+
+  const productId = relationId(data.product ?? originalDoc.product);
+  if (!productId) return data;
+
+  if (after === "cancelled") {
+    // Предупреждение значит, что при выходе из прошлой отмены чехол уже был занят: бронь не наша, не снимаем
+    if (originalDoc.productWarning) {
+      data.productWarning = null;
+      return data;
+    }
+    // Не снимаем, если чехол нужен другому активному заказу (например, второй заказ на него завели в админке)
+    await releaseProduct(req, productId, originalDoc.id);
+    data.productWarning = null;
+  } else if (before === "cancelled") {
+    if (await switchProductStatus(req, productId, "available", "reserved")) {
+      data.productWarning = null;
+    } else {
+      const product = await req.payload.findByID({
+        collection: "products",
+        id: productId,
+        depth: 0,
+        disableErrors: true,
+        req,
+      });
+      const title = product?.title ? `«${product.title}» ` : "";
+      data.productWarning = `Чехол ${title}уже недоступен — договоритесь с клиентом о другом`;
+    }
+  }
+  return data;
+};
 
 /** Заказы с сайта. Создаются формой /order (Server Action), читают и меняют только вошедшие в админку */
 export const Orders: CollectionConfig = {
-    slug: "orders",
-    labels: {singular: "Заказ", plural: "Заказы"},
-    admin: {
-        useAsTitle: "name",
-        defaultColumns: ["name", "contact", "status", "createdAt"],
-        group: "Заказы",
+  slug: "orders",
+  labels: { singular: "Заказ", plural: "Заказы" },
+  admin: {
+    useAsTitle: "name",
+    defaultColumns: ["id", "name", "email", "status", "attention", "createdAt"],
+    listSearchableFields: ["id", "name", "email"],
+    group: "Заказы",
+  },
+  defaultSort: "-createdAt",
+  hooks: {
+    beforeChange: [syncProductWithCancel],
+  },
+  access: {
+    create: isLoggedIn,
+    read: isLoggedIn,
+    update: isLoggedIn,
+    delete: isAdmin,
+  },
+  fields: [
+    {
+      name: "status",
+      label: "Статус",
+      type: "select",
+      required: true,
+      defaultValue: "new",
+      options: orderStatuses,
+      index: true,
+      admin: { position: "sidebar" },
     },
-    defaultSort: "-createdAt",
-    access: {
-        create: isLoggedIn,
-        read: isLoggedIn,
-        update: isLoggedIn,
-        delete: isAdmin,
+    {
+      // Считается при чтении: хранить нечего, а дата «старше трёх суток» меняется сама собой
+      name: "attention",
+      label: "Внимание",
+      type: "text",
+      virtual: true,
+      admin: { position: "sidebar", readOnly: true, condition: (data) => Boolean(data?.attention) },
+      hooks: {
+        afterRead: [
+          ({ siblingData }) => {
+            const created = Date.parse(siblingData?.createdAt ?? "");
+            const stale =
+              siblingData?.status === "new" && created < Date.now() - NO_REPLY_DAYS * DAY_MS;
+            return stale ? "Клиент не написал?" : "";
+          },
+        ],
+      },
     },
-    fields: [
+    {
+      name: "productWarning",
+      label: "Готовый чехол",
+      // textarea, а не text: длинное предупреждение в узком сайдбаре иначе обрезается
+      type: "textarea",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        condition: (data) => Boolean(data?.productWarning),
+      },
+    },
+    {
+      name: "notes",
+      label: "Заметки художника",
+      type: "textarea",
+      admin: { position: "sidebar", description: "Клиент их не видит" },
+    },
+    {
+      type: "row",
+      fields: [
+        { name: "name", label: "Имя", type: "text", required: true },
         {
-            name: "status",
-            label: "Статус",
-            type: "select",
-            required: true,
-            defaultValue: "new",
-            options: orderStatuses,
-            index: true,
-            admin: {position: "sidebar"},
+          // Обязателен для новых заявок (проверяет Server Action); у старых заказов пуст — у них есть «Контакт»
+          name: "email",
+          label: "Email",
+          type: "email",
+          admin: { description: "Запасной канал, если клиент не написал в Telegram" },
         },
         {
-            name: "notes",
-            label: "Заметки художника",
-            type: "textarea",
-            admin: {position: "sidebar", description: "Клиент их не видит"},
+          // Необязателен: клиент сам пишет Соне, а ник нужен, чтобы найти его, если не написал
+          name: "telegram",
+          label: "Telegram",
+          type: "text",
+          admin: { description: "Ник без @, если клиент его оставил" },
         },
-        {
-            type: "row",
-            fields: [
-                {name: "name", label: "Имя", type: "text", required: true},
-                {name: "contact", label: "Контакт", type: "text", required: true},
-            ],
-        },
-        {
-            type: "row",
-            fields: [
-                {name: "phoneModel", label: "Модель телефона", type: "text"},
-                {name: "level", label: "Уровень сложности", type: "select", options: orderLevels},
-            ],
-        },
-        {
-            name: "product",
-            label: "Готовый чехол",
-            type: "relationship",
-            relationTo: "products",
-            admin: {description: "Заполнено, если клиент покупает готовый чехол с витрины /shop"},
-        },
-        {name: "idea", label: "Идея", type: "textarea", required: true},
-        {
-            name: "preview",
-            label: "Превью макета из конструктора",
-            type: "upload",
-            relationTo: "order-files",
-        },
-        {
-            name: "sources",
-            label: "Картинки клиента из конструктора",
-            type: "upload",
-            relationTo: "order-files",
-            hasMany: true,
-        },
-        {
-            // Технические данные макета: художнику обычно хватает превью, поэтому свёрнуто
-            type: "collapsible",
-            label: "Макет: размеры и расположение картинок",
-            admin: {initCollapsed: true},
-            fields: [{name: "design", label: "Макет", type: "json", admin: {readOnly: true}}],
-        },
-        {
-            name: "consentAt",
-            label: "Согласие на обработку персональных данных",
-            type: "date",
-            required: true,
-            admin: {
-                readOnly: true,
-                position: "sidebar",
-                date: {pickerAppearance: "dayAndTime", displayFormat: "dd.MM.yyyy, HH:mm"},
-            },
-        },
-    ],
+      ],
+    },
+    {
+      // Заказы до появления email: свободный текст «@ник или почта». Новые заявки его не заполняют
+      name: "contact",
+      label: "Контакт",
+      type: "text",
+      admin: { readOnly: true, condition: (data) => Boolean(data?.contact) },
+    },
+    {
+      type: "row",
+      fields: [
+        { name: "phoneModel", label: "Модель телефона", type: "text" },
+        { name: "level", label: "Уровень сложности", type: "select", options: orderLevels },
+      ],
+    },
+    {
+      name: "product",
+      label: "Готовый чехол",
+      type: "relationship",
+      relationTo: "products",
+      admin: { description: "Заполнено, если клиент покупает готовый чехол с витрины /shop" },
+    },
+    { name: "idea", label: "Идея", type: "textarea", required: true },
+    {
+      name: "preview",
+      label: "Превью макета из конструктора",
+      type: "upload",
+      relationTo: "order-files",
+    },
+    {
+      name: "sources",
+      label: "Картинки клиента из конструктора",
+      type: "upload",
+      relationTo: "order-files",
+      hasMany: true,
+    },
+    {
+      // Приложены клиентом к заявке на свой дизайн; с картинками макета не смешиваются
+      name: "references",
+      label: "Референсы клиента",
+      type: "upload",
+      relationTo: "order-files",
+      hasMany: true,
+    },
+    {
+      // Технические данные макета: художнику обычно хватает превью, поэтому свёрнуто
+      type: "collapsible",
+      label: "Макет: размеры и расположение картинок",
+      admin: { initCollapsed: true },
+      fields: [{ name: "design", label: "Макет", type: "json", admin: { readOnly: true } }],
+    },
+    {
+      name: "consentAt",
+      label: "Согласие на обработку персональных данных",
+      type: "date",
+      required: true,
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime", displayFormat: "dd.MM.yyyy, HH:mm" },
+      },
+    },
+  ],
 };

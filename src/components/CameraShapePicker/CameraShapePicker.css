@@ -1,23 +1,28 @@
 .camera-shapes {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
 }
 
 .camera-shape {
-    display: grid;
-    place-items: center;
-    height: 42px;
-    padding: 0;
-    border: 1.8px solid var(--ink);
-    border-radius: 10px;
-    background: var(--paper-light);
-    color: var(--navy);
-    cursor: pointer;
-    box-shadow: 0 2px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  height: 42px;
+  padding: 0;
+  border: 1.8px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper-light);
+  color: var(--navy);
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .camera-shape.is-active {
-    background: var(--yellow);
-    color: var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.camera-shape:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

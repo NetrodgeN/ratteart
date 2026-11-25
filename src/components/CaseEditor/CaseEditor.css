@@ -1,0 +1,57 @@
+/* Редактор поверх общего холста чехла (.case-canvas — CaseArt.css) */
+.case-canvas.is-interactive {
+  box-sizing: border-box;
+  /* Края картинки за чехлом видны в полях (padding); обрезает их контейнер редактора */
+  overflow: visible;
+  touch-action: none;
+  /* iOS: долгое нажатие на картинку не открывает меню «Сохранить изображение» */
+  -webkit-touch-callout: none;
+}
+
+.camera-hit {
+  fill: transparent;
+  cursor: move;
+}
+
+.case-ghost {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.layer-hit {
+  fill: transparent;
+  cursor: move;
+}
+
+.selection-box {
+  fill: none;
+  stroke: var(--select);
+  pointer-events: none;
+}
+
+.case-guide {
+  stroke: var(--pink);
+  stroke-dasharray: 2 1.5;
+  pointer-events: none;
+}
+
+.handle {
+  fill: var(--white);
+  stroke: var(--select);
+}
+
+.handle-nwse {
+  cursor: nwse-resize;
+}
+
+.handle-nesw {
+  cursor: nesw-resize;
+}
+
+.handle-rotate {
+  cursor: grab;
+}
+
+.handle-rotate:active {
+  cursor: grabbing;
+}
