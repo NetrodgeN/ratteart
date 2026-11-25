@@ -4,15 +4,20 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { getPayload } from "payload";
 import { orderLevels } from "@/collections/Orders";
+import {
+  firstInvalidField,
+  type OrderField,
+  parseTelegram,
+  validateOrder,
+} from "@/lib/orderValidation";
 import { rateLimit } from "@/lib/rateLimit";
 
 export type OrderState =
   | { status: "idle" }
   // orderId нет только в ответе боту, попавшему в ловушку
   | { status: "success"; orderId?: number }
-  | { status: "error"; message: string };
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // field — ошибка относится к этому полю, форма показывает её под ним
+  | { status: "error"; message: string; field?: OrderField };
 
 const MAX_SOURCES = 10;
 const MAX_FILE_SIZE = 6 * 1024 * 1024;
@@ -46,21 +51,17 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   const requestHeaders = await headers();
   const ip = requestHeaders.get("x-real-ip") ?? "unknown";
   if (process.env.NODE_ENV === "production" && !rateLimit(`order:${ip}`, 5, 10 * 60 * 1000)) {
-    return { status: "error", message: "Слишком много заявок подряд. Попробуйте через 10 минут." };
+    return { status: "error", message: "Слишком много заявок подряд. Попробуй через 10 минут." };
   }
 
   const name = text(formData, "name", 100);
   const email = text(formData, "email", 200);
   const idea = text(formData, "idea", 3000);
-  if (!name || !email || !idea) {
-    return { status: "error", message: "Заполните имя, почту и идею." };
-  }
-  if (!EMAIL_PATTERN.test(email)) {
-    return { status: "error", message: "Проверьте почту: похоже, в адресе опечатка." };
-  }
-  if (formData.get("consent") !== "on") {
-    return { status: "error", message: "Нужно согласие на обработку персональных данных." };
-  }
+  // Те же правила, что в форме: экшен можно вызвать и в обход неё
+  const fieldErrors = validateOrder(formData);
+  const invalid = firstInvalidField(fieldErrors);
+  if (invalid) return { status: "error", field: invalid, message: fieldErrors[invalid] ?? "" };
+  const telegram = parseTelegram(text(formData, "telegram", 100));
   const levelValue = text(formData, "level", 20);
   const level = orderLevels.some((item) => item.value === levelValue)
     ? (levelValue as "easy" | "medium" | "hard")
@@ -78,7 +79,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
       return {
         status: "error",
         message:
-          "Не удалось прочитать макет из конструктора. Уберите его из заказа и попробуйте снова.",
+          "Не получилось прочитать макет из конструктора. Убери его из заказа и попробуй снова.",
       };
     }
   }
@@ -129,8 +130,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     if (docs[0]?.status !== "available") {
       return {
         status: "error",
-        message:
-          "Этот чехол уже забронировали или продали. Загляните на витрину — там есть другие!",
+        message: "Этот чехол уже забронировали или купили. Загляни в лавку — там есть другие!",
       };
     }
     product = docs[0];
@@ -168,6 +168,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         status: "new",
         name,
         email,
+        telegram: telegram || undefined,
         idea,
         level,
         phoneModel: product?.phoneModel ?? (text(formData, "phoneModel", 100) || undefined),
@@ -192,7 +193,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     payload.logger.error({ err: error }, "Не удалось сохранить заказ");
     return {
       status: "error",
-      message: "Не получилось отправить заявку. Попробуйте ещё раз чуть позже.",
+      message: "Не получилось отправить заявку. Попробуй ещё раз чуть позже.",
     };
   }
 

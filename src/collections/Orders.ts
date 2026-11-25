@@ -152,6 +152,13 @@ export const Orders: CollectionConfig = {
           type: "email",
           admin: { description: "Запасной канал, если клиент не написал в Telegram" },
         },
+        {
+          // Необязателен: клиент сам пишет Соне, а ник нужен, чтобы найти его, если не написал
+          name: "telegram",
+          label: "Telegram",
+          type: "text",
+          admin: { description: "Ник без @, если клиент его оставил" },
+        },
       ],
     },
     {

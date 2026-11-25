@@ -8,13 +8,14 @@
 .order-references b {
   font-family: var(--sketch);
   font-size: 20px;
+  font-weight: 400;
 }
 
 /* p внутри .order красит и разрежает .order > div p — здесь нужен плотный мелкий текст */
 .order-references .order-references-note {
   margin: 0;
   color: var(--soft-ink);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -57,11 +58,19 @@
   cursor: pointer;
 }
 
+/* Видимый кружок маленький, но нажимать удобно: зона касания 44px */
+.order-references-remove::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
 .order-references .order-references-error {
   margin: 0;
   padding: 8px 12px;
-  border: 1.5px solid var(--pink);
-  border-radius: 8px;
+  border: var(--line);
+  border-color: var(--pink);
+  border-radius: 10px;
   background: var(--pink-tint);
   color: var(--ink);
   font-size: 13px;
@@ -72,7 +81,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--navy);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -84,6 +93,6 @@
 
 .order-references-remove:focus-visible,
 .order-references .plain-link:focus-visible {
-  outline: 3px solid var(--select);
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
 }

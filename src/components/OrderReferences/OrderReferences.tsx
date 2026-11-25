@@ -58,7 +58,8 @@ export default function OrderReferences({
     <div className="order-references">
       <b>Референсы</b>
       <span className="order-references-note">
-        Картинки, на которые стоит ориентироваться: до {MAX_REFERENCES} шт., JPG, PNG или WEBP
+        Арты, скриншоты, фото — всё, на что мне ориентироваться: до {MAX_REFERENCES} шт., JPG, PNG
+        или WEBP
       </span>
       {items.length > 0 && (
         <ul className="order-references-list">
@@ -87,7 +88,7 @@ export default function OrderReferences({
         iconStart={<Icon name="upload" />}
         disabled={full || busy}
         onClick={() => fileRef.current?.click()}>
-        {busy ? "готовим…" : "приложить картинку"}
+        {busy ? "Готовим…" : "Приложить картинку"}
       </Button>
       <input
         ref={fileRef}
@@ -101,7 +102,10 @@ export default function OrderReferences({
           event.target.value = "";
         }}
       />
-      {full && <p className="order-references-note">{REFERENCES_LIMIT_HINT}</p>}
+      {/* Про лимит — одно сообщение: если он уже в ошибке, подсказку не дублируем */}
+      {full && errors.length === 0 && (
+        <p className="order-references-note">{REFERENCES_LIMIT_HINT}</p>
+      )}
       {errors.length > 0 && (
         <p
           className="order-references-error"

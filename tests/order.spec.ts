@@ -40,6 +40,7 @@ async function findOrder(request: APIRequestContext, token: string, name: string
 async function fillForm(page: Page, name: string) {
   await page.getByLabel("Как тебя зовут?").fill(name);
   await page.getByLabel("Твоя почта").fill("e2e@example.com");
+  await page.getByLabel("Твой Telegram").fill("@e2e_client");
   await page.getByLabel("Модель телефона").fill("iPhone 16");
   await page.getByLabel("Уровень сложности").selectOption("medium");
   await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
@@ -61,8 +62,8 @@ test("заявка с макетом из конструктора попада�
   await expect(page.getByText("Макет из конструктора")).toBeVisible();
 
   await fillForm(page, name);
-  await page.getByLabel(/Согласен\(на\) на обработку/).check();
-  await page.getByRole("button", { name: "отправить заявку" }).click();
+  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
   // Макет после отправки убран из браузера
@@ -73,6 +74,7 @@ test("заявка с макетом из конструктора попада�
   expect(order).toMatchObject({
     status: "new",
     email: "e2e@example.com",
+    telegram: "e2e_client",
     phoneModel: "iPhone 16",
     level: "medium",
   });
@@ -106,24 +108,24 @@ test("без согласия заявка не отправляется", async
   const name = `E2E no-consent ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
-  await page.getByRole("button", { name: "отправить заявку" }).click();
+  await page.getByRole("button", { name: "Отправить Соне" }).click();
 
-  await expect(page.getByRole("heading", { name: "Для связи со мной" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Какой чехол нарисовать?" })).toBeVisible();
   expect(await findOrder(request, adminToken(), name)).toBeUndefined();
 });
 
-test("сервер не принимает заявку с некорректной почтой", async ({ page, request }, testInfo) => {
+// Формат почты проверяется ещё в форме, до загрузки картинок на сервер (тот же EMAIL_PATTERN, что в Server Action)
+test("заявка с опечаткой в почте не отправляется", async ({ page, request }, testInfo) => {
   const name = `E2E bad-email ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
-  // Браузер с type="email" такое не отправит — снимаем проверку, чтобы дошло до сервера
   const email = page.getByLabel("Твоя почта");
-  await email.evaluate((input) => input.setAttribute("type", "text"));
   await email.fill("e2e@example");
-  await page.getByLabel(/Согласен\(на\) на обработку/).check();
-  await page.getByRole("button", { name: "отправить заявку" }).click();
+  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await page.getByRole("button", { name: "Отправить Соне" }).click();
 
-  await expect(page.getByRole("alert").filter({ hasText: "Проверьте почту" })).toBeVisible();
+  await expect(page.getByText("Проверь почту")).toBeVisible();
+  await expect(email).toBeFocused();
   // Введённое не пропало
   await expect(page.getByLabel("Как тебя зовут?")).toHaveValue(name);
   expect(await findOrder(request, adminToken(), name)).toBeUndefined();
@@ -164,8 +166,8 @@ const storedReferences = (page: Page) =>
   );
 
 async function submit(page: Page) {
-  await page.getByLabel(/Согласен\(на\) на обработку/).check();
-  await page.getByRole("button", { name: "отправить заявку" }).click();
+  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 }
 
@@ -322,14 +324,14 @@ test("текст формы и референсы переживают пере�
     await page.goto("/order");
     await fillForm(page, name);
     await attach(page, WORKS.slice(0, 2));
-    await page.getByLabel(/Согласен\(на\) на обработку/).check();
+    await page.getByLabel(/Я согласен\(на\) на обработку/).check();
     await expectDraft();
     await expect.poll(() => storedReferences(page)).toBe(2);
 
     await page.reload();
     await expectDraft();
     // Согласие дают заново при каждой отправке
-    await expect(page.getByLabel(/Согласен\(на\) на обработку/)).not.toBeChecked();
+    await expect(page.getByLabel(/Я согласен\(на\) на обработку/)).not.toBeChecked();
 
     // «Примерить»: в конструкторе одна картинка — первый референс, приветствия нет; она остаётся и после обновления
     await references(page).getByRole("button", { name: "примерить в конструкторе" }).click();

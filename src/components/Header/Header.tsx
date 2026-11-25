@@ -18,7 +18,7 @@ const menu: { label: string; href?: string }[] = [
   { label: "Лавка", href: "/shop" },
   { label: "Конструктор", href: "/constructor" },
   { label: "Вопросы", href: "/faq" },
-  { label: "Корзина", href: "/order" },
+  { label: "Заказать", href: "/order" },
 ];
 
 export default function Header() {

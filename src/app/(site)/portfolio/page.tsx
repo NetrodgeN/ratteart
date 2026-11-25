@@ -41,7 +41,7 @@ export default async function PortfolioPage() {
             color="yellow"
             href="/order"
             iconEnd={<Icon name="arrowRight" />}>
-            Сделать заказ
+            Заказать чехол
           </Button>
         }>
         <p>

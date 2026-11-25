@@ -25,6 +25,6 @@ test("три уровня сложности с рейтингом", async ({ pa
 });
 
 test("кнопка ведёт к заказу", async ({ page }) => {
-  await page.getByRole("link", { name: "Перейти к заказу" }).click();
+  await page.getByRole("link", { name: "Заказать чехол" }).click();
   await expect(page).toHaveURL(/\/order$/);
 });

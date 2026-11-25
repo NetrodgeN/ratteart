@@ -34,7 +34,7 @@ export default async function Home() {
             href="/order"
             iconStart={<Icon name="mail" />}
             iconEnd={<Icon name="arrowRight" />}>
-            Написать нам
+            Заказать чехол
           </Button>
         }>
         <p>

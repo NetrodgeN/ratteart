@@ -36,7 +36,7 @@ export default async function FaqPage() {
             color="yellow"
             href="/order"
             iconStart={<Icon name="mail" />}>
-            Написать нам
+            Заказать чехол
           </Button>
         }>
         <p>Не нашли свой вопрос? Напишите — ответим и поможем с выбором.</p>
