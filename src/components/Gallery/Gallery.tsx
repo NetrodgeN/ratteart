@@ -11,10 +11,19 @@ import "./Gallery.css";
 /** Работ на одной странице (сетка 3×3) */
 const PAGE_SIZE = 9;
 
-export default function Gallery({ items }: { items: PortfolioItem[] }) {
+export default function Gallery({
+  items,
+  initialOpen,
+}: {
+  items: PortfolioItem[];
+  /** Индекс работы, открытой в просмотре сразу (переход с главной); сетка — на её странице */
+  initialOpen?: number;
+}) {
   const { isLiked, toggle } = useLikes();
-  const [page, setPage] = useState(0);
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [page, setPage] = useState(
+    initialOpen === undefined ? 0 : Math.floor(initialOpen / PAGE_SIZE),
+  );
+  const [openIndex, setOpenIndex] = useState<number | null>(initialOpen ?? null);
 
   const pages = Math.ceil(items.length / PAGE_SIZE);
   const start = page * PAGE_SIZE;

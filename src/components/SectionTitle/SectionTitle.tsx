@@ -10,7 +10,7 @@ export default function SectionTitle({
   sparkles = false,
 }: {
   children: React.ReactNode;
-  variant?: "mint" | "orange" | "navy";
+  variant?: "mint" | "orange" | "yellow" | "navy";
   sparkles?: boolean;
 }) {
   return (

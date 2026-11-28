@@ -27,6 +27,10 @@
   background: var(--orange);
 }
 
+.title-wrap--yellow h2 {
+  background: var(--yellow);
+}
+
 .title-wrap--navy {
   margin-left: 0;
 }

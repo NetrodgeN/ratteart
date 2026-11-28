@@ -14,7 +14,7 @@ export default {
   // В песочницу копируем только нужное тестам: весь проект — долго, а ссылки в .claude/skills на Windows дают EPERM
   ignorePatterns: ["/*", "!/src", "!/vitest.config.ts", "!/tsconfig.json", "!/package.json"],
   // Только модули, у которых есть юнит-тесты; новые добавлять сюда вместе с тестами
-  mutate: ["src/lib/orderValidation.ts", "src/lib/caseDesign.ts"],
+  mutate: ["src/lib/orderValidation.ts", "src/lib/caseDesign.ts", "src/lib/formatPrice.ts"],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],
   htmlReporter: { fileName: "reports/mutation/index.html" },

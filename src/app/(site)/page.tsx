@@ -1,49 +1,79 @@
+import Link from "next/link";
 import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
+import HeroPaints from "@/components/HeroPaints/HeroPaints";
 import Icon from "@/components/Icon/Icon";
 import MascotBanner from "@/components/MascotBanner/MascotBanner";
+import OrderSteps from "@/components/OrderSteps/OrderSteps";
 import PageLayout from "@/components/PageLayout/PageLayout";
 import Portfolio from "@/components/Portfolio/Portfolio";
 import QuestMenu from "@/components/QuestMenu/QuestMenu";
 import Reviews from "@/components/Reviews/Reviews";
-import { getPortfolio, getReviews } from "@/lib/content";
+import StickyOrder from "@/components/StickyOrder/StickyOrder";
+import { TELEGRAM_USERNAME } from "@/lib/contacts";
+import { getPaintingPrices, getPortfolio, getReviews } from "@/lib/content";
+import { formatPrice, lowestPrice } from "@/lib/formatPrice";
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
+/* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
 export default async function Home() {
-  const [portfolio, reviews] = await Promise.all([getPortfolio(), getReviews()]);
+  const [portfolio, reviews, prices] = await Promise.all([
+    getPortfolio(3),
+    getReviews(),
+    getPaintingPrices(),
+  ]);
+  const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
-    <PageLayout end="backTop">
+    <PageLayout>
       <Hero
-        title="Привет!"
-        mascot="painter"
-        bubble="Создавай чехол своей мечты!">
-        <p className="hero-lead">Я — твой проводник в мир уникальных чехлов!</p>
-        <p>Выбирай, создавай, воплощай свои идеи вместе со мной!</p>
+        title="Распишу твой чехол"
+        // Работы — в портфолио сразу под шапкой, Соня — в баннере внизу; здесь пробник красок
+        scene={<HeroPaints />}
+        actions={
+          <>
+            <span className="hero-cta">
+              <Button
+                color="green"
+                size="lg"
+                href="/order"
+                iconStart={<Icon name="brush" />}>
+                Заказать роспись
+              </Button>
+              {startPrice !== null && (
+                <span className="hero-price">от {formatPrice(startPrice)}</span>
+              )}
+            </span>
+            <Link href="/constructor">или в конструкторе</Link>
+          </>
+        }>
+        <p className="hero-lead">
+          Рисую красками вручную, это не печать. Каждый чехол — один такой.
+        </p>
       </Hero>
-      <QuestMenu />
       <Portfolio items={portfolio} />
+      {/* Сначала выбор пути, потом — как проходит роспись: шаги относятся не ко всем путям */}
+      <QuestMenu prices={prices} />
+      <OrderSteps />
       <Reviews reviews={reviews} />
       <MascotBanner
         mascot="laptop"
-        note="Мы здесь, чтобы помочь!"
         action={
           <Button
             color="yellow"
-            href="/order"
-            iconStart={<Icon name="mail" />}
-            iconEnd={<Icon name="arrowRight" />}>
-            Заказать чехол
+            href={`https://t.me/${TELEGRAM_USERNAME}`}
+            target="_blank"
+            iconStart={<Icon name="send" />}>
+            Написать в Telegram
           </Button>
         }>
         <p>
-          Не нашли ответ на свой вопрос? Напишите нам — мы всегда на связи! Поможем с выбором,
-          расскажем о процессе и подскажем, что лучше подойдёт именно вам.
+          Остались вопросы? Напиши мне — помогу выбрать сюжет и расскажу, как идёт работа над твоим
+          чехлом.
         </p>
       </MascotBanner>
-      {/* Форма заказа переехала на /order */}
-      {/*<Order/>*/}
+      <StickyOrder startPrice={startPrice} />
     </PageLayout>
   );
 }

@@ -34,24 +34,44 @@
 }
 
 .review-stars {
-  display: block;
-  color: var(--yellow);
+  display: flex;
+  gap: 3px;
+  margin-top: 2px;
+  color: #a8780e;
   font-size: 19px;
-  letter-spacing: 3px;
-  -webkit-text-stroke: 0.6px #c9961a;
+}
+
+.review-stars svg {
+  fill: var(--yellow);
 }
 
 .review-text p {
   margin: 4px 0 0;
   font-family: var(--sketch);
   font-size: 17px;
-  line-height: 1.25;
+  line-height: 1.35;
+}
+
+.review-content.is-single {
+  grid-template-columns: minmax(0, 560px);
+}
+
+.review-count {
+  margin: 10px 0 0;
+  font-family: var(--sketch);
+  font-size: 17px;
+  text-align: center;
+  color: var(--soft-ink);
 }
 
 @media (max-width: 680px) {
   .review-content {
     grid-template-columns: 36px 1fr 36px;
     gap: 8px;
+  }
+
+  .review-content.is-single {
+    grid-template-columns: 1fr;
   }
 
   .review-content .btn--icon {

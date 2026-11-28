@@ -15,8 +15,14 @@ export const metadata: Metadata = {
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-export default async function PortfolioPage() {
-  const portfolio = await getPortfolio();
+/** ?work=<id> — открыть эту работу сразу (клик по превью на главной) */
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ work?: string | string[] }>;
+}) {
+  const [portfolio, { work }] = await Promise.all([getPortfolio(), searchParams]);
+  const workIndex = portfolio.findIndex((item) => item.id === work);
   return (
     <PageLayout>
       <Hero
@@ -31,7 +37,10 @@ export default async function PortfolioPage() {
       <section
         className="portfolio-page"
         aria-label="Работы">
-        <Gallery items={portfolio} />
+        <Gallery
+          items={portfolio}
+          initialOpen={workIndex >= 0 ? workIndex : undefined}
+        />
       </section>
       <MascotBanner
         mascot="rocket"

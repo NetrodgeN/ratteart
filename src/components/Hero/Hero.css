@@ -55,15 +55,75 @@
   margin: 0 0 12px;
   font-family: var(--sketch);
   font-size: 21px;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .hero-copy p:last-child {
   margin-bottom: 0;
 }
 
+/* Наклон −3° — жест заголовка; лиду хватает лёгкого, иначе две строки читаются как перекос */
 .hero-lead {
-  transform: rotate(-3deg);
+  transform: rotate(-1.5deg);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 14px;
+}
+
+/* Цена — рукописная наклейка на углу главной кнопки: видна сразу и не занимает места в шапке */
+.hero-cta {
+  position: relative;
+  display: inline-flex;
+}
+
+.hero-price {
+  position: absolute;
+  right: -12px;
+  bottom: -15px;
+  z-index: 1;
+  padding: 2px 9px 3px;
+  border: 1.8px solid var(--ink);
+  border-radius: 9px;
+  background: var(--paper-light);
+  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.18);
+  font-family: var(--sketch);
+  font-size: 17px;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: var(--navy);
+  transform: rotate(-4deg);
+  /* Наклейка не кнопка: клик проходит сквозь неё на кнопку под ней */
+  pointer-events: none;
+}
+
+/* Второстепенный путь рядом с кнопкой — ссылка, а не вторая кнопка */
+.hero-actions a:not(.btn) {
+  font-family: var(--sketch);
+  font-size: 19px;
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .hero-actions a:not(.btn):hover {
+    text-decoration-thickness: 2.5px;
+  }
+}
+
+/* С кнопкой тексту нужно больше места, чтобы шапка осталась той же высоты, что на других страницах */
+.hero.has-actions {
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+}
+
+.hero.has-actions h1 {
+  margin-bottom: 22px;
 }
 
 .hero-scene {
@@ -154,6 +214,43 @@
     width: 130px;
     font-size: 16px;
     top: -30px;
+  }
+
+  .hero.has-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero.has-actions h1 {
+    margin-bottom: 10px;
+  }
+
+  /* Сцена заходит вверх, в пустое место справа от ссылки: так шапка остаётся 430px, как на других страницах.
+     Не выше: над ней висит наклейка цены */
+  .hero.has-actions .hero-scene {
+    min-height: 150px;
+    margin-top: -24px;
+  }
+
+  /* Ссылка в конструктор — своей строкой под кнопкой, а не сбоку */
+  .hero-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* Зона нажатия 44px по высоте без лишней высоты шапки: отступы съедаются отрицательными полями */
+  .hero-actions a:not(.btn) {
+    margin: -9px 0 -9px 4px;
+    padding-block: 9px;
+    font-size: 18px;
+  }
+}
+
+/* На самых узких лид в три строки: сцена легла бы на ссылку, шапке проще чуть вырасти */
+@media (max-width: 350px) {
+  .hero.has-actions .hero-scene {
+    margin-top: 0;
   }
 }
 

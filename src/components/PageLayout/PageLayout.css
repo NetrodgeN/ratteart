@@ -5,6 +5,11 @@
   padding: 14px 0 0;
 }
 
+/* main — только смысловая область: раскладку задаёт .page-layout, как будто main нет */
+.page-main {
+  display: contents;
+}
+
 @media (max-width: 680px) {
   .page-layout {
     width: min(var(--page-width), calc(100% - 20px));

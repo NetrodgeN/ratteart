@@ -1,4 +1,28 @@
-footer {
-  padding: 14px 0 40px;
+.site-footer {
+  padding: 14px 0 32px;
   color: var(--navy);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px 24px;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+/* Ссылки мелкие, но зона нажатия — 44px по высоте (DESIGN.md §8) */
+.footer-links a {
+  display: inline-block;
+  padding-block: 13px;
+  margin-block: -13px;
+  color: var(--soft-ink);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .footer-links a:hover {
+    color: var(--ink);
+  }
 }

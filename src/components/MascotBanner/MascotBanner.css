@@ -22,6 +22,7 @@
 }
 
 .mascot-banner-text p {
+  max-width: 52ch;
   margin: 0;
   font-family: var(--sketch);
   font-size: 18px;
@@ -72,7 +73,7 @@
   }
 
   .mascot-banner-text p {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .mascot-banner--inline .mascot-banner-body {

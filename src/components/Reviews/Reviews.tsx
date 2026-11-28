@@ -14,6 +14,7 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
   const review = reviews[active];
   if (!review) return null;
   const work = review.work;
+  const several = reviews.length > 1;
 
   const changeReview = (direction: number) => {
     setActive((active + direction + reviews.length) % reviews.length);
@@ -24,14 +25,16 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
       className="reviews paper-panel titled-panel"
       id="reviews">
       <SectionTitle variant="orange">Отзывы</SectionTitle>
-      <div className="review-content">
-        <Button
-          color="mint"
-          size="icon"
-          onClick={() => changeReview(-1)}
-          aria-label="Предыдущий отзыв">
-          <Icon name="arrowLeft" />
-        </Button>
+      <div className={several ? "review-content" : "review-content is-single"}>
+        {several && (
+          <Button
+            color="mint"
+            size="icon"
+            onClick={() => changeReview(-1)}
+            aria-label="Предыдущий отзыв">
+            <Icon name="arrowLeft" />
+          </Button>
+        )}
         <article
           className="review-card"
           aria-live="polite">
@@ -47,20 +50,33 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
             <b>{review.name}</b>
             <span
               className="review-stars"
+              role="img"
               aria-label={`Оценка ${review.score} из 5`}>
-              {"★".repeat(review.score)}
+              {Array.from({ length: review.score }, (_, index) => (
+                <Icon
+                  key={index}
+                  name="star"
+                />
+              ))}
             </span>
             <p>{review.text}</p>
           </div>
         </article>
-        <Button
-          color="mint"
-          size="icon"
-          onClick={() => changeReview(1)}
-          aria-label="Следующий отзыв">
-          <Icon name="arrowRight" />
-        </Button>
+        {several && (
+          <Button
+            color="mint"
+            size="icon"
+            onClick={() => changeReview(1)}
+            aria-label="Следующий отзыв">
+            <Icon name="arrowRight" />
+          </Button>
+        )}
       </div>
+      {several && (
+        <p className="review-count">
+          {active + 1} из {reviews.length}
+        </p>
+      )}
     </section>
   );
 }

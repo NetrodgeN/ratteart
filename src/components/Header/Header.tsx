@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
 import { scrollTo } from "@/lib/scrollTo";
 import "./Header.css";
 
-/** Отдельные страницы — путь, секции главной — "/#id". Без href — раздел ещё не готов */
+/** Отдельные страницы — путь, секции главной — "/#id". Без href — раздел ещё не готов.
+    «Главной» нет — туда ведёт логотип. Заказ — не пункт меню, а кнопка рядом (.header-order) */
 const menu: { label: string; href?: string }[] = [
-  { label: "Главная", href: "/" },
   { label: "Портфолио", href: "/portfolio" },
   { label: "Цены", href: "/prices" },
   /** После создания страницы Отзывы вернём переход */
@@ -18,7 +19,6 @@ const menu: { label: string; href?: string }[] = [
   { label: "Лавка", href: "/shop" },
   { label: "Конструктор", href: "/constructor" },
   { label: "Вопросы", href: "/faq" },
-  { label: "Заказать", href: "/order" },
 ];
 
 export default function Header() {
@@ -92,6 +92,16 @@ export default function Header() {
         aria-label="Навигация по сайту">
         {links}
       </nav>
+      {/* Главное действие сайта видно в шапке на любой ширине, и на телефоне тоже — не только в бургере.
+          Исключение — главная на телефоне: там своя кнопка в hero, а ниже — плашка StickyOrder */}
+      <Button
+        color="green"
+        size="sm"
+        href="/order"
+        className={pathname === "/" ? "header-order is-home" : "header-order"}
+        iconStart={<Icon name="brush" />}>
+        Заказать роспись
+      </Button>
       <button
         type="button"
         className="header-burger"

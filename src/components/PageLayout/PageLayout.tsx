@@ -14,14 +14,15 @@ export default function PageLayout({
   end?: "footer" | "backTop" | "none";
   header?: boolean;
 }) {
+  /* Шапка и подвал — вне <main>: навигация не попадает в основную область для скринридера */
   return (
-    <main
+    <div
       id="top"
       className="page-layout">
       {header && <Header />}
-      {children}
+      <main className="page-main">{children}</main>
       {end === "footer" && <Footer />}
       {end === "backTop" && <BackTop />}
-    </main>
+    </div>
   );
 }

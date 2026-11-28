@@ -12,7 +12,7 @@ export default function BackTop() {
         color="orange"
         iconStart={<Icon name="arrowUp" />}
         onClick={() => scrollTo("top")}>
-        наверх
+        Наверх
       </Button>
     </div>
   );

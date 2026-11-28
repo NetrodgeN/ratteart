@@ -34,7 +34,6 @@
 }
 
 .header-burger {
-  margin-left: auto;
   color: var(--ink);
   padding: 0;
 }
@@ -105,10 +104,11 @@
     padding: 6px;
   }
 
+  /* 44px — минимум для пальца (DESIGN.md §8) */
   .header-logo,
   .header-burger {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -120,9 +120,31 @@
   }
 }
 
-/* Планшет и телефон — только бургер */
+/* Планшет и телефон — бургер, а рядом с ним кнопка заказа */
 @media (max-width: 1024px) {
   .header-nav {
+    display: none;
+  }
+
+  .header-order {
+    margin-left: auto;
+  }
+}
+
+/* Главная на телефоне: кнопка заказа есть в hero, а потом внизу экрана (StickyOrder) — две подряд в первом экране не нужны */
+@media (max-width: 680px) {
+  .header-order.is-home {
+    display: none;
+  }
+
+  .header-order.is-home + .header-burger {
+    margin-left: auto;
+  }
+}
+
+/* На самых узких иконка не помещается рядом с логотипом и бургером, подпись важнее */
+@media (max-width: 360px) {
+  .header-order .btn__icon {
     display: none;
   }
 }
