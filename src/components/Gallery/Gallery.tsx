@@ -50,8 +50,7 @@ export default function Gallery({
             {/* Этикетка работы, как в зале: название, категория и сердечко */}
             <figcaption className="gallery-label">
               <span>
-                <b>{item.title}</b>
-                {item.type}
+                <b>{item.title}</b> {item.type}
               </span>
               <LikeButton
                 variant="round"

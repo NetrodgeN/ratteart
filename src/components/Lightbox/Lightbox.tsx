@@ -7,6 +7,7 @@ import Icon from "@/components/Icon/Icon";
 import LikeButton from "@/components/LikeButton/LikeButton";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import type { PortfolioItem } from "@/lib/content";
+import { useBrowserValue } from "@/lib/useBrowserValue";
 import "./Lightbox.css";
 
 const MIN_ZOOM = 1;
@@ -34,6 +35,9 @@ export default function Lightbox({
   onToggleLike,
 }: LightboxProps) {
   const item = items[index];
+  // Портал нужен document: на сервере и при гидратации просмотр не рисуем.
+  // Иначе /portfolio?work=<id> (работа открыта сразу) падает при полной загрузке страницы
+  const inBrowser = useBrowserValue(() => true, false);
   const [zoom, setZoom] = useState(MIN_ZOOM);
   // Точка, к которой приближаем (в % от размеров фото); при зуме следует за курсором/пальцем
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
@@ -59,15 +63,17 @@ export default function Lightbox({
     };
   };
 
-  // Блокируем прокрутку страницы и ставим фокус на «закрыть»
+  // Блокируем прокрутку страницы и ставим фокус на «закрыть».
+  // Зависит от inBrowser: при полной загрузке кнопка появляется только после гидратации
   useEffect(() => {
+    if (!inBrowser) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [inBrowser]);
 
   // Клавиатура: Esc, стрелки, +/-
   useEffect(() => {
@@ -83,6 +89,8 @@ export default function Lightbox({
   });
 
   const zoomed = zoom > MIN_ZOOM;
+
+  if (!inBrowser) return null;
 
   // Портал в body, чтобы position: fixed не ломался внутри трансформированных родителей
   return createPortal(
