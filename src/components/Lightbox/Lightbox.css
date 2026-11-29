@@ -106,10 +106,6 @@
   object-fit: contain;
 }
 
-.lightbox-stage .portfolio-photo-placeholder .case-art {
-  width: 30%;
-}
-
 .lightbox-hint {
   grid-area: hint;
   margin: 0;
