@@ -3,8 +3,8 @@ import Button from "@/components/Button/Button";
 import Gallery from "@/components/Gallery/Gallery";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
+import WallNote from "@/components/WallNote/WallNote";
 import { getPortfolio } from "@/lib/content";
 import "./portfolio.css";
 
@@ -15,14 +15,17 @@ export const metadata: Metadata = {
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-export default async function PortfolioPage() {
-  const portfolio = await getPortfolio();
+/** ?work=<id> — открыть эту работу сразу (клик по превью на главной) */
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ work?: string | string[] }>;
+}) {
+  const [portfolio, { work }] = await Promise.all([getPortfolio(), searchParams]);
+  const workIndex = portfolio.findIndex((item) => item.id === work);
   return (
     <PageLayout>
-      <Hero
-        title="Портфолио"
-        mascot="love"
-        bubble="Каждая работа — это маленькая история!">
+      <Hero title="Портфолио">
         <p>
           Здесь собраны все работы, которые я нарисовала. Выбери своего героя или вдохновись для
           заказа!
@@ -31,24 +34,23 @@ export default async function PortfolioPage() {
       <section
         className="portfolio-page"
         aria-label="Работы">
-        <Gallery items={portfolio} />
+        <Gallery
+          items={portfolio}
+          initialOpen={workIndex >= 0 ? workIndex : undefined}
+        />
       </section>
-      <MascotBanner
-        mascot="rocket"
-        inline
+      <WallNote
         action={
           <Button
-            color="yellow"
+            color="ink"
+            size="lg"
             href="/order"
             iconEnd={<Icon name="arrowRight" />}>
-            Заказать чехол
+            Заказать роспись
           </Button>
         }>
-        <p>
-          Наши работы — это не просто изображения, а уникальные истории, созданные специально для
-          тебя!
-        </p>
-      </MascotBanner>
+        <p>Хочешь своего героя на чехле? Опиши идею — я нарисую.</p>
+      </WallNote>
     </PageLayout>
   );
 }

@@ -13,7 +13,7 @@ export default function CameraLock({
   return (
     <div className="camera-lock">
       <Button
-        color={locked ? "yellow" : "paper"}
+        color={locked ? "ink" : "line"}
         size="sm"
         iconStart={<Icon name="pin" />}
         aria-pressed={locked}

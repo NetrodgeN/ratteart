@@ -1,8 +1,7 @@
 import { expect, test } from "./fixtures";
 
-/** heroOnMobile: false — на телефоне Hero (а с ним и заголовок h1) скрыт */
-const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [
-  { path: "/", title: "Привет!" },
+const pages: { path: string; title?: string }[] = [
+  { path: "/", title: "Распишу твой чехол" },
   { path: "/portfolio", title: "Портфолио" },
   { path: "/prices", title: "Прайс-лист" },
   { path: "/faq", title: "Вопросы" },
@@ -12,14 +11,14 @@ const pages: { path: string; title?: string; heroOnMobile?: boolean }[] = [
   { path: "/privacy", title: "Политика конфиденциальности" },
 ];
 
-for (const { path, title, heroOnMobile = true } of pages) {
-  test(`страница ${path} открывается без ошибок`, async ({ page, isMobile }) => {
+for (const { path, title } of pages) {
+  test(`страница ${path} открывается без ошибок`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
 
     await page.goto(path);
     await expect(page.locator(".site-header")).toBeVisible();
-    if (title && (heroOnMobile || !isMobile)) {
+    if (title) {
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     }
 
@@ -58,10 +57,11 @@ test("у всех страниц одна ширина контента", async 
   expect(widths.size).toBe(1);
 });
 
-test("у страниц с шапкой одна высота hero", async ({ page, isMobile }) => {
+test("у страниц с шапкой одна высота hero", async ({ page }) => {
   const heights = new Set<number>();
-  for (const { path, title, heroOnMobile = true } of pages) {
-    if (!title || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
+  for (const { path, title } of pages) {
+    // Главная — «выставочный зал» со своей шапкой, без общего Hero
+    if (!title || path === "/" || path === "/privacy") continue;
     await page.goto(path);
     const box = await page.locator(".hero").boundingBox();
     heights.add(Math.round(box!.height));
@@ -69,13 +69,32 @@ test("у страниц с шапкой одна высота hero", async ({ pa
   expect(heights.size).toBe(1);
 });
 
-test("подписи квестов на главной кликабельны", async ({ page }) => {
-  // await page.goto("/");
-  // await page.getByRole("link", {name: "Прайс-лист и руководство по ценообразованию"}).click();
-  // await expect(page).toHaveURL(/\/prices$/);
+test("меню на главной ведёт к трём путям и справочным разделам", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "FAQ" }).click();
+  const menu = page.getByRole("region", { name: "Как получить чехол" });
+  await expect(menu.getByRole("link", { name: "Заказать роспись" })).toHaveAttribute(
+    "href",
+    "/order",
+  );
+  await expect(menu.getByRole("link", { name: "Конструктор" })).toHaveAttribute(
+    "href",
+    "/constructor",
+  );
+  await expect(menu.getByRole("link", { name: "Лавка" })).toHaveAttribute("href", "/shop");
+  await menu.getByRole("link", { name: "Вопросы и ответы" }).click();
   await expect(page).toHaveURL(/\/faq$/);
+});
+
+test("работа из превью на главной открывается сразу в просмотре", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".portfolio-card").first();
+  const title = (await card.getAttribute("aria-label"))!.match(/«(.+)»/)![1];
+  await card.click();
+  await expect(page).toHaveURL(/\/portfolio\?work=/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("img", { name: title, exact: true }),
+  ).toBeVisible();
 });
 
 test("активный пункт меню подсвечен", async ({ page, isMobile }) => {

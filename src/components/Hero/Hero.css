@@ -1,164 +1,54 @@
-/* Высота одинаковая на всех страницах: под самый длинный текст из имеющихся.
-   Если текст не влезает — шапка вырастет, поэтому подписи в hero держим короткими */
+/* Высота одинаковая на всех внутренних страницах (заголовок в одну строку, лид в две-три),
+   поэтому лиды держим короткими: длинный текст растянет шапку */
 .hero {
-  --hero-height: 280px;
-  position: relative;
-  margin-top: 16px;
+  --hero-height: 260px;
   display: grid;
-  grid-template-columns: 1fr minmax(260px, 1fr);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: end;
+  gap: 24px clamp(32px, 6vw, 96px);
   min-height: var(--hero-height);
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
-  color: var(--navy);
-  /* Акварельные пятна */
-  background:
-    radial-gradient(ellipse at 12% 20%, rgba(255, 255, 255, 0.65), transparent 45%),
-    radial-gradient(ellipse at 78% 85%, rgba(122, 160, 235, 0.45), transparent 50%),
-    radial-gradient(ellipse at 55% 10%, rgba(160, 190, 245, 0.5), transparent 40%),
-    radial-gradient(ellipse at 30% 95%, rgba(185, 205, 248, 0.7), transparent 45%), var(--sky);
-}
-
-.hero-copy {
-  padding: 30px 10px 30px 34px;
-  position: relative;
-  z-index: 2;
+  padding: clamp(32px, 4vw, 48px) 0 40px;
 }
 
 .hero h1 {
-  position: relative;
-  display: inline-block;
-  margin: 0 0 18px;
-  font-size: clamp(48px, 7vw, 72px);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-  -webkit-text-stroke: 1.2px currentColor;
-  transform: rotate(-3deg);
+  margin: 0;
+  font-size: clamp(52px, 7.4vw, 96px);
+  line-height: 0.98;
 }
 
-/* Мазок кистью под заголовком */
-.hero h1:after {
-  content: "";
-  position: absolute;
-  left: 2%;
-  right: 4%;
-  bottom: -8px;
-  height: 5px;
-  border-radius: 999px;
-  background: currentColor;
-  transform: rotate(-1deg);
+.hero-copy {
+  padding-bottom: 0.4em;
 }
 
 .hero-copy p {
-  max-width: 380px;
+  max-width: 44ch;
   margin: 0 0 12px;
-  font-family: var(--sketch);
-  font-size: 21px;
-  line-height: 1.25;
+  color: var(--muted);
+  font: 500 clamp(17px, 1.5vw, 19px) / 1.6 var(--body);
 }
 
 .hero-copy p:last-child {
   margin-bottom: 0;
 }
 
-.hero-lead {
-  transform: rotate(-3deg);
-}
-
-.hero-scene {
-  position: relative;
-  align-self: stretch;
+.hero-actions {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 240px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 24px;
 }
 
-.hero-mascot {
-  width: min(230px, 75%);
-  margin: 0 0 4px 0;
-}
-
-/* Облачко с репликой маскота */
-.hero-bubble {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 150px;
-  margin: 0;
-  padding: 16px 14px 12px;
-  background: var(--paper-light);
-  border: 2px solid var(--ink);
-  border-radius: 50% 46% 48% 44% / 46% 50% 44% 48%;
-  font-family: var(--sketch);
-  font-size: 18px;
-  line-height: 1.15;
-  text-align: center;
-  color: var(--navy);
-  transform: rotate(-6deg);
-}
-
-.hero-bubble:after {
-  content: "";
-  position: absolute;
-  left: 26px;
-  bottom: -4px;
-  width: 16px;
-  height: 16px;
-  background: var(--paper-light);
-  border: solid var(--ink);
-  border-width: 0 2px 2px 0;
-  transform: rotate(39deg) skew(-31deg, 24deg);
-}
-
-.hero-bubble-heart {
-  display: block;
-  margin: 4px auto 0;
-  color: var(--pink);
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    align-content: end;
+  }
 }
 
 @media (max-width: 680px) {
   .hero {
-    --hero-height: 430px;
-    grid-template-columns: 1fr;
-    /* Лишняя высота уходит под текст, маскот всегда внизу */
-    grid-template-rows: 1fr auto;
-    align-items: start;
-    margin-top: 10px;
-  }
-
-  .hero-copy {
-    padding: 26px 20px 0;
-  }
-
-  .hero h1 {
-    font-size: 50px;
-  }
-
-  .hero-copy p {
-    font-size: 18px;
-  }
-
-  .hero-scene {
-    justify-content: end;
-    min-height: 220px;
-  }
-
-  .hero-mascot {
-    width: 200px;
-    margin-left: 10px;
-  }
-
-  .hero-bubble {
-    width: 130px;
-    font-size: 16px;
-    top: -30px;
-  }
-}
-
-@media (max-width: 680px) {
-  .hero.is-hidden-on-mobile {
-    display: none;
+    --hero-height: 280px;
+    padding: 36px 0 28px;
   }
 }

@@ -3,19 +3,20 @@
   /* Правая колонка не уже 230px: в неё должна влезть строка «маскот + Добавить в заказ» */
   grid-template-columns: 250px minmax(0, 1fr) 230px;
   grid-template-areas: "controls preview aside";
-  gap: 16px;
-  margin-top: 16px;
+  gap: 32px;
+  margin-top: 32px;
   align-items: start;
-  /* Раскройный коврик: превью и миниатюры вариантов */
-  --mat-line: rgba(43, 53, 128, 0.08);
-  --mat-line-major: rgba(43, 53, 128, 0.17);
-  --mat-tick: rgba(43, 53, 128, 0.45);
+  /* Раскройный коврик: превью и миниатюры вариантов. Нейтральный, в тон зала */
+  --mat-bg: #e9e4da;
+  --mat-line: rgba(35, 35, 43, 0.06);
+  --mat-line-major: rgba(35, 35, 43, 0.13);
+  --mat-tick: rgba(35, 35, 43, 0.4);
 }
 
 .constructor-controls,
 .constructor-aside {
   display: grid;
-  gap: 14px;
+  gap: 32px;
 }
 
 .constructor-controls {
@@ -33,9 +34,8 @@
 
 .constructor-hint {
   margin: 8px 0 0;
-  font-family: var(--sketch);
-  font-size: 14px;
-  color: var(--soft-ink);
+  color: var(--muted);
+  font: 500 13.5px / 1.4 var(--body);
   text-align: center;
 }
 
@@ -55,9 +55,8 @@
   margin-top: 10px;
   padding: 8px;
   /* Пунктир — сюда можно перетащить файл */
-  border: 1.5px dashed var(--soft-ink);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.45);
+  border: 1px dashed rgba(35, 35, 43, 0.4);
+  background: var(--mat);
 }
 
 .layer-thumbs .constructor-hint {
@@ -73,12 +72,10 @@
 .variant > button:first-child {
   display: block;
   padding: 0;
-  border: 1.8px solid var(--ink);
-  border-radius: 9px;
+  border: 1px solid var(--rule);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--mat);
   cursor: pointer;
-  box-shadow: 2px 2px 0 rgba(31, 33, 64, 0.14);
 }
 
 .layer-thumb > button:first-child {
@@ -107,9 +104,10 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1.5px solid var(--ink);
+  border: 0;
   border-radius: 50%;
-  background: var(--paper-light);
+  background: var(--text);
+  color: var(--wall);
   font-size: 11px;
   cursor: pointer;
 }
@@ -122,10 +120,9 @@
   display: flex;
   flex-direction: column;
   padding: 12px 12px 18px;
-  border: var(--line);
-  border-radius: 18px 15px 19px 16px;
+  border: 1px solid var(--rule);
   /* Сетка коврика от центра: чехол стоит ровно по линиям */
-  background-color: #d3e1fb;
+  background-color: var(--mat-bg);
   background-image:
     linear-gradient(to right, var(--mat-line-major) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line-major) 1px, transparent 1px),
@@ -137,7 +134,6 @@
     16px 16px,
     16px 16px;
   background-position: center;
-  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.12);
   overflow: hidden;
 }
 
@@ -159,9 +155,9 @@
 }
 
 .constructor-preview.is-drag-over {
-  outline: 3px dashed var(--select);
+  outline: 2px dashed var(--select);
   outline-offset: -8px;
-  background-color: var(--lavender);
+  background-color: #e4e0f2;
 }
 
 .preview-bar {
@@ -174,10 +170,8 @@
 /* Палитра инструментов: кнопки в одной плашке с разделителями */
 .preview-actions {
   display: flex;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper-light);
-  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.16);
+  border: 1px solid var(--rule);
+  background: var(--mat);
   overflow: hidden;
 }
 
@@ -189,13 +183,13 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--navy);
+  color: var(--text);
   font-size: 20px;
   cursor: pointer;
 }
 
 .preview-actions button + button {
-  border-left: 1.5px solid rgba(31, 33, 64, 0.18);
+  border-left: 1px solid var(--rule);
 }
 
 /* Рамка фокуса внутри палитры: снаружи её обрезал бы overflow */
@@ -204,16 +198,17 @@
 }
 
 .preview-actions button:hover:not(:disabled) {
-  background: rgba(255, 211, 63, 0.35);
+  background: rgba(35, 35, 43, 0.07);
 }
 
 .preview-actions button:disabled {
-  color: rgba(31, 33, 64, 0.3);
+  color: rgba(35, 35, 43, 0.3);
   cursor: not-allowed;
 }
 
 .preview-actions button[aria-pressed="true"] {
-  background: var(--yellow);
+  background: var(--text);
+  color: var(--wall);
 }
 
 /* Ползунок масштаба или поворота поверх холста, под кнопками */
@@ -223,11 +218,9 @@
   left: 12px;
   z-index: 2;
   width: min(300px, calc(100% - 24px));
-  padding: 10px 12px;
-  border: var(--line);
-  border-radius: 14px 12px 15px 12px;
-  background: var(--paper-light);
-  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.16);
+  padding: 12px 14px;
+  background: var(--mat);
+  box-shadow: var(--shadow-hang);
 }
 
 .preview-stage {
@@ -250,10 +243,8 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--soft-ink);
-  font-family: var(--sketch);
-  font-size: 17px;
-  line-height: 1.2;
+  color: var(--muted);
+  font: 500 15px / 1.4 var(--body);
   text-align: center;
   transform: translate(-50%, -50%);
   cursor: pointer;
@@ -263,10 +254,9 @@
   margin: 8px 0 0;
   padding: 8px 12px;
   position: relative;
-  border: 1.5px solid var(--pink);
-  border-radius: 10px;
   background: var(--pink-tint);
-  font-size: 13px;
+  color: var(--pink-ink);
+  font: 600 13.5px / 1.4 var(--body);
 }
 
 /* --- Правая колонка --- */
@@ -287,7 +277,7 @@
   width: 100%;
   aspect-ratio: 1 / 1.8;
   padding: 4px;
-  background-color: #d3e1fb;
+  background-color: var(--mat-bg);
   background-image:
     linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px);
@@ -296,44 +286,20 @@
 }
 
 .ready-order {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin-bottom: 10px;
 }
 
-.ready-mascot {
-  width: 54px;
-  flex: 0 0 auto;
-}
-
+/* Если шрифт шире ожидаемого — подпись переносится, а не вылезает за край колонки */
 .ready-order .btn {
-  flex: 1;
-  --btn-px: 8px;
-  --btn-font: 15px;
-  /* С Neucha влезает в одну строку впритык; если шрифт шире (не загрузился, другая ОС) — перенос, а не вылет за край */
   min-width: 0;
   white-space: normal;
   text-align: center;
 }
 
 .ready-note {
-  display: flex;
-  gap: 6px;
-  margin: 12px 0 0;
-  padding: 10px;
-  border: 1.5px dashed rgba(31, 33, 64, 0.45);
-  border-radius: 10px;
-  background: rgba(255, 250, 240, 0.6);
-  font-family: var(--sketch);
-  font-size: 14px;
-  line-height: 1.25;
-}
-
-.ready-note svg {
-  flex: 0 0 auto;
-  color: var(--orange);
-  font-size: 18px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font: 400 17px / 1.3 var(--sketch);
 }
 
 /* Нижнее меню и шторка — только на телефоне */
@@ -417,9 +383,4 @@
   .variants-sheet .variants-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-
-/* Финиш — тёплая жёлтая карточка */
-.constructor-aside .ready {
-  background: #fff3c9;
 }

@@ -1,42 +1,10 @@
-import Icon from "@/components/Icon/Icon";
-import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import "./SectionTitle.css";
 
-/** Плашка-заголовок секции. Внутри .titled-panel садится на верхнюю рамку панели.
-    navy — тёмная плашка у левого края с логотипом-мышкой (страница цен) */
-export default function SectionTitle({
-  children,
-  variant = "mint",
-  sparkles = false,
-}: {
-  children: React.ReactNode;
-  variant?: "mint" | "orange" | "navy";
-  sparkles?: boolean;
-}) {
+/** Заголовок секции — надпись на стене зала, без плашки (DESIGN.md §3) */
+export default function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`title-wrap title-wrap--${variant}`}>
-      <span className="title-shadow" />
-      <h2>
-        {variant === "navy" && (
-          <MouseLogo
-            size={26}
-            className="title-logo"
-          />
-        )}
-        {sparkles && (
-          <Icon
-            name="sparkle"
-            className="title-sparkle"
-          />
-        )}
-        {children}
-        {sparkles && (
-          <Icon
-            name="sparkle"
-            className="title-sparkle"
-          />
-        )}
-      </h2>
+    <div className="title-wrap">
+      <h2>{children}</h2>
     </div>
   );
 }

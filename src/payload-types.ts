@@ -274,6 +274,10 @@ export interface Review {
    * Её фото показывается рядом с отзывом
    */
   work?: (number | null) | Portfolio;
+  /**
+   * Отмечайте только настоящие отзывы клиентов
+   */
+  published?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -503,6 +507,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   score?: T;
   text?: T;
   work?: T;
+  published?: T;
   updatedAt?: T;
   createdAt?: T;
 }

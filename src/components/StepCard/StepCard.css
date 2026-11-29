@@ -1,10 +1,7 @@
 .step-card {
-  padding: 14px 14px 16px;
-  border: var(--line);
-  /* Неровные углы, как у бумажных панелей сайта (.paper-panel) */
-  border-radius: 18px 15px 19px 16px;
-  background: var(--paper-light);
-  box-shadow: 3px 4px 0 rgba(31, 33, 64, 0.12);
+  /* Шаг — участок стены под тонкой линией, без карточки */
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 
 .step-card-title {
@@ -12,7 +9,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
-  font-size: 21px;
+  font-size: 24px;
   line-height: 1.05;
 }
 
@@ -20,12 +17,11 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--text);
   border-radius: 50%;
-  background: var(--navy);
-  color: var(--paper-light);
-  font-family: var(--sketch);
-  font-size: 18px;
-  line-height: 1;
+  color: var(--text);
+  font: 700 13px / 1 var(--body);
+  font-variant-numeric: tabular-nums;
 }

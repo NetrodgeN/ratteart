@@ -44,7 +44,7 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
           <b>№{orderId}</b>
           {canCopy && (
             <Button
-              color="paper"
+              color="line"
               size="sm"
               onClick={() => void copy()}>
               {copied ? "скопировано" : "скопировать"}
@@ -64,7 +64,7 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
         подставляется в сообщение сам — проверь, что он на месте.
       </p>
       <Button
-        color="blue"
+        color="ink"
         size="lg"
         href={telegramOrderLink(orderId)}
         target="_blank">

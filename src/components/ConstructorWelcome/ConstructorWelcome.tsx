@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import Mascot from "@/components/Mascot/Mascot";
 import Modal from "@/components/Modal/Modal";
 import { ACCEPTED_TYPES, MAX_LAYERS } from "@/lib/caseDesign";
 import { useBrowserValue } from "@/lib/useBrowserValue";
@@ -49,23 +48,18 @@ export default function ConstructorWelcome({ onFiles }: { onFiles: (files: File[
       open={open}
       title="Создадим твой чехол?"
       className="constructor-welcome">
-      <Mascot
-        pose="painter"
-        className="constructor-welcome-mascot"
-      />
       <p className="constructor-welcome-text">
         Загрузи картинку — а разместить её на чехле поможет конструктор
       </p>
       <div className="constructor-welcome-actions">
         <Button
-          color="purple"
+          color="ink"
           fullWidth
           iconStart={<Icon name="upload" />}
           onClick={() => fileRef.current?.click()}>
           Загрузить изображение
         </Button>
         <Button
-          color="paper"
           size="sm"
           fullWidth
           onClick={close}>

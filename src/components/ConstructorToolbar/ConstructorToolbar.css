@@ -9,10 +9,9 @@
   gap: 4px;
   height: var(--constructor-toolbar-height);
   padding: 5px;
-  border: var(--line);
-  border-radius: 16px;
-  background: var(--paper-light);
-  box-shadow: 0 3px 0 var(--ink);
+  border: 1px solid var(--rule);
+  background: var(--mat);
+  box-shadow: var(--shadow-hang);
 }
 
 /* Панель только для телефона (на десктопе Constructor её прячет).
@@ -73,29 +72,22 @@
   gap: 2px;
   min-width: 56px;
   padding: 2px 6px;
-  border: 1.8px solid transparent;
-  border-radius: 11px;
+  border: 0;
   background: none;
-  color: var(--navy);
-  font-family: var(--sketch);
-  font-size: 13px;
-  line-height: 1.1;
+  color: var(--text);
+  font: 600 12px / 1.1 var(--body);
   cursor: pointer;
 }
 
 .constructor-toolbar-button[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--sky);
-  color: var(--ink);
+  background: rgba(35, 35, 43, 0.08);
 }
 
 .constructor-toolbar-button.is-accent {
   flex: none;
   padding-inline: 10px;
-  border-color: var(--ink);
-  background: var(--yellow);
-  color: var(--ink);
-  box-shadow: 0 2px 0 var(--ink);
+  background: var(--text);
+  color: var(--wall);
 }
 
 .constructor-toolbar-button:disabled {

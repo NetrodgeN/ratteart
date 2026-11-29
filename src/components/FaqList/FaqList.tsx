@@ -8,7 +8,7 @@ export default function FaqList({ topics }: { topics: FaqTopic[] }) {
   return (
     <div className="faq-page">
       <nav
-        className="faq-topics paper-panel"
+        className="faq-topics"
         aria-label="Темы вопросов">
         {topics.map((topic) => (
           <a
@@ -24,19 +24,14 @@ export default function FaqList({ topics }: { topics: FaqTopic[] }) {
           <section
             key={topic.id}
             id={topic.id}
-            className="faq-group paper-panel titled-panel"
+            className="faq-group"
             aria-label={topic.title}>
-            <SectionTitle variant="navy">{topic.title}</SectionTitle>
+            <SectionTitle>{topic.title}</SectionTitle>
             {topic.questions.map(({ question, answer }) => (
               <details
                 key={question}
                 className="faq-item">
                 <summary>
-                  <span
-                    className="faq-mark"
-                    aria-hidden="true">
-                    ?
-                  </span>
                   <span className="faq-question">{question}</span>
                   <Icon
                     name="plus"

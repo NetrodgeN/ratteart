@@ -2,6 +2,7 @@ import config from "@payload-config";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
+import { isRealPrice } from "@/lib/formatPrice";
 import type { Media } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
@@ -82,17 +83,24 @@ const toPortfolioItem = (doc: {
   };
 };
 
-export const getPortfolio = cache(async (): Promise<PortfolioItem[]> => {
+/** Работы в порядке из админки. limit — сколько нужно странице: главной хватает трёх */
+export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> => {
   const { docs } = await (
     await payload()
-  ).find({ collection: "portfolio", sort: "_order", limit: 500, depth: 1 });
+  ).find({ collection: "portfolio", sort: "_order", limit, depth: 1 });
   return docs.map(toPortfolioItem);
 });
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (
     await payload()
-  ).find({ collection: "reviews", sort: "_order", limit: 100, depth: 2 });
+  ).find({
+    collection: "reviews",
+    where: { published: { equals: true } },
+    sort: "_order",
+    limit: 100,
+    depth: 2,
+  });
   return docs.map((doc) => ({
     id: String(doc.id),
     name: doc.name,
@@ -131,6 +139,26 @@ export const getPrices = cache(async (): Promise<{ levels: Level[]; rows: PriceR
     { icon: "truck", title: "Доставка", note: "входит в итоговую цену", text: prices.deliveryNote },
   ];
   return { levels, rows };
+});
+
+/** Короткие подписи уровней для прейскуранта на главной. Не из админки: там длинные названия
+    для страницы цен, и род у них разный */
+const LEVEL_SHORT_TITLES: Record<LevelId, string> = {
+  easy: "Лёгкий",
+  medium: "Средний",
+  hard: "Сложный",
+};
+
+export type PaintingPrice = { id: LevelId; title: string; price: number };
+
+/** Цены росписи по уровням для главной — из админки, как и таблица цен.
+    Уровни без настоящей цены (0 или пусто) не показываем. «от N ₽» — lowestPrice по этому списку */
+export const getPaintingPrices = cache(async (): Promise<PaintingPrice[]> => {
+  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
+  return LEVEL_IDS.flatMap((id) => {
+    const price = prices.painting[id];
+    return isRealPrice(price) ? [{ id, title: LEVEL_SHORT_TITLES[id], price }] : [];
+  });
 });
 
 export type ProductStatus = "available" | "reserved" | "sold";

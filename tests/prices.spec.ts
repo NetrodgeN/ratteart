@@ -25,6 +25,7 @@ test("три уровня сложности с рейтингом", async ({ pa
 });
 
 test("кнопка ведёт к заказу", async ({ page }) => {
-  await page.getByRole("link", { name: "Заказать чехол" }).click();
+  // В шапке тоже есть «Заказать роспись» — берём кнопку из блока в конце страницы
+  await page.locator(".wall-note").getByRole("link", { name: "Заказать роспись" }).click();
   await expect(page).toHaveURL(/\/order$/);
 });

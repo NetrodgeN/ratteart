@@ -83,7 +83,7 @@ export default function OrderReferences({
         </ul>
       )}
       <Button
-        color="paper"
+        color="line"
         size="sm"
         iconStart={<Icon name="upload" />}
         disabled={full || busy}

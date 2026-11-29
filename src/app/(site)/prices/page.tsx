@@ -3,10 +3,10 @@ import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import Levels from "@/components/Levels/Levels";
-import MascotBanner from "@/components/MascotBanner/MascotBanner";
 import PageLayout from "@/components/PageLayout/PageLayout";
 import PriceTable from "@/components/PriceTable/PriceTable";
 import Services from "@/components/Services/Services";
+import WallNote from "@/components/WallNote/WallNote";
 import { getPrices } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -20,10 +20,7 @@ export default async function PricesPage() {
   const { levels, rows } = await getPrices();
   return (
     <PageLayout>
-      <Hero
-        title="Прайс-лист"
-        mascot="coins"
-        bubble="Цена — только начало истории!">
+      <Hero title="Прайс-лист">
         <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
       </Hero>
       <Services />
@@ -32,21 +29,18 @@ export default async function PricesPage() {
         levels={levels}
         rows={rows}
       />
-      <MascotBanner
-        mascot="running"
-        inline
+      <WallNote
         action={
           <Button
-            color="yellow"
+            color="ink"
+            size="lg"
             href="/order"
-            iconStart={<Icon name="brush" />}
             iconEnd={<Icon name="arrowRight" />}>
-            Заказать чехол
+            Заказать роспись
           </Button>
         }>
-        <p>Уникальный дизайн, сделанный специально для тебя!</p>
-        <p>Выбирай уровень сложности и создавай свой чехол!</p>
-      </MascotBanner>
+        <p>Выбери уровень сложности — остальное обсудим в Telegram.</p>
+      </WallNote>
     </PageLayout>
   );
 }

@@ -1,19 +1,14 @@
-/* Выше специфичность, чем у .mascot-banner-text p */
-.mascot-banner-text .constructor-tip-title {
-  font-weight: 700;
-  font-size: 20px;
-}
-
 /* Телефон: страница ровно в высоту экрана над нижним меню, без прокрутки.
-   Селекторы через .page-layout:has(> .constructor) — CSS страницы остаётся загруженным и после перехода на другие */
+   Селекторы через .page-layout:has(> main > .constructor) (main — display: contents) — CSS страницы остаётся загруженным и после перехода на другие */
 @media (max-width: 680px) {
-  .page-layout:has(> .constructor) {
+  .page-layout:has(> main > .constructor) {
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--constructor-toolbar-space, 0px));
   }
 
-  .page-layout:has(> .constructor) > :is(.mascot-banner, footer) {
+  .page-layout:has(> main > .constructor) > main > .wall-note,
+  .page-layout:has(> main > .constructor) > footer {
     display: none;
   }
 }

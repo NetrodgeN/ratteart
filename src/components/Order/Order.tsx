@@ -6,7 +6,6 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { type OrderState, submitOrder } from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
 import CasePreview from "@/components/CasePreview/CasePreview";
-import Mascot from "@/components/Mascot/Mascot";
 import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
@@ -203,10 +202,6 @@ export default function Order({
       className="order"
       id="order">
       <div className={sent ? "order-cover-sent" : undefined}>
-        <Mascot
-          pose={sent ? "love" : "painter"}
-          className="order-mascot"
-        />
         <h1>{title}</h1>
         <p>{lead}</p>
         {product && !sent && (
@@ -487,7 +482,8 @@ export default function Order({
           )}
           <div className="order-submit">
             <Button
-              color="green"
+              color="ink"
+              size="lg"
               type="submit"
               disabled={pending}>
               {pending ? "Отправляем…" : "Отправить Соне"}

@@ -1,41 +1,24 @@
-import Icon from "@/components/Icon/Icon";
-import Mascot, { type MascotPose } from "@/components/Mascot/Mascot";
 import "./Hero.css";
 
-/** Голубая «акварельная» шапка страницы: заголовок, текст, маскот и облачко с репликой */
+/** Шапка внутренней страницы — «надпись на стене» зала: заголовок, лид и по желанию главное действие.
+    Без маскота и заливки (DESIGN.md §1, §5) */
 export default function Hero({
   title,
-  mascot,
-  bubble,
   children,
-  hideOnMobile = false,
+  actions,
 }: {
   title: string;
-  mascot: MascotPose;
-  bubble: React.ReactNode;
+  /** Лид: один-два коротких абзаца */
   children: React.ReactNode;
-  /** Не показывать на телефоне (например, в конструкторе каждый пиксель экрана — под чехол) */
-  hideOnMobile?: boolean;
+  /** Главное действие страницы под текстом: кнопка и, по желанию, тихая ссылка рядом */
+  actions?: React.ReactNode;
 }) {
   return (
-    <section className={hideOnMobile ? "hero is-hidden-on-mobile" : "hero"}>
+    <section className="hero">
+      <h1>{title}</h1>
       <div className="hero-copy">
-        <h1>{title}</h1>
         {children}
-      </div>
-      <div className="hero-scene">
-        <Mascot
-          pose={mascot}
-          preload
-          className="hero-mascot"
-        />
-        <p className="hero-bubble">
-          {bubble}
-          <Icon
-            name="heart"
-            className="hero-bubble-heart"
-          />
-        </p>
+        {actions && <div className="hero-actions">{actions}</div>}
       </div>
     </section>
   );

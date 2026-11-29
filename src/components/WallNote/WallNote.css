@@ -1,0 +1,27 @@
+.wall-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 48px;
+  margin-top: var(--space-section);
+  padding-top: 40px;
+  border-top: 1px solid var(--rule);
+}
+
+.wall-note-text p {
+  max-width: 34ch;
+  margin: 0;
+  font: 400 clamp(26px, 2.6vw, 34px) / 1.2 var(--sketch);
+  text-wrap: balance;
+}
+
+.wall-note-text p + p {
+  margin-top: 8px;
+}
+
+@media (max-width: 680px) {
+  .wall-note {
+    grid-template-columns: 1fr;
+    padding-top: 32px;
+  }
+}
