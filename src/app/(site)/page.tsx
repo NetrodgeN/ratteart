@@ -117,9 +117,9 @@ export default async function Home() {
           <div className="gl-row">
             <h2 className="gl-h2">Как получить чехол</h2>
             <Link
-              className="gl-small"
+              className="gl-link"
               href="/faq">
-              Вопросы и ответы
+              Вопросы и ответы →
             </Link>
           </div>
           <div className="gl-paths">
