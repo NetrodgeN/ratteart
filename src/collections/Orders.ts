@@ -157,7 +157,7 @@ export const Orders: CollectionConfig = {
           name: "telegram",
           label: "Telegram",
           type: "text",
-          admin: { description: "Ник без @, если клиент его оставил" },
+          admin: { description: "Ник без @ (в старых заявках мог остаться пустым)" },
         },
       ],
     },

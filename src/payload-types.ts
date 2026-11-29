@@ -152,7 +152,7 @@ export interface Order {
    */
   email?: string | null;
   /**
-   * Ник без @, если клиент его оставил
+   * Ник без @ (в старых заявках мог остаться пустым)
    */
   telegram?: string | null;
   contact?: string | null;

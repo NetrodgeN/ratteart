@@ -1,4 +1,7 @@
 .order-references {
+  /* 82px, а на узком листе — три рамки с зазорами и выступом крестика (10px) во всю ширину формы */
+  --frame: min(82px, calc((100cqi - 2 * 14px - 10px) / 3));
+
   display: grid;
   justify-items: start;
   gap: 10px;
@@ -15,10 +18,33 @@
   font: 500 13.5px / 1.4 var(--body);
 }
 
+/* Полка: рамки, под ними кнопка. Высота не зависит от числа картинок */
+.order-references-shelf {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+/* Пустые рамки и картинки лежат в одной ячейке: картинки встают поверх рамок слева направо */
+.order-references-frames {
+  display: grid;
+}
+
+.order-references-slots,
 .order-references-list {
+  grid-area: 1 / 1;
   display: flex;
-  flex-wrap: wrap;
   gap: 14px;
+}
+
+.order-references-slots span {
+  width: var(--frame);
+  height: var(--frame);
+  border: 1px dashed rgba(35, 35, 43, 0.3);
+}
+
+.order-references-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -31,8 +57,8 @@
 /* Миниатюра в маленьком паспарту */
 .order-references-list img {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: var(--frame);
+  height: var(--frame);
   border: 5px solid var(--white);
   object-fit: cover;
   background: var(--white);
@@ -63,12 +89,36 @@
   inset: -10px;
 }
 
-.order-references .order-references-error {
+/* Место под сообщение занято всегда (одна строка), как строка под полями формы */
+.order-references-status {
+  justify-self: stretch;
+  height: 1lh;
+  overflow: hidden;
+  color: var(--muted);
+  font: 500 13.5px / 1.4 var(--body);
+}
+
+.order-references-status p {
+  display: flex;
   margin: 0;
-  padding: 10px 12px;
-  background: var(--pink-tint);
+  white-space: pre;
+}
+
+.order-references-status span {
+  flex: 0 0 auto;
+}
+
+/* Сжимается только имя файла — причина ошибки остаётся целиком */
+.order-references-status .order-references-file {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order-references .order-references-error {
   color: var(--pink-ink);
-  font: 600 13.5px / 1.4 var(--body);
+  font-weight: 600;
 }
 
 .order-references .plain-link {

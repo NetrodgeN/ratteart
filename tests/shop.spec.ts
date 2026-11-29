@@ -35,6 +35,7 @@ test("покупка готового чехла: заявка с чехлом, 
 
     await page.getByLabel("Как тебя зовут?").fill(name);
     await page.getByLabel("Твоя почта").fill("e2e@example.com");
+    await page.getByLabel("Твой Telegram").fill("@e2e_client");
     await page.getByLabel(/Я согласен\(на\) на обработку/).check();
     await page.getByRole("button", { name: "Отправить Соне" }).click();
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
