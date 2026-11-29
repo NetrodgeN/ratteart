@@ -9,7 +9,7 @@ export default function BackTop() {
   return (
     <div className="back-top line-divider">
       <Button
-        color="orange"
+        color="line"
         iconStart={<Icon name="arrowUp" />}
         onClick={() => scrollTo("top")}>
         Наверх

@@ -9,17 +9,21 @@
   place-items: center;
   height: 42px;
   padding: 0;
-  border: 1.8px solid var(--ink);
-  border-radius: 10px;
-  background: var(--paper-light);
-  color: var(--navy);
+  border: 1px solid var(--rule);
+  background: var(--mat);
+  color: var(--text);
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--ink);
+  transition: border-color 0.15s ease;
+}
+
+.camera-shape:hover:not(:disabled) {
+  border-color: var(--text);
 }
 
 .camera-shape.is-active {
-  background: var(--yellow);
-  color: var(--ink);
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--wall);
 }
 
 .camera-shape:disabled {

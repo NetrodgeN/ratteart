@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import Mascot from "@/components/Mascot/Mascot";
+import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import { scrollTo } from "@/lib/scrollTo";
 import "./Header.css";
 
@@ -80,12 +80,16 @@ export default function Header() {
         href="/"
         className="header-logo"
         onClick={handleClick("/")}
-        aria-label="На главную">
-        <Mascot
-          pose="avatar"
-          className="header-avatar"
-          preload
+        aria-label="Кастомные чехлы — на главную">
+        <MouseLogo
+          size={26}
+          className="header-mark"
         />
+        <span
+          className="header-name"
+          aria-hidden="true">
+          Кастомные чехлы
+        </span>
       </Link>
       <nav
         className="header-nav"
@@ -95,7 +99,8 @@ export default function Header() {
       {/* Главное действие сайта видно в шапке на любой ширине, и на телефоне тоже — не только в бургере.
           Исключение — главная на телефоне: там своя кнопка в hero, а ниже — плашка StickyOrder */}
       <Button
-        color="green"
+        // На главной тёмная кнопка заказа уже в первом экране — вторая тёмная рядом спорила бы с ней
+        color={pathname === "/" ? "line" : "ink"}
         size="sm"
         href="/order"
         className={pathname === "/" ? "header-order is-home" : "header-order"}
@@ -109,7 +114,7 @@ export default function Header() {
         aria-expanded={open}
         onClick={() => setOpen(!open)}>
         <Icon
-          name="menu"
+          name={open ? "close" : "menu"}
           size={22}
         />
       </button>

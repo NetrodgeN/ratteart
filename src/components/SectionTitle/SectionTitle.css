@@ -1,93 +1,12 @@
 .title-wrap {
-  display: block;
-  width: fit-content;
-  position: relative;
-  margin: 0 auto 18px;
+  margin: 0 0 clamp(28px, 4vw, 48px);
 }
 
 .title-wrap h2 {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 16px;
   margin: 0;
-  border: 2.5px solid var(--ink);
-  padding: 7px 34px 6px;
-  border-radius: 11px;
-  font-size: 30px;
-  line-height: 1.1;
 }
 
-.title-wrap--mint h2 {
-  background: var(--mint);
-}
-
-.title-wrap--orange h2 {
-  background: var(--orange);
-}
-
-.title-wrap--yellow h2 {
-  background: var(--yellow);
-}
-
-.title-wrap--navy {
-  margin-left: 0;
-}
-
-.title-wrap--navy h2 {
-  padding: 6px 26px 5px 16px;
-  gap: 12px;
-  background: var(--navy);
-  color: var(--paper-light);
-}
-
-.title-wrap--navy .title-shadow {
-  display: none;
-}
-
-.title-logo {
-  flex: 0 0 auto;
-}
-
-.title-shadow {
-  position: absolute;
-  inset: 4px -4px -4px 4px;
-  background: var(--ink);
-  border-radius: 11px;
-}
-
-.title-sparkle {
-  font-size: 20px;
-}
-
-/* Панель, у которой заголовок сидит на верхней рамке */
+/* Секция с заголовком: раньше заголовок сидел на рамке панели, в зале — просто отступ сверху */
 .titled-panel {
-  margin-top: 46px;
-  padding: 0 22px 22px;
-}
-
-.titled-panel > .title-wrap {
-  margin-top: -26px;
-}
-
-@media (max-width: 680px) {
-  .title-wrap h2 {
-    font-size: 25px;
-    padding: 6px 22px 5px;
-    gap: 10px;
-  }
-
-  .title-sparkle {
-    font-size: 16px;
-  }
-
-  .titled-panel {
-    padding: 0 10px 14px;
-  }
-
-  .titled-panel > .title-wrap {
-    margin-top: -22px;
-    margin-bottom: 12px;
-  }
+  margin-top: var(--space-section);
 }

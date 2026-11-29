@@ -3,11 +3,10 @@
   margin: auto;
   width: min(400px, calc(100% - 32px));
   padding: 22px 22px 20px;
-  border: var(--line);
-  border-radius: 18px;
-  background: var(--paper-light);
-  color: var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
+  border: 0;
+  background: var(--mat);
+  color: var(--text);
+  box-shadow: var(--shadow-hang);
 }
 
 /* Пока окно открыто, страница за ним не прокручивается (scrollbar-gutter в globals.css не даёт ей прыгнуть вбок) */
@@ -16,7 +15,7 @@ html:has(.modal[open]) {
 }
 
 .modal::backdrop {
-  background: rgba(31, 33, 64, 0.45);
+  background: rgba(35, 35, 43, 0.4);
 }
 
 /* Класс сильнее глобального h2 — заголовок окна меньше заголовков разделов */
@@ -26,13 +25,13 @@ html:has(.modal[open]) {
   font-size: 28px;
   font-weight: 400;
   line-height: 1.1;
-  color: var(--navy);
+  color: var(--text);
   text-align: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .modal[open] {
-    animation: modal-in 0.22s ease-out;
+    animation: modal-in 0.3s var(--ease-out);
   }
 
   @keyframes modal-in {

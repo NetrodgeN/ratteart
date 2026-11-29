@@ -61,7 +61,8 @@ test("у всех страниц одна ширина контента", async 
 test("у страниц с шапкой одна высота hero", async ({ page, isMobile }) => {
   const heights = new Set<number>();
   for (const { path, title, heroOnMobile = true } of pages) {
-    if (!title || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
+    // Главная — «выставочный зал» со своей шапкой, без общего Hero
+    if (!title || path === "/" || path === "/privacy" || (isMobile && !heroOnMobile)) continue;
     await page.goto(path);
     const box = await page.locator(".hero").boundingBox();
     heights.add(Math.round(box!.height));

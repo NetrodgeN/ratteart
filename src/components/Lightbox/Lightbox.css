@@ -12,9 +12,8 @@
   align-items: center;
   gap: 14px 22px;
   padding: 18px 24px;
-  background-color: rgba(39, 37, 34, 0.86);
-  background-image: radial-gradient(rgba(255, 245, 230, 0.07) 1px, transparent 1px);
-  background-size: 9px 9px;
+  /* Подойти к работе ближе: та же стена, всё остальное уходит */
+  background: rgba(241, 236, 227, 0.97);
 }
 
 /* Под содержимым, но над фоном: ловит клики по пустому месту */
@@ -26,11 +25,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .lightbox {
-    animation: lightbox-in 0.2s ease-out;
+    animation: lightbox-in 0.25s var(--ease-out);
   }
 
   .lightbox-zoom {
-    transition: transform 0.2s ease-out;
+    transition: transform 0.2s var(--ease-out);
   }
 }
 
@@ -49,26 +48,21 @@
   flex-wrap: wrap;
 }
 
+/* Этикетка работы: название крупно, под ним категория и номер */
 .lightbox-title {
-  padding: 6px 14px 8px;
-  background: var(--paper-light);
-  border: var(--line);
-  border-radius: 7px 10px 6px 9px;
-  transform: rotate(-1deg);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
 }
 
 .lightbox-title span {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--soft-ink);
+  color: var(--muted);
+  font: 500 14px / 1.4 var(--body);
+  font-variant-numeric: tabular-nums;
 }
 
 .lightbox-title b {
-  font-family: var(--sketch);
-  font-size: 24px;
-  font-weight: 400;
+  font: 400 30px / 1.05 var(--sketch);
 }
 
 .lightbox-actions {
@@ -91,10 +85,10 @@
   height: 100%;
   max-width: 100%;
   overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 18px 14px 20px 15px;
-  background: var(--paper-light);
-  box-shadow: 0 6px 0 var(--ink);
+  /* Паспарту вокруг фото */
+  border: 14px solid var(--mat);
+  background: var(--mat);
+  box-shadow: var(--shadow-hang);
   cursor: zoom-in;
 }
 
@@ -120,10 +114,8 @@
   grid-area: hint;
   margin: 0;
   text-align: center;
-  color: var(--paper);
-  font-family: var(--sketch);
-  font-size: 16px;
-  opacity: 0.8;
+  color: var(--muted);
+  font: 500 14px / 1.4 var(--body);
 }
 
 @media (max-width: 680px) {
@@ -140,7 +132,11 @@
   }
 
   .lightbox-title b {
-    font-size: 19px;
+    font-size: 24px;
+  }
+
+  .lightbox-stage {
+    border-width: 8px;
   }
 
   .lightbox-actions {

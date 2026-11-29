@@ -1,18 +1,13 @@
 import Link from "next/link";
 import Button from "@/components/Button/Button";
-import Hero from "@/components/Hero/Hero";
-import HeroPaints from "@/components/HeroPaints/HeroPaints";
 import Icon from "@/components/Icon/Icon";
-import MascotBanner from "@/components/MascotBanner/MascotBanner";
-import OrderSteps from "@/components/OrderSteps/OrderSteps";
+import Mascot from "@/components/Mascot/Mascot";
 import PageLayout from "@/components/PageLayout/PageLayout";
-import Portfolio from "@/components/Portfolio/Portfolio";
-import QuestMenu from "@/components/QuestMenu/QuestMenu";
-import Reviews from "@/components/Reviews/Reviews";
-import StickyOrder from "@/components/StickyOrder/StickyOrder";
+import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getPaintingPrices, getPortfolio, getReviews } from "@/lib/content";
 import { formatPrice, lowestPrice } from "@/lib/formatPrice";
+import "./home.css";
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
@@ -27,53 +22,219 @@ export default async function Home() {
   const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
     <PageLayout>
-      <Hero
-        title="Распишу твой чехол"
-        // Работы — в портфолио сразу под шапкой, Соня — в баннере внизу; здесь пробник красок
-        scene={<HeroPaints />}
-        actions={
-          <>
-            <span className="hero-cta">
+      <div className="home gl">
+        <section
+          className={portfolio.length > 0 ? "gl-hero" : "gl-hero gl-hero--solo"}
+          aria-label="Распишу твой чехол">
+          <div>
+            <h1 className="gl-title">Распишу твой чехол</h1>
+            <p className="gl-lead">
+              Рисую красками вручную, это не печать. Каждый чехол — один такой.
+            </p>
+            <div className="gl-actions">
               <Button
-                color="green"
+                color="ink"
                 size="lg"
                 href="/order"
-                iconStart={<Icon name="brush" />}>
+                iconEnd={<Icon name="arrowRight" />}>
                 Заказать роспись
               </Button>
               {startPrice !== null && (
-                <span className="hero-price">от {formatPrice(startPrice)}</span>
+                <span className="gl-price">от {formatPrice(startPrice)}</span>
               )}
+            </div>
+            <p className="gl-alt">
+              <Link
+                className="gl-link"
+                href="/constructor">
+                или собери макет в конструкторе
+              </Link>
+            </p>
+          </div>
+          {portfolio.length > 0 && (
+            <Link
+              className="gl-piece portfolio-card"
+              href={`/portfolio?work=${portfolio[0].id}`}
+              aria-label={`«${portfolio[0].title}» — смотреть в портфолио`}>
+              <span className="gl-frame">
+                <span
+                  className="gl-frame-inner"
+                  style={{ aspectRatio: portfolio[0].ratio }}>
+                  <PortfolioPhoto
+                    item={portfolio[0]}
+                    eager
+                    sizes="(max-width: 900px) 100vw, 380px"
+                  />
+                </span>
+              </span>
+              <span className="gl-label">
+                <b>{portfolio[0].title}</b>
+                <span>{portfolio[0].type}</span>
+                <span>Роспись вручную красками</span>
+              </span>
+            </Link>
+          )}
+        </section>
+
+        {portfolio.length > 1 && (
+          <section aria-label="Работы">
+            <div className="gl-row">
+              <h2 className="gl-h2">Работы</h2>
+              <Link
+                className="gl-link"
+                href="/portfolio">
+                Все работы →
+              </Link>
+            </div>
+            <div className="gl-hang">
+              {portfolio.slice(1, 3).map((item) => (
+                <Link
+                  key={item.id}
+                  className="gl-piece portfolio-card"
+                  href={`/portfolio?work=${item.id}`}
+                  aria-label={`«${item.title}» — смотреть в портфолио`}>
+                  <span className="gl-frame">
+                    <span
+                      className="gl-frame-inner"
+                      style={{ aspectRatio: item.ratio }}>
+                      <PortfolioPhoto
+                        item={item}
+                        sizes="(max-width: 900px) 100vw, 300px"
+                      />
+                    </span>
+                  </span>
+                  <span className="gl-label">
+                    <b>{item.title}</b>
+                    <span>{item.type}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section aria-label="Как получить чехол">
+          <div className="gl-row">
+            <h2 className="gl-h2">Как получить чехол</h2>
+            <Link
+              className="gl-small"
+              href="/faq">
+              Вопросы и ответы
+            </Link>
+          </div>
+          <div className="gl-paths">
+            <div className="gl-path">
+              <h3>Своя идея</h3>
+              <p>Опиши персонажа или сюжет, можно приложить до трёх картинок</p>
+              {prices.length > 0 && (
+                <dl className="gl-pricelist">
+                  {prices.map((level) => (
+                    <div key={level.id}>
+                      <dt>{level.title}</dt>
+                      <dd>{formatPrice(level.price)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <Link
+                className="gl-small"
+                href="/prices">
+                Что входит в уровни
+              </Link>
+              <Button
+                color="ink"
+                size="lg"
+                href="/order"
+                iconEnd={<Icon name="arrowRight" />}>
+                Заказать роспись
+              </Button>
+            </div>
+            <div className="gl-path">
+              <h3>Свой макет</h3>
+              <p>Собери макет в конструкторе, а я нарисую его красками</p>
+              <Button
+                color="line"
+                size="md"
+                href="/constructor"
+                iconEnd={<Icon name="arrowRight" />}>
+                Конструктор
+              </Button>
+            </div>
+            <div className="gl-path">
+              <h3>Готовый чехол</h3>
+              <p>Уже расписанные чехлы, можно забрать сразу</p>
+              <Button
+                color="line"
+                size="md"
+                href="/shop"
+                iconEnd={<Icon name="arrowRight" />}>
+                Лавка
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Как проходит роспись">
+          <div className="gl-row">
+            <h2 className="gl-h2">Как проходит роспись</h2>
+          </div>
+          <ol className="gl-timeline">
+            {[
+              ["Обсуждаем", "Оставляешь заявку на сайте, а детали обсуждаем в Telegram"],
+              ["Эскиз", "По желанию рисую эскиз и согласую его с тобой"],
+              ["Роспись", "Расписываю чехол красками вручную"],
+              ["Отправка", "Упаковываю готовый чехол и отправляю тебе"],
+            ].map(([title, text]) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="gl-note">Каждый этап согласуем с тобой в Telegram — без сюрпризов</p>
+        </section>
+
+        {reviews.length > 0 && (
+          <section aria-label="Отзывы">
+            <div className="gl-row">
+              <h2 className="gl-h2">Отзывы</h2>
+            </div>
+            <div className="gl-quotes">
+              {reviews.slice(0, 3).map((review) => (
+                <figure
+                  key={review.id}
+                  className="gl-quote">
+                  <blockquote>{review.text}</blockquote>
+                  <figcaption>{review.name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section
+          className="gl-end"
+          aria-label="Остались вопросы">
+          <figure className="gl-portrait">
+            <span>
+              <Mascot pose="painter" />
             </span>
-            <Link href="/constructor">или в конструкторе</Link>
-          </>
-        }>
-        <p className="hero-lead">
-          Рисую красками вручную, это не печать. Каждый чехол — один такой.
-        </p>
-      </Hero>
-      <Portfolio items={portfolio} />
-      {/* Сначала выбор пути, потом — как проходит роспись: шаги относятся не ко всем путям */}
-      <QuestMenu prices={prices} />
-      <OrderSteps />
-      <Reviews reviews={reviews} />
-      <MascotBanner
-        mascot="laptop"
-        action={
-          <Button
-            color="yellow"
-            href={`https://t.me/${TELEGRAM_USERNAME}`}
-            target="_blank"
-            iconStart={<Icon name="send" />}>
-            Написать в Telegram
-          </Button>
-        }>
-        <p>
-          Остались вопросы? Напиши мне — помогу выбрать сюжет и расскажу, как идёт работа над твоим
-          чехлом.
-        </p>
-      </MascotBanner>
-      <StickyOrder startPrice={startPrice} />
+            <figcaption>Соня, художница</figcaption>
+          </figure>
+          <div>
+            <h2>Остались вопросы?</h2>
+            <p>Напиши мне — помогу выбрать сюжет и расскажу, как идёт работа над твоим чехлом.</p>
+            <Button
+              color="ink"
+              size="lg"
+              href={`https://t.me/${TELEGRAM_USERNAME}`}
+              target="_blank"
+              iconStart={<Icon name="send" />}>
+              Написать в Telegram
+            </Button>
+          </div>
+        </section>
+      </div>
     </PageLayout>
   );
 }

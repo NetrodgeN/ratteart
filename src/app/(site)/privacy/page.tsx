@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <PageLayout>
-      <article className="privacy paper-panel">
+      <article className="privacy">
         <h1>Политика конфиденциальности</h1>
         <p className="privacy-updated">Редакция от [дата]</p>
 

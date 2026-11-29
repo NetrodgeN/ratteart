@@ -2,23 +2,15 @@ import Link from "next/link";
 import "./Button.css";
 import "./Button.colors.css";
 
-export const buttonColors = [
-  "purple",
-  "green",
-  "yellow",
-  "pink",
-  "blue",
-  "orange",
-  "mint",
-  "paper",
-] as const;
+/** Виды кнопки зала (DESIGN.md §5) */
+export const buttonColors = ["ink", "line"] as const;
 export const buttonSizes = ["sm", "md", "lg", "icon"] as const;
 
 export type ButtonColor = (typeof buttonColors)[number];
 export type ButtonSize = (typeof buttonSizes)[number];
 
 type ButtonProps = React.ComponentProps<"button"> & {
-  /** Цветовой вариант, см. Button.colors.css */
+  /** Вид, см. Button.colors.css: ink — главное действие экрана, line — остальные */
   color?: ButtonColor;
   /** sm / md / lg — текстовые кнопки, icon — квадратная под одну иконку (нужен aria-label) */
   size?: ButtonSize;
@@ -33,7 +25,7 @@ type ButtonProps = React.ComponentProps<"button"> & {
 };
 
 export default function Button({
-  color = "purple",
+  color = "line",
   size = "md",
   fullWidth = false,
   iconStart,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Button from "@/components/Button/Button";
+import Icon from "@/components/Icon/Icon";
 import LikeButton from "@/components/LikeButton/LikeButton";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import type { PortfolioItem } from "@/lib/content";
@@ -110,39 +111,36 @@ export default function Lightbox({
             onToggle={() => onToggleLike(item.id)}
           />
           <Button
-            color="paper"
             size="icon"
             aria-label="Отдалить"
             disabled={zoom <= MIN_ZOOM}
             onClick={() => zoomBy(-ZOOM_STEP)}>
-            −
+            <Icon name="minus" />
           </Button>
           <Button
-            color="paper"
             size="icon"
             aria-label="Приблизить"
             disabled={zoom >= MAX_ZOOM}
             onClick={() => zoomBy(ZOOM_STEP)}>
-            +
+            <Icon name="plus" />
           </Button>
           <Button
-            color="pink"
+            color="ink"
             size="icon"
             aria-label="Закрыть"
             ref={closeRef}
             onClick={onClose}>
-            ×
+            <Icon name="close" />
           </Button>
         </div>
       </div>
 
       <Button
-        color="yellow"
         size="icon"
         className="lightbox-nav prev"
         aria-label="Предыдущее фото"
         onClick={() => go(-1)}>
-        ←
+        <Icon name="arrowLeft" />
       </Button>
 
       {/* Зум кликом, курсором и колесом — удобство для мыши; с клавиатуры — кнопки «Приблизить»/«Отдалить» и +/- */}
@@ -177,12 +175,11 @@ export default function Lightbox({
       </div>
 
       <Button
-        color="yellow"
         size="icon"
         className="lightbox-nav next"
         aria-label="Следующее фото"
         onClick={() => go(1)}>
-        →
+        <Icon name="arrowRight" />
       </Button>
 
       <p className="lightbox-hint">

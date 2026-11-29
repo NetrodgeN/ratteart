@@ -14,7 +14,7 @@
 
 .case-outline {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--text);
 }
 
 /* Рамка чехла — как тёмный силиконовый бортик */

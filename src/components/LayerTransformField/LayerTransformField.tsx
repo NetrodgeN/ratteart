@@ -59,7 +59,6 @@ export default function LayerTransformField({
         onChange={(deg) => onChange(rotateLayerTo(layer, deg))}
       />
       <Button
-        color="paper"
         size="sm"
         iconStart={<Icon name="reset" />}
         disabled={layer.rotation === 0}

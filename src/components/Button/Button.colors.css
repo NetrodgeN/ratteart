@@ -1,52 +1,16 @@
-/* Цветовые варианты кнопки.
-   --btn-bg — заливка, --btn-fg — текст, --btn-shade — тень внутри снизу.
-   Чтобы добавить цвет: новый класс здесь + значение в buttonColors (Button.tsx). */
-
-/* Текст на заливке — не ниже 4.5:1: кнопки sm/md на телефоне считаются обычным, не крупным текстом */
-.btn--purple {
-  --btn-bg: #8f74f2;
-  --btn-fg: #1d1838;
-  --btn-shade: rgba(45, 20, 120, 0.28);
+/* Виды кнопки зала (DESIGN.md §5).
+   ink — тёмная, главное действие экрана (одна на экран); line — контурная, всё остальное.
+   --btn-bg — заливка, --btn-bg-hover — заливка при наведении, --btn-fg — текст, --btn-border — контур */
+.btn--ink {
+  --btn-bg: var(--text);
+  --btn-bg-hover: #3a3a46;
+  --btn-fg: var(--wall);
+  --btn-border: var(--text);
 }
 
-.btn--green {
-  --btn-bg: #4fd487;
-  --btn-fg: #153a25;
-  --btn-shade: rgba(10, 90, 45, 0.25);
-}
-
-.btn--yellow {
-  --btn-bg: #ffd84d;
-  --btn-fg: #3d3108;
-  --btn-shade: rgba(150, 100, 0, 0.22);
-}
-
-.btn--pink {
-  --btn-bg: #fb8593;
-  --btn-fg: #451a22;
-  --btn-shade: rgba(140, 20, 50, 0.22);
-}
-
-.btn--blue {
-  --btn-bg: #5cb8f0;
-  --btn-fg: #12324a;
-  --btn-shade: rgba(10, 70, 140, 0.25);
-}
-
-.btn--orange {
-  --btn-bg: #ff9a3c;
-  --btn-fg: #422208;
-  --btn-shade: rgba(150, 60, 0, 0.25);
-}
-
-.btn--mint {
-  --btn-bg: #82e3d3;
-  --btn-fg: #143b35;
-  --btn-shade: rgba(10, 100, 85, 0.22);
-}
-
-.btn--paper {
-  --btn-bg: var(--paper-light);
-  --btn-fg: var(--ink);
-  --btn-shade: rgba(120, 90, 50, 0.14);
+.btn--line {
+  --btn-bg: transparent;
+  --btn-bg-hover: rgba(35, 35, 43, 0.07);
+  --btn-fg: var(--text);
+  --btn-border: var(--text);
 }

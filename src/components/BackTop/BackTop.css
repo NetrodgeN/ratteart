@@ -1,13 +1,3 @@
 .back-top {
-  margin: 10px auto 50px;
-}
-
-.back-top .btn {
-  min-width: 150px;
-}
-
-@media (max-width: 680px) {
-  .back-top {
-    margin-bottom: 36px;
-  }
+  margin: var(--space-section) auto 48px;
 }

@@ -1,6 +1,7 @@
+import Icon from "@/components/Icon/Icon";
 import "./LikeButton.css";
 
-/** pill — сердечко со счётчиком, round — только сердечко в кружке (сетка портфолио) */
+/** pill — сердечко со счётчиком (просмотр работы), round — только сердечко (этикетка в сетке портфолио) */
 export default function LikeButton({
   liked,
   count,
@@ -23,11 +24,10 @@ export default function LikeButton({
       aria-pressed={liked}
       aria-label={`${liked ? "Убрать лайк" : "Поставить лайк"} (${count})`}
       onClick={onToggle}>
-      <span
+      <Icon
+        name="heart"
         className="like-heart"
-        aria-hidden="true">
-        {liked || variant === "round" ? "♥" : "♡"}
-      </span>
+      />
       {variant === "pill" && <span className="like-count">{count}</span>}
     </button>
   );
