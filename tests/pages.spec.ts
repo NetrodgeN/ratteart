@@ -85,15 +85,25 @@ test("меню на главной ведёт к трём путям и спра
   await expect(page).toHaveURL(/\/faq$/);
 });
 
-test("работа из превью на главной открывается сразу в просмотре", async ({ page }) => {
+test("работа с главной открывается в просмотре прямо на главной", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".portfolio-card").first();
   const title = (await card.getAttribute("aria-label"))!.match(/«(.+)»/)![1];
   await card.click();
-  await expect(page).toHaveURL(/\/portfolio\?work=/);
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("img", { name: title, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await dialog.getByRole("button", { name: "Закрыть" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("ссылка /portfolio?work=<id> открывает работу сразу", async ({ page, request }) => {
+  const response = await request.get("/api/portfolio?limit=1&depth=0");
+  const [work] = (await response.json()).docs as { id: number; title: string }[];
+  test.skip(!work, "в портфолио нет работ");
+  await page.goto(`/portfolio?work=${work.id}`);
   await expect(
-    page.getByRole("dialog").getByRole("img", { name: title, exact: true }),
+    page.getByRole("dialog").getByRole("img", { name: work.title, exact: true }),
   ).toBeVisible();
 });
 

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import LikeButton from "@/components/LikeButton/LikeButton";
-import Lightbox from "@/components/Lightbox/Lightbox";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
+import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
+import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
 import type { PortfolioItem } from "@/lib/content";
 import { useLikes } from "@/lib/useLikes";
 import "./Gallery.css";
@@ -16,29 +17,29 @@ export default function Gallery({
   initialOpen,
 }: {
   items: PortfolioItem[];
-  /** Индекс работы, открытой в просмотре сразу (переход с главной); сетка — на её странице */
+  /** Индекс работы, открытой в просмотре сразу (ссылка /portfolio?work=<id>); сетка — на её странице */
   initialOpen?: number;
 }) {
   const { isLiked, toggle } = useLikes();
   const [page, setPage] = useState(
     initialOpen === undefined ? 0 : Math.floor(initialOpen / PAGE_SIZE),
   );
-  const [openIndex, setOpenIndex] = useState<number | null>(initialOpen ?? null);
 
   const pages = Math.ceil(items.length / PAGE_SIZE);
   const start = page * PAGE_SIZE;
 
   return (
-    <>
+    <PortfolioViewer
+      items={items}
+      initialOpen={initialOpen}>
       <div className="gallery">
         {items.slice(start, start + PAGE_SIZE).map((item, offset) => (
           <figure
             className="gallery-item"
             key={item.id}>
-            <button
-              type="button"
+            <PortfolioViewerOpen
+              index={start + offset}
               className="gallery-open"
-              onClick={() => setOpenIndex(start + offset)}
               aria-label={`Открыть «${item.title}»`}>
               <span className="gallery-photo">
                 <PortfolioPhoto
@@ -46,7 +47,7 @@ export default function Gallery({
                   sizes="(max-width: 680px) 50vw, 320px"
                 />
               </span>
-            </button>
+            </PortfolioViewerOpen>
             {/* Этикетка работы, как в зале: название, категория и сердечко */}
             <figcaption className="gallery-label">
               <span>
@@ -82,17 +83,6 @@ export default function Gallery({
           </span>
         </nav>
       )}
-
-      {openIndex !== null && (
-        <Lightbox
-          items={items}
-          index={openIndex}
-          onIndexChange={setOpenIndex}
-          onClose={() => setOpenIndex(null)}
-          isLiked={isLiked}
-          onToggleLike={toggle}
-        />
-      )}
-    </>
+    </PortfolioViewer>
   );
 }

@@ -1,0 +1,58 @@
+"use client";
+
+import Image from "next/image";
+import type { Zoom } from "./useZoom";
+import { useZoomGestures } from "./useZoomGestures";
+import "./ZoomableImage.css";
+
+/** Картинка в рамке с приближением мышью и пальцами (жесты — useZoomGestures).
+    Состояние зума снаружи (useZoom), чтобы им управляли и кнопки, и клавиатура.
+    Размер рамки задаёт родитель, пропорции — ratio */
+export default function ZoomableImage({
+  zoom,
+  src,
+  alt,
+  ratio,
+  sizes = "100vw",
+  onSwipe,
+  className,
+}: {
+  zoom: Zoom;
+  src: string;
+  alt: string;
+  /** Ширина / высота */
+  ratio: number;
+  sizes?: string;
+  /** Свайп без приближения: 1 — к следующей, -1 — к предыдущей */
+  onSwipe?: (direction: 1 | -1) => void;
+  className?: string;
+}) {
+  const { active, handlers } = useZoomGestures(zoom, onSwipe);
+  const { frameRef, view, zoomed } = zoom;
+
+  return (
+    // Зум мышью и пальцами — удобство; с клавиатуры зумят кнопками рядом (их даёт владелец useZoom)
+    <div
+      ref={frameRef}
+      role="presentation"
+      className={["zoomable", zoomed && "is-zoomed", active && "is-active", className]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ aspectRatio: ratio }}
+      {...handlers}>
+      <div
+        className="zoomable-layer"
+        style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          loading="eager"
+          draggable={false}
+          className="zoomable-image"
+        />
+      </div>
+    </div>
+  );
+}

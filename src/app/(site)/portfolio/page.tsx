@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-/** ?work=<id> — открыть эту работу сразу (клик по превью на главной) */
+/** ?work=<id> — открыть эту работу сразу (ссылка на конкретную работу) */
 export default async function PortfolioPage({
   searchParams,
 }: {

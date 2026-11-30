@@ -27,10 +27,6 @@
   .lightbox {
     animation: lightbox-in 0.25s var(--ease-out);
   }
-
-  .lightbox-zoom {
-    transition: transform 0.2s var(--ease-out);
-  }
 }
 
 @keyframes lightbox-in {
@@ -81,29 +77,12 @@
 .lightbox-stage {
   grid-area: stage;
   justify-self: center;
-  position: relative;
   height: 100%;
   max-width: 100%;
-  overflow: hidden;
   /* Паспарту вокруг фото */
   border: 14px solid var(--mat);
   background: var(--mat);
   box-shadow: var(--shadow-hang);
-  cursor: zoom-in;
-}
-
-.lightbox-stage.is-zoomed {
-  cursor: zoom-out;
-  touch-action: none;
-}
-
-.lightbox-zoom {
-  position: absolute;
-  inset: 0;
-}
-
-.lightbox-stage .portfolio-photo {
-  object-fit: contain;
 }
 
 .lightbox-hint {
@@ -112,6 +91,21 @@
   text-align: center;
   color: var(--muted);
   font: 500 14px / 1.4 var(--body);
+}
+
+/* Подсказка для пальцев на сенсорных экранах, для мыши — на остальных */
+.lightbox-hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .lightbox-hint-mouse {
+    display: none;
+  }
+
+  .lightbox-hint-touch {
+    display: inline;
+  }
 }
 
 @media (max-width: 680px) {
