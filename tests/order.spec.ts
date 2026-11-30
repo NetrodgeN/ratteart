@@ -86,6 +86,10 @@ test("заявка с макетом из конструктора попада�
   const href = new URL((await telegram.getAttribute("href"))!);
   expect(href.origin + href.pathname).toBe("https://t.me/Sopunka");
   expect(href.searchParams.get("text")).toContain(`№${order.id}`);
+  // Через 2 секунды сайт сам открывает ту же личку с номером заказа
+  await expect
+    .poll(() => page.evaluate(() => (window as { __telegramOpened?: string }).__telegramOpened))
+    .toBe(href.toString());
   expect(order.consentAt).toBeTruthy();
   expect(order.preview?.mimeType).toBe("image/png");
   expect(order.sources).toHaveLength(1);
@@ -124,7 +128,7 @@ test("заявка с опечаткой в почте не отправляет
   await page.getByLabel(/Я согласен\(на\) на обработку/).check();
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
-  await expect(page.getByText("Проверь почту")).toBeVisible();
+  await expect(page.getByText("Похоже, в почте опечатка")).toBeVisible();
   await expect(email).toBeFocused();
   // Введённое не пропало
   await expect(page.getByLabel("Как тебя зовут?")).toHaveValue(name);

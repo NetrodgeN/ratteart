@@ -7,31 +7,45 @@ const form = (fields: Record<string, string | Blob>) => {
   return data;
 };
 
-const valid = { name: "Аня", email: "anya@example.com", idea: "Котик на луне", consent: "on" };
+const valid = {
+  name: "Аня",
+  email: "anya@example.com",
+  telegram: "@anya_cases",
+  phoneModel: "iPhone 16",
+  idea: "Котик на луне",
+  consent: "on",
+};
 
 describe("validateOrder", () => {
   it("правильная заявка — без ошибок", () => {
     expect(validateOrder(form(valid))).toEqual({});
   });
 
-  it("правильная заявка с ником Telegram и покупкой чехла — без ошибок", () => {
-    expect(validateOrder(form({ ...valid, telegram: "@anya_cases", product: "7" }))).toEqual({});
+  it("покупка готового чехла без модели телефона — без ошибок: модель известна по чехлу", () => {
+    const { phoneModel: _, ...purchase } = valid;
+    expect(validateOrder(form({ ...purchase, product: "7" }))).toEqual({});
   });
 
-  it("пустая форма — ошибки у всех обязательных полей, у необязательного Telegram нет", () => {
+  it("пустая форма — ошибки у всех обязательных полей", () => {
     expect(validateOrder(new FormData())).toEqual({
       name: "Напиши, как к тебе обращаться",
       email: "Без почты я не смогу ответить",
-      idea: "Расскажи хотя бы пару слов об идее",
-      consent: "Поставь галочку: без согласия я не могу принять заявку",
+      telegram: "Оставь ник в Telegram",
+      phoneModel: "Напиши модель телефона",
+      idea: "Расскажи пару слов об идее",
+      consent: "Поставь галочку согласия",
     });
   });
 
   it("поля из одних пробелов считаются пустыми", () => {
-    const errors = validateOrder(form({ ...valid, name: "   ", email: " \t ", idea: "\n" }));
+    const errors = validateOrder(
+      form({ ...valid, name: "   ", email: " \t ", telegram: " @ ", phoneModel: "  ", idea: "\n" }),
+    );
     expect(errors.name).toBe("Напиши, как к тебе обращаться");
+    expect(errors.telegram).toBe("Оставь ник в Telegram");
+    expect(errors.phoneModel).toBe("Напиши модель телефона");
     expect(errors.email).toBe("Без почты я не смогу ответить");
-    expect(errors.idea).toBe("Расскажи хотя бы пару слов об идее");
+    expect(errors.idea).toBe("Расскажи пару слов об идее");
   });
 
   it("пробелы вокруг почты не мешают проверке", () => {
@@ -54,14 +68,12 @@ describe("validateOrder", () => {
     "anya@@example.com",
     "anya@example.com и ещё текст",
   ])("почта %j с опечаткой отклоняется", (email) => {
-    expect(validateOrder(form({ ...valid, email })).email).toBe(
-      "Проверь почту: похоже, в адресе опечатка",
-    );
+    expect(validateOrder(form({ ...valid, email })).email).toBe("Похоже, в почте опечатка");
   });
 
   it("неверный ник Telegram — ошибка у поля telegram", () => {
     expect(validateOrder(form({ ...valid, telegram: "@abc" })).telegram).toBe(
-      "Проверь ник: в Telegram это 5–32 латинских буквы, цифры или _",
+      "Ник: латиница, цифры и _, 5–32",
     );
   });
 
@@ -73,7 +85,7 @@ describe("validateOrder", () => {
 
   it("product из одних пробелов — это не покупка", () => {
     expect(validateOrder(form({ ...valid, idea: "", product: "  " })).idea).toBe(
-      "Расскажи хотя бы пару слов об идее",
+      "Расскажи пару слов об идее",
     );
   });
 
@@ -85,9 +97,7 @@ describe("validateOrder", () => {
   );
 
   it.each(["", "off", "true", "1", "ON"])("согласие %j не принимается — только «on»", (consent) => {
-    expect(validateOrder(form({ ...valid, consent })).consent).toBe(
-      "Поставь галочку: без согласия я не могу принять заявку",
-    );
+    expect(validateOrder(form({ ...valid, consent })).consent).toBe("Поставь галочку согласия");
   });
 });
 

@@ -6,7 +6,10 @@ import { compressImage, createId, validateImageFile } from "@/lib/caseDesign";
 import { idbClear, idbDelete, idbGetAll, idbPut } from "@/lib/idb";
 
 export const MAX_REFERENCES = 3;
-export const REFERENCES_LIMIT_HINT = `Можно приложить не больше ${MAX_REFERENCES} изображений`;
+/** Файл, который не приложился, и причина */
+export type ReferenceError = { file?: string; reason: string };
+
+export const REFERENCES_LIMIT_HINT = `Можно не больше ${MAX_REFERENCES} изображений`;
 
 /** url — object URL для миниатюры; создаётся при добавлении или загрузке, отзывается при удалении */
 export type Reference = { id: string; name: string; blob: Blob; url: string };
@@ -77,28 +80,29 @@ export const referencesStore = {
   },
   getServer: () => EMPTY,
 
-  /** Проверяет, сжимает и прикладывает файлы. Возвращает сообщения о тех, что не подошли */
-  add: (files: File[]): Promise<string[]> =>
+  /** Проверяет, сжимает и прикладывает файлы. Возвращает, какие не подошли и почему (file нет — у лимита) */
+  add: (files: File[]): Promise<ReferenceError[]> =>
     enqueue(async () => {
       await load();
-      const errors: string[] = [];
+      const errors: ReferenceError[] = [];
       for (const file of files) {
         if (snapshot.items.length >= MAX_REFERENCES) {
-          errors.push(REFERENCES_LIMIT_HINT);
+          errors.push({ reason: REFERENCES_LIMIT_HINT });
           break;
         }
         const invalid = validateImageFile(file);
         if (invalid) {
-          errors.push(`${file.name}: ${invalid}`);
+          errors.push({ file: file.name, reason: invalid });
           continue;
         }
         let blob: Blob;
         try {
           blob = await compressImage(file);
         } catch (error) {
-          errors.push(
-            `${file.name}: ${error instanceof Error ? error.message : "не удалось прочитать"}`,
-          );
+          errors.push({
+            file: file.name,
+            reason: error instanceof Error ? error.message : "не удалось прочитать",
+          });
           continue;
         }
         const id = createId();
