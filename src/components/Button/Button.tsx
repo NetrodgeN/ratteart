@@ -9,7 +9,9 @@ export const buttonSizes = ["sm", "md", "lg", "icon"] as const;
 export type ButtonColor = (typeof buttonColors)[number];
 export type ButtonSize = (typeof buttonSizes)[number];
 
-type ButtonProps = React.ComponentProps<"button"> & {
+type ButtonProps = Omit<React.ComponentProps<"button">, "onClick"> & {
+  /** Работает и у кнопки, и у ссылки (href) */
+  onClick?: React.MouseEventHandler<HTMLElement>;
   /** Вид, см. Button.colors.css: ink — главное действие экрана, line — остальные */
   color?: ButtonColor;
   /** sm / md / lg — текстовые кнопки, icon — квадратная под одну иконку (нужен aria-label) */
@@ -34,6 +36,7 @@ export default function Button({
   target,
   type = "button",
   className,
+  onClick,
   children,
   ...props
 }: ButtonProps) {
@@ -68,6 +71,7 @@ export default function Button({
         className={classes}
         aria-label={props["aria-label"]}
         target={target}
+        onClick={onClick}
         rel={target === "_blank" ? "noopener noreferrer" : undefined}>
         {content}
       </Link>
@@ -78,6 +82,7 @@ export default function Button({
     <button
       type={type}
       className={classes}
+      onClick={onClick}
       {...props}>
       {content}
     </button>

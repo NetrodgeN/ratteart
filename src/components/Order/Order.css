@@ -167,13 +167,6 @@
   font: 500 13.5px / 1.4 var(--body);
 }
 
-/* Необязательное поле — тихая пометка вместо звёздочек у обязательных */
-.order-optional {
-  margin-left: 4px;
-  color: var(--muted);
-  font-weight: 500;
-}
-
 .order > div:first-child > p a,
 .order-hint a,
 .order-consent a {

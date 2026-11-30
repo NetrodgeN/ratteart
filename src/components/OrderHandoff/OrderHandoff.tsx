@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import { TELEGRAM_USERNAME, telegramOrderLink } from "@/lib/contacts";
@@ -27,6 +27,8 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
   // Браузер не дал открыть вкладку сам
   const [blocked, setBlocked] = useState(false);
   const canCopy = clipboardAvailable && !copyFailed;
+  // Таймер автоперехода: клиент может нажать кнопку раньше, тогда вторая вкладка не нужна
+  const redirectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -36,6 +38,7 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
       if (tab) tab.opener = null;
       else setBlocked(true);
     }, TELEGRAM_REDIRECT_MS);
+    redirectTimer.current = timer;
     return () => clearTimeout(timer);
   }, [orderId]);
 
@@ -92,6 +95,7 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
         size="lg"
         href={telegramOrderLink(orderId)}
         target="_blank"
+        onClick={() => clearTimeout(redirectTimer.current)}
         iconStart={<Icon name="send" />}>
         Написать мне в Telegram
       </Button>

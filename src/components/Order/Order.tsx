@@ -342,9 +342,7 @@ export default function Order({
                     autoCorrect="off"
                     spellCheck={false}
                     value={draft.telegram}
-                    aria-describedby={
-                      fieldErrors.telegram ? "order-error-telegram" : "order-telegram-hint"
-                    }
+                    aria-describedby={fieldErrors.telegram ? "order-error-telegram" : undefined}
                     aria-invalid={fieldErrors.telegram ? true : undefined}
                     onChange={(event) => {
                       updateOrderDraft({ telegram: event.target.value });
