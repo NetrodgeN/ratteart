@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "12mb" },
     // Своя страница 404: у сайта и админки разные корневые layout (src/app/global-not-found.tsx)
     globalNotFound: true,
+    // Автообновления Next.js агентом — только исправления безопасности
+    agentUpgrade: "security",
   },
   turbopack: {
     root: path.resolve(dirname),
