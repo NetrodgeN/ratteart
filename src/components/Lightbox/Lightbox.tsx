@@ -19,6 +19,12 @@ export type LightboxImage = {
   ratio: number;
 };
 
+/** Рамка не шире экрана и не выше его, поэтому её ширина ≤ min(100vw, ratio × 100vh).
+    Берём вдвое больше: при приближении (до 4×) фото не должно сразу мылиться */
+function frameSizes(ratio: number) {
+  return `min(200vw, ${Math.round(ratio * 200)}vh)`;
+}
+
 /** Просмотр картинок во весь экран: листание, приближение, закрытие по Esc и клику мимо.
     Что показать рядом с названием и какие кнопки добавить в панель — решает владелец (caption, actions) */
 export default function Lightbox<T extends LightboxImage>({
@@ -145,6 +151,7 @@ export default function Lightbox<T extends LightboxImage>({
         src={asset(item.src)}
         alt={item.title}
         ratio={item.ratio}
+        sizes={frameSizes(item.ratio)}
         onSwipe={several ? go : undefined}
       />
 
