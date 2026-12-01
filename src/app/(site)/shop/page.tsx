@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import ProductCard from "@/components/ProductCard/ProductCard";
 import WallNote from "@/components/WallNote/WallNote";
 import { getProducts } from "@/lib/content";
@@ -18,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function ShopPage() {
   const products = await getProducts();
   return (
-    <PageLayout>
+    <>
       <Hero title="Готовые чехлы">
         <p>Уже расписанные чехлы ищут своих владельцев. Каждый — в единственном экземпляре!</p>
       </Hero>
@@ -53,6 +52,6 @@ export default async function ShopPage() {
         }>
         <p>Не нашёл подходящий? Собери свой в конструкторе — я распишу его по твоей идее.</p>
       </WallNote>
-    </PageLayout>
+    </>
   );
 }

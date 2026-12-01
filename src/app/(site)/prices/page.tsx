@@ -3,7 +3,6 @@ import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import Levels from "@/components/Levels/Levels";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import PriceTable from "@/components/PriceTable/PriceTable";
 import Services from "@/components/Services/Services";
 import WallNote from "@/components/WallNote/WallNote";
@@ -19,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function PricesPage() {
   const { levels, rows } = await getPrices();
   return (
-    <PageLayout>
+    <>
       <Hero title="Прайс-лист">
         <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
       </Hero>
@@ -41,6 +40,6 @@ export default async function PricesPage() {
         }>
         <p>Выбери уровень сложности — остальное обсудим в Telegram.</p>
       </WallNote>
-    </PageLayout>
+    </>
   );
 }

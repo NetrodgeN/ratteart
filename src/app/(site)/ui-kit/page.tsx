@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Button, { buttonColors, buttonSizes } from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import "./ui-kit.css";
 
 export const metadata: Metadata = {
@@ -15,7 +14,7 @@ const colorNotes: Record<(typeof buttonColors)[number], string> = {
 
 export default function UiKit() {
   return (
-    <PageLayout end="none">
+    <>
       <div className="ui-kit">
         <h1>UI-kit</h1>
 
@@ -84,6 +83,6 @@ export default function UiKit() {
           </div>
         </section>
       </div>
-    </PageLayout>
+    </>
   );
 }

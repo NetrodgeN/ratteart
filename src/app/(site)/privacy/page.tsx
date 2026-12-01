@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import "./privacy.css";
 
 export const metadata: Metadata = {
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
 // ШАБЛОН: заменить [в квадратных скобках] на реальные данные оператора и проверить текст с юристом
 export default function PrivacyPage() {
   return (
-    <PageLayout>
+    <>
       <article className="privacy">
         <h1>Политика конфиденциальности</h1>
         <p className="privacy-updated">Редакция от [дата]</p>
@@ -49,6 +48,6 @@ export default function PrivacyPage() {
           отозвать согласие — напишите на [email]. Ответим в течение 10 рабочих дней.
         </p>
       </article>
-    </PageLayout>
+    </>
   );
 }

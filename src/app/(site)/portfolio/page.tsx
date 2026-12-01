@@ -3,7 +3,6 @@ import Button from "@/components/Button/Button";
 import Gallery from "@/components/Gallery/Gallery";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import WallNote from "@/components/WallNote/WallNote";
 import { getPortfolio } from "@/lib/content";
 import "./portfolio.css";
@@ -24,7 +23,7 @@ export default async function PortfolioPage({
   const [portfolio, { work }] = await Promise.all([getPortfolio(), searchParams]);
   const workIndex = portfolio.findIndex((item) => item.id === work);
   return (
-    <PageLayout>
+    <>
       <Hero title="Портфолио">
         <p>
           Здесь собраны все работы, которые я нарисовала. Выбери своего героя или вдохновись для
@@ -51,6 +50,6 @@ export default async function PortfolioPage({
         }>
         <p>Хочешь своего героя на чехле? Опиши идею — я нарисую.</p>
       </WallNote>
-    </PageLayout>
+    </>
   );
 }

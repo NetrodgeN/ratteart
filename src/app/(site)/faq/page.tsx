@@ -3,7 +3,6 @@ import Button from "@/components/Button/Button";
 import FaqList from "@/components/FaqList/FaqList";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import WallNote from "@/components/WallNote/WallNote";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq } from "@/lib/content";
@@ -18,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function FaqPage() {
   const faq = await getFaq();
   return (
-    <PageLayout>
+    <>
       <Hero title="Вопросы">
         <p>
           Собрала то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за
@@ -39,6 +38,6 @@ export default async function FaqPage() {
         }>
         <p>Не нашёл свой вопрос? Напиши мне&nbsp;— отвечу и помогу с выбором.</p>
       </WallNote>
-    </PageLayout>
+    </>
   );
 }

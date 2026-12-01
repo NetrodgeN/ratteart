@@ -299,7 +299,7 @@ Server Action `submitCart(prev, formData)` в `src/app/(site)/cart/actions.ts` �
 | `src/app/(site)/privacy/`                                                         | Упомянуть cookie корзины                                                                                |
 | `docs/constructor.md`, `docs/roadmap.md`, `AGENTS.md`                             | Обновить описание                                                                                       |
 
-Все кнопки — через `Button` из UI-kit; страница — в `PageLayout`.
+Все кнопки — через `Button` из UI-kit; страница — без своего `<main>` (обёртку даёт `(site)/layout.tsx`).
 
 ## 11. Тесты (Playwright)
 
