@@ -19,6 +19,7 @@ export default {
     "src/lib/caseDesign.ts",
     "src/lib/formatPrice.ts",
     "src/lib/zoomView.ts",
+    "src/lib/mosaic.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],

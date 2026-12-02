@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
-import Gallery from "@/components/Gallery/Gallery";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
+import PortfolioMosaic from "@/components/PortfolioMosaic/PortfolioMosaic";
 import WallNote from "@/components/WallNote/WallNote";
-import { getPortfolio } from "@/lib/content";
+import { getPortfolio, getPortfolioPages } from "@/lib/content";
 import "./portfolio.css";
 
 export const metadata: Metadata = {
@@ -20,8 +20,10 @@ export default async function PortfolioPage({
 }: {
   searchParams: Promise<{ work?: string | string[] }>;
 }) {
-  const [portfolio, { work }] = await Promise.all([getPortfolio(), searchParams]);
-  const workIndex = portfolio.findIndex((item) => item.id === work);
+  const [pages, { work }] = await Promise.all([getPortfolioPages(), searchParams]);
+  // Работа по ссылке открывается, даже если её нет в мозаике
+  const openWork =
+    typeof work === "string" ? (await getPortfolio()).find((item) => item.id === work) : undefined;
   return (
     <>
       <Hero title="Портфолио">
@@ -33,9 +35,9 @@ export default async function PortfolioPage({
       <section
         className="portfolio-page"
         aria-label="Работы">
-        <Gallery
-          items={portfolio}
-          initialOpen={workIndex >= 0 ? workIndex : undefined}
+        <PortfolioMosaic
+          pages={pages}
+          openWork={openWork}
         />
       </section>
       <WallNote

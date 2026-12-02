@@ -1,0 +1,70 @@
+/* Мозаика работ: сетка 7×8, место ячейки — --area из MOSAIC_LAYOUTS (src/lib/mosaic.ts).
+   Фото обрезаются по ячейке (object-fit: cover в PortfolioPhoto) */
+.works-mosaic {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  gap: 12px;
+  aspect-ratio: 1.5;
+}
+/* Блоки один под другим — с тем же зазором, что между ячейками */
+.works-mosaic + .works-mosaic {
+  margin-top: 12px;
+}
+.works-mosaic-tile {
+  position: relative;
+  grid-area: var(--area);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--mat);
+  cursor: zoom-in;
+}
+/* Ячейка без работы: место в раскладке держит, сама не видна */
+.works-mosaic-tile--empty {
+  background: inherit;
+  cursor: default;
+}
+.works-mosaic-tile .portfolio-photo {
+  transition: transform 0.6s var(--ease-out);
+}
+.works-mosaic-tile:hover .portfolio-photo {
+  transform: scale(1.04);
+}
+.works-mosaic-tile:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .works-mosaic-tile .portfolio-photo {
+    transition: none;
+  }
+}
+/* На телефоне 7×8 даёт слишком мелкие ячейки: две колонки, первая и последняя ячейки во всю ширину */
+@media (max-width: 680px) {
+  .works-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 44vw;
+    gap: 8px;
+    aspect-ratio: auto;
+  }
+  .works-mosaic + .works-mosaic {
+    margin-top: 8px;
+  }
+  .works-mosaic-tile {
+    grid-area: auto;
+  }
+  .works-mosaic-tile:nth-child(1),
+  .works-mosaic-tile:nth-child(6) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  /* Пустые ячейки на телефоне не держат место: раскладка там своя, дыры ни к чему */
+  .works-mosaic-tile--empty {
+    display: none;
+  }
+}

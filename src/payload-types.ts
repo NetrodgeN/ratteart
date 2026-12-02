@@ -101,10 +101,12 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     home: Home;
+    'portfolio-page': PortfolioPage;
     prices: Price;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
+    'portfolio-page': PortfolioPageSelect<false> | PortfolioPageSelect<true>;
     prices: PricesSelect<false> | PricesSelect<true>;
   };
   locale: null;
@@ -619,7 +621,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Home {
   id: number;
   /**
-   * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте заполнится следующей работой из портфолио.
+   * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте останется пустой.
    */
   showcase?: {
     slot1?: (number | null) | Portfolio;
@@ -629,6 +631,40 @@ export interface Home {
     slot5?: (number | null) | Portfolio;
     slot6?: (number | null) | Portfolio;
   };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolio-page".
+ */
+export interface PortfolioPage {
+  id: number;
+  /**
+   * Каждая страница — мозаика из 12 работ. Порядок страниц меняется перетаскиванием. Пока страниц нет, на сайте все работы портфолио по порядку.
+   */
+  pages?:
+    | {
+        /**
+         * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте останется пустой.
+         */
+        works?: {
+          slot1?: (number | null) | Portfolio;
+          slot2?: (number | null) | Portfolio;
+          slot3?: (number | null) | Portfolio;
+          slot4?: (number | null) | Portfolio;
+          slot5?: (number | null) | Portfolio;
+          slot6?: (number | null) | Portfolio;
+          slot7?: (number | null) | Portfolio;
+          slot8?: (number | null) | Portfolio;
+          slot9?: (number | null) | Portfolio;
+          slot10?: (number | null) | Portfolio;
+          slot11?: (number | null) | Portfolio;
+          slot12?: (number | null) | Portfolio;
+        };
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -700,6 +736,36 @@ export interface HomeSelect<T extends boolean = true> {
         slot4?: T;
         slot5?: T;
         slot6?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolio-page_select".
+ */
+export interface PortfolioPageSelect<T extends boolean = true> {
+  pages?:
+    | T
+    | {
+        works?:
+          | T
+          | {
+              slot1?: T;
+              slot2?: T;
+              slot3?: T;
+              slot4?: T;
+              slot5?: T;
+              slot6?: T;
+              slot7?: T;
+              slot8?: T;
+              slot9?: T;
+              slot10?: T;
+              slot11?: T;
+              slot12?: T;
+            };
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;

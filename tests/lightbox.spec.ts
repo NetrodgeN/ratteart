@@ -40,7 +40,7 @@ async function viewOf(stage: Locator) {
 
 async function openViewer(page: Page) {
   await page.goto("/portfolio");
-  await page.locator(".gallery-open").first().click();
+  await page.locator(".portfolio-card").first().click();
   const stage = page.getByRole("dialog").locator(".lightbox-stage");
   await expect(stage).toBeVisible();
   const box = (await stage.boundingBox())!;
