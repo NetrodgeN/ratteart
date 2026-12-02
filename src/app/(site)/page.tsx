@@ -84,9 +84,9 @@ export default async function Home() {
           </section>
 
           {showcase.items.length > 0 && (
-            <section aria-label="Работы">
+            <section aria-label="Портфолио">
               <div className="gl-row">
-                <h2 className="gl-h2">Работы</h2>
+                <h2 className="gl-h2">Портфолио</h2>
                 <Link
                   className="gl-link"
                   href="/portfolio">

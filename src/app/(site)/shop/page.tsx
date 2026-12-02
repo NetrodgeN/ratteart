@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import ProductCard from "@/components/ProductCard/ProductCard";
+import ShopGrid from "@/components/ShopGrid/ShopGrid";
 import WallNote from "@/components/WallNote/WallNote";
 import { getProducts } from "@/lib/content";
 import "./shop.css";
@@ -25,15 +25,7 @@ export default async function ShopPage() {
         className="shop-page"
         aria-label="Готовые чехлы">
         {products.length > 0 ? (
-          <div className="shop-grid">
-            {products.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                eager={index < 3}
-              />
-            ))}
-          </div>
+          <ShopGrid products={products} />
         ) : (
           <p className="shop-empty">
             Сейчас все готовые чехлы разобрали. Загляни позже или закажи свой — нарисую специально
