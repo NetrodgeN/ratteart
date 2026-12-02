@@ -156,31 +156,27 @@ test("меню из бургера закрывается при переход�
   await expect(menu).toBeHidden();
 });
 
-test("лайк в портфолио сохраняется после перезагрузки и общий для сетки и просмотра фото", async ({
-  page,
-}) => {
+test("лайк в просмотре фото сохраняется после перезагрузки", async ({ page }) => {
   await page.goto("/portfolio");
-  const gridLike = page.locator(".gallery-like").first();
-  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
-  await gridLike.click();
-  await expect(gridLike).toHaveAttribute("aria-pressed", "true");
-
-  await page.reload();
-  await expect(gridLike).toHaveAttribute("aria-pressed", "true");
-
-  // В просмотре фото лайк тот же; снятый там — снимается и в сетке
-  await page.locator(".gallery-open").first().click();
+  const open = page.locator(".portfolio-card").first();
   const lightbox = page.getByRole("dialog");
-  const lightboxLike = lightbox.locator(".like-button");
-  await expect(lightboxLike).toHaveAttribute("aria-pressed", "true");
-  await lightboxLike.click();
-  await expect(lightboxLike).toHaveAttribute("aria-pressed", "false");
-  await lightbox.getByRole("button", { name: "Закрыть" }).click();
-  await expect(lightbox).toBeHidden();
-  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+  const like = lightbox.locator(".like-button");
+
+  await open.click();
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
 
   await page.reload();
-  await expect(gridLike).toHaveAttribute("aria-pressed", "false");
+  await open.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  // Снятый лайк тоже сохраняется — и не мешает следующему прогону
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+  await open.click();
+  await expect(like).toHaveAttribute("aria-pressed", "false");
 });
 
 test("просмотр фото закрывается кликом мимо фото и по Esc, клик по фото приближает", async ({
@@ -190,7 +186,7 @@ test("просмотр фото закрывается кликом мимо ф�
   test.skip(isMobile, "проверяем мышью");
   await page.goto("/portfolio");
   const lightbox = page.getByRole("dialog");
-  const open = page.locator(".gallery-open").first();
+  const open = page.locator(".portfolio-card").first();
 
   await open.click();
   await expect(lightbox).toBeVisible();

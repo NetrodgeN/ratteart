@@ -14,6 +14,7 @@ import { Products } from "./collections/Products";
 import { Reviews } from "./collections/Reviews";
 import { Users } from "./collections/Users";
 import { Home } from "./globals/Home";
+import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +37,7 @@ export default buildConfig({
     fallbackLanguage: "ru",
   },
   collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
-  globals: [Home, Prices],
+  globals: [Home, PortfolioPage, Prices],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {

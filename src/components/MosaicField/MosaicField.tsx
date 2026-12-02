@@ -9,12 +9,12 @@ import {
   useModal,
 } from "@payloadcms/ui";
 import Image from "next/image";
-import type { GroupFieldClientComponent } from "payload";
+import type { GroupFieldClientProps } from "payload";
 import { useEffect, useState } from "react";
-import { SHOWCASE_AREAS, SHOWCASE_SLOTS } from "@/globals/Home";
 import { asset } from "@/lib/asset";
+import { MOSAIC_BLOCK_SIZE, MOSAIC_LAYOUTS, type MosaicLayout } from "@/lib/mosaic";
 import type { Media, Portfolio } from "@/payload-types";
-import "./ShowcaseField.css";
+import "./MosaicField.css";
 
 /** Работа портфолио в виде, нужном мозаике админки */
 type Work = { id: number; title: string; src: string };
@@ -51,33 +51,43 @@ function useWorks() {
   return { works, failed };
 }
 
-/** Поле «Работы на главной»: та же мозаика, что на сайте; в каждую ячейку выбирается работа */
-const ShowcaseField: GroupFieldClientComponent = ({ field, path }) => {
+/** Поле-мозаика (mosaicField): те же блоки, что на сайте; в каждую ячейку выбирается работа.
+    layouts приходит из clientProps поля */
+export default function MosaicField({
+  field,
+  path,
+  layouts,
+}: GroupFieldClientProps & { layouts: MosaicLayout[] }) {
   const { works, failed } = useWorks();
   return (
-    <div className="field-type showcase-field">
+    <div className="field-type mosaic-field">
       <FieldLabel label={field.label} />
       <FieldDescription
         description={field.admin?.description}
         path={path}
       />
-      <div className="showcase-field-grid">
-        {SHOWCASE_SLOTS.map((slot, index) => (
-          <Slot
-            key={slot}
-            path={`${path}.${slot}`}
-            number={index + 1}
-            area={SHOWCASE_AREAS[index]}
-            works={works}
-            failed={failed}
-          />
-        ))}
-      </div>
+      {layouts.map((layout, block) => (
+        <div
+          key={block}
+          className="mosaic-field-grid">
+          {MOSAIC_LAYOUTS[layout].map((area, cell) => {
+            const number = block * MOSAIC_BLOCK_SIZE + cell + 1;
+            return (
+              <Slot
+                key={number}
+                path={`${path}.slot${number}`}
+                number={number}
+                area={area}
+                works={works}
+                failed={failed}
+              />
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
-};
-
-export default ShowcaseField;
+}
 
 /** Ячейка мозаики: превью выбранной работы, клик открывает выбор из портфолио */
 function Slot({
@@ -95,7 +105,8 @@ function Slot({
 }) {
   const { value, setValue } = useField<number | null>({ path });
   const { openModal, closeModal } = useModal();
-  const drawerSlug = `showcase-pick-${number}`;
+  // Путь уникален и между страницами портфолио (pages.0.works.slot1), номер ячейки — нет
+  const drawerSlug = `mosaic-pick-${path.replace(/\W/g, "-")}`;
   const work = works?.find((item) => item.id === value);
 
   const pick = (id: number | null) => {
@@ -105,11 +116,11 @@ function Slot({
 
   return (
     <div
-      className="showcase-field-slot"
+      className="mosaic-field-slot"
       style={{ gridArea: area }}>
       <button
         type="button"
-        className="showcase-field-cell"
+        className="mosaic-field-cell"
         aria-label={
           work ? `Ячейка ${number}: ${work.title}. Заменить` : `Ячейка ${number}: выбрать работу`
         }
@@ -122,17 +133,17 @@ function Slot({
             sizes="400px"
           />
         ) : (
-          <span className="showcase-field-empty">
+          <span className="mosaic-field-empty">
             {work ? "Без фото" : value && !works && !failed ? "…" : "+ Выбрать работу"}
           </span>
         )}
-        <span className="showcase-field-number">{number}</span>
-        {work && <span className="showcase-field-title">{work.title}</span>}
+        <span className="mosaic-field-number">{number}</span>
+        {work && <span className="mosaic-field-title">{work.title}</span>}
       </button>
       {work && (
         <button
           type="button"
-          className="showcase-field-clear"
+          className="mosaic-field-clear"
           aria-label={`Очистить ячейку ${number}`}
           onClick={() => setValue(null)}>
           ×
@@ -148,19 +159,19 @@ function Slot({
         ) : works.length === 0 ? (
           <p>В портфолио пока нет работ.</p>
         ) : (
-          <div className="showcase-field-picker">
+          <div className="mosaic-field-picker">
             {works.map((item) => (
               <button
                 type="button"
                 key={item.id}
                 className={
                   item.id === value
-                    ? "showcase-field-option showcase-field-option--current"
-                    : "showcase-field-option"
+                    ? "mosaic-field-option mosaic-field-option--current"
+                    : "mosaic-field-option"
                 }
                 aria-pressed={item.id === value}
                 onClick={() => pick(item.id)}>
-                <span className="showcase-field-thumb">
+                <span className="mosaic-field-thumb">
                   {item.src && (
                     <Image
                       src={asset(item.src)}

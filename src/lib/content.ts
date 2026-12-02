@@ -2,9 +2,9 @@ import config from "@payload-config";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
-import { SHOWCASE_SIZE, SHOWCASE_SLOTS } from "@/globals/Home";
 import { isRealPrice } from "@/lib/formatPrice";
-import type { Media } from "@/payload-types";
+import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
+import type { Media, Portfolio } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
    Читается из базы на каждый запрос (страницы force-dynamic), поэтому правки из админки видны сразу.
@@ -92,29 +92,37 @@ export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> 
   return docs.map(toPortfolioItem);
 });
 
-/** Работы для мозаики на главной по ячейкам из админки («Главная»). Пустая ячейка (или повтор уже
-    стоящей работы) получает следующую работу портфолио, которой ещё нет в мозаике. Первую работу
-    портфолио в запас не берём: она уже висит в первом экране главной. Работ мало — мозаика короче */
-export const getShowcase = cache(async (): Promise<PortfolioItem[]> => {
-  const [home, portfolio] = await Promise.all([
-    // depth 2: работа из связи и фото внутри неё
-    (await payload()).findGlobal({ slug: "home", depth: 2 }),
-    getPortfolio(SHOWCASE_SIZE * 2 + 1),
-  ]);
-  const used = new Set<string>();
-  const chosen = SHOWCASE_SLOTS.map((slot) => {
-    const work = home.showcase?.[slot as keyof typeof home.showcase];
-    if (!work || typeof work !== "object") return null;
-    const item = toPortfolioItem(work);
-    if (used.has(item.id)) return null;
-    used.add(item.id);
-    return item;
+/** Ячейки мозаики (mosaicField) в порядке slot1…slotN: работа или null, если ячейка пустая.
+    Пустую ячейку ничем не заполняем — на сайте она остаётся прозрачной */
+const readMosaic = (
+  group: Record<string, number | Portfolio | null | undefined> | null | undefined,
+  layouts: readonly MosaicLayout[],
+): (PortfolioItem | null)[] =>
+  mosaicSlots(layouts).map((slot) => {
+    const work = group?.[slot];
+    return work && typeof work === "object" ? toPortfolioItem(work) : null;
   });
-  const spare = portfolio.slice(1).filter((item) => !used.has(item.id));
-  return chosen.flatMap((item) => {
-    const filled = item ?? spare.shift();
-    return filled ? [filled] : [];
-  });
+
+/** Ячейки мозаики на главной из админки («Главная») */
+export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => {
+  // depth 2: работа из связи и фото внутри неё
+  const home = await (await payload()).findGlobal({ slug: "home", depth: 2 });
+  return readMosaic(home.showcase, HOME_MOSAIC);
+});
+
+/** Страницы мозаики портфолио из админки («Страница портфолио»), в каждой по 12 ячеек.
+    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
+export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
+  const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });
+  const pages = (settings.pages ?? [])
+    .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
+    .filter((cells) => cells.some(Boolean));
+  if (pages.length > 0) return pages;
+  const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
+  const portfolio = await getPortfolio();
+  return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
+    portfolio.slice(page * perPage, (page + 1) * perPage),
+  );
 });
 
 export const getReviews = cache(async (): Promise<Review[]> => {

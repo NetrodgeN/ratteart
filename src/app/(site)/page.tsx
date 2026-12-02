@@ -5,10 +5,11 @@ import Mascot from "@/components/Mascot/Mascot";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
-import Showcase from "@/components/Showcase/Showcase";
+import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getPaintingPrices, getPortfolio, getReviews, getShowcase } from "@/lib/content";
 import { formatPrice, lowestPrice } from "@/lib/formatPrice";
+import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
 import "./home.css";
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
@@ -16,12 +17,13 @@ export const dynamic = "force-dynamic";
 
 /* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
 export default async function Home() {
-  const [portfolio, showcase, reviews, prices] = await Promise.all([
+  const [portfolio, showcaseSlots, reviews, prices] = await Promise.all([
     getPortfolio(1),
     getShowcase(),
     getReviews(),
     getPaintingPrices(),
   ]);
+  const showcase = numberCells(showcaseSlots);
   const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
     <>
@@ -81,7 +83,7 @@ export default async function Home() {
             )}
           </section>
 
-          {showcase.length > 0 && (
+          {showcase.items.length > 0 && (
             <section aria-label="Работы">
               <div className="gl-row">
                 <h2 className="gl-h2">Работы</h2>
@@ -91,7 +93,12 @@ export default async function Home() {
                   Все работы →
                 </Link>
               </div>
-              <Showcase items={showcase} />
+              <PortfolioViewer items={showcase.items}>
+                <WorksMosaic
+                  cells={showcase.cells}
+                  layouts={HOME_MOSAIC}
+                />
+              </PortfolioViewer>
             </section>
           )}
 

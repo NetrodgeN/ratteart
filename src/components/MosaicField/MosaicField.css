@@ -1,5 +1,5 @@
-/* Поле «Работы на главной» в админке: мозаика как на сайте (раскладка — SHOWCASE_AREAS) */
-.showcase-field-grid {
+/* Поле-мозаика в админке: блоки как на сайте (раскладки — MOSAIC_LAYOUTS в src/lib/mosaic.ts) */
+.mosaic-field-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -8,12 +8,12 @@
   aspect-ratio: 1.5;
   margin-top: 12px;
 }
-.showcase-field-slot {
+.mosaic-field-slot {
   position: relative;
   min-width: 0;
   min-height: 0;
 }
-.showcase-field-cell {
+.mosaic-field-cell {
   position: relative;
   display: grid;
   place-items: center;
@@ -29,17 +29,17 @@
   font: inherit;
   cursor: pointer;
 }
-.showcase-field-cell:has(img) {
+.mosaic-field-cell:has(img) {
   border-style: solid;
 }
-.showcase-field-cell:hover,
-.showcase-field-cell:focus-visible {
+.mosaic-field-cell:hover,
+.mosaic-field-cell:focus-visible {
   border-color: var(--theme-elevation-800);
 }
-.showcase-field-cell img {
+.mosaic-field-cell img {
   object-fit: cover;
 }
-.showcase-field-number {
+.mosaic-field-number {
   position: absolute;
   top: 6px;
   left: 6px;
@@ -53,7 +53,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.showcase-field-title {
+.mosaic-field-title {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -67,7 +67,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.showcase-field-clear {
+.mosaic-field-clear {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -82,17 +82,17 @@
   line-height: 1;
   cursor: pointer;
 }
-.showcase-field-clear:hover {
+.mosaic-field-clear:hover {
   background: rgba(0, 0, 0, 0.85);
 }
 /* Выбор работы в выезжающей панели */
-.showcase-field-picker {
+.mosaic-field-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px;
   padding-bottom: 40px;
 }
-.showcase-field-option {
+.mosaic-field-option {
   display: grid;
   gap: 6px;
   margin: 0;
@@ -105,21 +105,21 @@
   text-align: left;
   cursor: pointer;
 }
-.showcase-field-option:hover {
+.mosaic-field-option:hover {
   border-color: var(--theme-elevation-300);
 }
-.showcase-field-option--current {
+.mosaic-field-option--current {
   border-color: var(--theme-success-500);
 }
-.showcase-field-thumb {
+.mosaic-field-thumb {
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--style-radius-s);
 }
-.showcase-field-thumb img {
+.mosaic-field-thumb img {
   object-fit: cover;
 }
-.showcase-field-option > span:last-child {
+.mosaic-field-option > span:last-child {
   font-size: 13px;
 }
