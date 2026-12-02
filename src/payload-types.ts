@@ -100,9 +100,11 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
+    home: Home;
     prices: Price;
   };
   globalsSelect: {
+    home: HomeSelect<false> | HomeSelect<true>;
     prices: PricesSelect<false> | PricesSelect<true>;
   };
   locale: null;
@@ -612,6 +614,26 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home".
+ */
+export interface Home {
+  id: number;
+  /**
+   * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте заполнится следующей работой из портфолио.
+   */
+  showcase?: {
+    slot1?: (number | null) | Portfolio;
+    slot2?: (number | null) | Portfolio;
+    slot3?: (number | null) | Portfolio;
+    slot4?: (number | null) | Portfolio;
+    slot5?: (number | null) | Portfolio;
+    slot6?: (number | null) | Portfolio;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "prices".
  */
 export interface Price {
@@ -663,6 +685,25 @@ export interface Price {
   deliveryNote: string;
   updatedAt?: string | null;
   createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home_select".
+ */
+export interface HomeSelect<T extends boolean = true> {
+  showcase?:
+    | T
+    | {
+        slot1?: T;
+        slot2?: T;
+        slot3?: T;
+        slot4?: T;
+        slot5?: T;
+        slot6?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,18 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useOpenWork } from "./PortfolioViewerContext";
 
 /** Кнопка, открывающая работу в ближайшем <PortfolioViewer>. Вид задаёт className, содержимое — children */
 export default function PortfolioViewerOpen({
   index,
   className,
+  style,
   children,
   "aria-label": ariaLabel,
 }: {
   /** Индекс работы в items у PortfolioViewer */
   index: number;
   className?: string;
+  style?: CSSProperties;
   children: ReactNode;
   "aria-label"?: string;
 }) {
@@ -21,6 +23,7 @@ export default function PortfolioViewerOpen({
     <button
       type="button"
       className={className}
+      style={style}
       aria-label={ariaLabel}
       onClick={() => open(index)}>
       {children}
