@@ -5,8 +5,9 @@ import Mascot from "@/components/Mascot/Mascot";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
+import Showcase from "@/components/Showcase/Showcase";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
-import { getPaintingPrices, getPortfolio, getReviews } from "@/lib/content";
+import { getPaintingPrices, getPortfolio, getReviews, getShowcase } from "@/lib/content";
 import { formatPrice, lowestPrice } from "@/lib/formatPrice";
 import "./home.css";
 
@@ -15,8 +16,9 @@ export const dynamic = "force-dynamic";
 
 /* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
 export default async function Home() {
-  const [portfolio, reviews, prices] = await Promise.all([
-    getPortfolio(3),
+  const [portfolio, showcase, reviews, prices] = await Promise.all([
+    getPortfolio(1),
+    getShowcase(),
     getReviews(),
     getPaintingPrices(),
   ]);
@@ -79,7 +81,7 @@ export default async function Home() {
             )}
           </section>
 
-          {portfolio.length > 1 && (
+          {showcase.length > 0 && (
             <section aria-label="Работы">
               <div className="gl-row">
                 <h2 className="gl-h2">Работы</h2>
@@ -89,30 +91,7 @@ export default async function Home() {
                   Все работы →
                 </Link>
               </div>
-              <div className="gl-hang">
-                {portfolio.slice(1, 3).map((item, offset) => (
-                  <PortfolioViewerOpen
-                    key={item.id}
-                    index={offset + 1}
-                    className="gl-piece portfolio-card"
-                    aria-label={`Открыть «${item.title}»`}>
-                    <span className="gl-frame">
-                      <span
-                        className="gl-frame-inner"
-                        style={{ aspectRatio: item.ratio }}>
-                        <PortfolioPhoto
-                          item={item}
-                          sizes="(max-width: 900px) 100vw, 300px"
-                        />
-                      </span>
-                    </span>
-                    <span className="gl-label">
-                      <b>{item.title}</b>
-                      <span>{item.type}</span>
-                    </span>
-                  </PortfolioViewerOpen>
-                ))}
-              </div>
+              <Showcase items={showcase} />
             </section>
           )}
 

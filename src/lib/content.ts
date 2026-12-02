@@ -2,6 +2,7 @@ import config from "@payload-config";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
+import { SHOWCASE_SIZE, SHOWCASE_SLOTS } from "@/globals/Home";
 import { isRealPrice } from "@/lib/formatPrice";
 import type { Media } from "@/payload-types";
 
@@ -89,6 +90,31 @@ export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> 
     await payload()
   ).find({ collection: "portfolio", sort: "_order", limit, depth: 1 });
   return docs.map(toPortfolioItem);
+});
+
+/** Работы для мозаики на главной по ячейкам из админки («Главная»). Пустая ячейка (или повтор уже
+    стоящей работы) получает следующую работу портфолио, которой ещё нет в мозаике. Первую работу
+    портфолио в запас не берём: она уже висит в первом экране главной. Работ мало — мозаика короче */
+export const getShowcase = cache(async (): Promise<PortfolioItem[]> => {
+  const [home, portfolio] = await Promise.all([
+    // depth 2: работа из связи и фото внутри неё
+    (await payload()).findGlobal({ slug: "home", depth: 2 }),
+    getPortfolio(SHOWCASE_SIZE * 2 + 1),
+  ]);
+  const used = new Set<string>();
+  const chosen = SHOWCASE_SLOTS.map((slot) => {
+    const work = home.showcase?.[slot as keyof typeof home.showcase];
+    if (!work || typeof work !== "object") return null;
+    const item = toPortfolioItem(work);
+    if (used.has(item.id)) return null;
+    used.add(item.id);
+    return item;
+  });
+  const spare = portfolio.slice(1).filter((item) => !used.has(item.id));
+  return chosen.flatMap((item) => {
+    const filled = item ?? spare.shift();
+    return filled ? [filled] : [];
+  });
 });
 
 export const getReviews = cache(async (): Promise<Review[]> => {
