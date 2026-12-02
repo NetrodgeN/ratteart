@@ -156,7 +156,7 @@ Report only problems with an explainable, significant effect.
 - Keyboard navigation and focus management in `Modal` / `BottomSheet`; focus lost after opening or closing a modal.
 - Wrong `aria-*` that hurt accessibility; important actions unreachable from the keyboard.
 - Mobile layout ≤680px: broken flows, unreachable or overlapped elements.
-- `!important` (forbidden by project rules). Buttons must use `Button`, pages must use `PageLayout`; report a violation
+- `!important` (forbidden by project rules). Buttons must use `Button`, pages must not render their own `<main>`, `Header` or `Footer` (`PageLayout` in `(site)/layout.tsx` does); report a violation
   when it causes a functional, behavioural or significant design problem.
 
 ### Tests and docs

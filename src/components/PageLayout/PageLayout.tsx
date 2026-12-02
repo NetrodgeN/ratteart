@@ -2,25 +2,18 @@ import Footer from "@/components/Footer/Footer";
 import Header from "@/components/Header/Header";
 import "./PageLayout.css";
 
-/** Общая обёртка страницы: одна ширина для всех страниц, шапка и низ страницы.
-    end — что показать внизу: подвал (footer) или ничего (none) */
-export default function PageLayout({
-  children,
-  end = "footer",
-  header = true,
-}: {
-  children: React.ReactNode;
-  end?: "footer" | "none";
-  header?: boolean;
-}) {
+/** Общая обёртка сайта: одна ширина для всех страниц, шапка и подвал.
+    Рендерится в (site)/layout.tsx — шапка и подвал не пересоздаются при переходах.
+    Отдельно её вызывает только global-not-found.tsx: у него свой корневой layout */
+export default function PageLayout({ children }: { children: React.ReactNode }) {
   /* Шапка и подвал — вне <main>: навигация не попадает в основную область для скринридера */
   return (
     <div
       id="top"
       className="page-layout">
-      {header && <Header />}
+      <Header />
       <main className="page-main">{children}</main>
-      {end === "footer" && <Footer />}
+      <Footer />
     </div>
   );
 }

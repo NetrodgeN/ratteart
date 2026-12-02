@@ -13,7 +13,7 @@ export default function ZoomableImage({
   src,
   alt,
   ratio,
-  sizes = "100vw",
+  sizes,
   onSwipe,
   className,
 }: {
@@ -22,7 +22,8 @@ export default function ZoomableImage({
   alt: string;
   /** Ширина / высота */
   ratio: number;
-  sizes?: string;
+  /** Под реальную ширину рамки: Next предупреждает о "100vw" для картинки уже экрана */
+  sizes: string;
   /** Свайп без приближения: 1 — к следующей, -1 — к предыдущей */
   onSwipe?: (direction: 1 | -1) => void;
   className?: string;

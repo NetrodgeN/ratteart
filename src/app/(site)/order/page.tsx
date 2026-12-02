@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Order from "@/components/Order/Order";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import { getProduct } from "@/lib/content";
 import "./order.css";
 
@@ -21,7 +20,7 @@ export default async function OrderPage({
   const productGone =
     typeof productId !== "string" || available ? undefined : product ? "taken" : "missing";
   return (
-    <PageLayout>
+    <>
       <div className="order-page">
         {/* Чехол по ссылке уже забронирован, продан или скрыт — говорим об этом, а не молча меняем покупку на свой дизайн */}
         <Order
@@ -29,6 +28,6 @@ export default async function OrderPage({
           productGone={productGone}
         />
       </div>
-    </PageLayout>
+    </>
   );
 }

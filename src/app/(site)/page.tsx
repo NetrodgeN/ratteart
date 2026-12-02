@@ -2,7 +2,6 @@ import Link from "next/link";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import Mascot from "@/components/Mascot/Mascot";
-import PageLayout from "@/components/PageLayout/PageLayout";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
@@ -23,7 +22,7 @@ export default async function Home() {
   ]);
   const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
-    <PageLayout>
+    <>
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
       <PortfolioViewer items={portfolio}>
         <div className="home gl">
@@ -240,6 +239,6 @@ export default async function Home() {
           </section>
         </div>
       </PortfolioViewer>
-    </PageLayout>
+    </>
   );
 }

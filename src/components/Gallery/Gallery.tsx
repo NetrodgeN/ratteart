@@ -44,6 +44,8 @@ export default function Gallery({
               <span className="gallery-photo">
                 <PortfolioPhoto
                   item={item}
+                  // На высоком экране сразу видны два ряда по 3 — LCP может оказаться в любом из них
+                  eager={offset < 6}
                   sizes="(max-width: 680px) 50vw, 320px"
                 />
               </span>
