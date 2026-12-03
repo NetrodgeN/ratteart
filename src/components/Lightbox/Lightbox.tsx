@@ -56,15 +56,18 @@ export default function Lightbox<T extends LightboxImage>({
     onIndexChange((index + direction + items.length) % items.length);
   };
 
-  // Блокируем прокрутку страницы и ставим фокус на «закрыть».
+  // Блокируем прокрутку страницы и ставим фокус на «закрыть»; при закрытии возвращаем фокус туда,
+  // откуда открыли (кнопка-фото), чтобы с клавиатуры не терять место на странице.
   // Зависит от inBrowser: при полной загрузке кнопка появляется только после гидратации
   useEffect(() => {
     if (!inBrowser) return;
     const previousOverflow = document.body.style.overflow;
+    const opener = document.activeElement;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [inBrowser]);
 

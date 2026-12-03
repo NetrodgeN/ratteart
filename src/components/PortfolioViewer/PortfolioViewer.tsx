@@ -1,8 +1,8 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import LikeButton from "@/components/LikeButton/LikeButton";
-import Lightbox from "@/components/Lightbox/Lightbox";
+import { useLightbox } from "@/components/Lightbox/useLightbox";
 import type { PortfolioItem } from "@/lib/content";
 import { useLikes } from "@/lib/useLikes";
 import { PortfolioViewerContext } from "./PortfolioViewerContext";
@@ -20,27 +20,22 @@ export default function PortfolioViewer({
   children: ReactNode;
 }) {
   const { isLiked, toggle } = useLikes();
-  const [openIndex, setOpenIndex] = useState<number | null>(initialOpen ?? null);
+  const { open, lightbox } = useLightbox(items, {
+    initialOpen,
+    caption: (item) => item.type,
+    actions: (item) => (
+      <LikeButton
+        liked={isLiked(item.id)}
+        count={item.likes + (isLiked(item.id) ? 1 : 0)}
+        onToggle={() => toggle(item.id)}
+      />
+    ),
+  });
 
   return (
-    <PortfolioViewerContext value={setOpenIndex}>
+    <PortfolioViewerContext value={open}>
       {children}
-      {openIndex !== null && (
-        <Lightbox
-          items={items}
-          index={openIndex}
-          onIndexChange={setOpenIndex}
-          onClose={() => setOpenIndex(null)}
-          caption={(item) => item.type}
-          actions={(item) => (
-            <LikeButton
-              liked={isLiked(item.id)}
-              count={item.likes + (isLiked(item.id) ? 1 : 0)}
-              onToggle={() => toggle(item.id)}
-            />
-          )}
-        />
-      )}
+      {lightbox}
     </PortfolioViewerContext>
   );
 }

@@ -14,6 +14,7 @@ import { type OrderState, submitOrder } from "@/app/(site)/order/actions";
 import Button from "@/components/Button/Button";
 import CasePreview from "@/components/CasePreview/CasePreview";
 import Icon from "@/components/Icon/Icon";
+import { useLightbox } from "@/components/Lightbox/useLightbox";
 import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
@@ -77,6 +78,8 @@ export default function Order({
   // Макет из конструктора («Добавить в заказ»); к покупке готового чехла не прикладываем
   const storedDesign = useBrowserStore(orderDesignStore);
   const design = product ? null : storedDesign;
+  // Предпросмотр выбранного готового чехла во весь экран
+  const productPreview = useLightbox(product ? [product] : []);
   const svgRef = useRef<SVGSVGElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // Текст формы — черновик в браузере: переживает уход в конструктор и перезагрузку страницы
@@ -219,14 +222,19 @@ export default function Order({
         <p>{lead}</p>
         {product && !sent && (
           <div className="order-design">
-            <div className="order-product-photo">
+            <button
+              type="button"
+              className="order-product-photo"
+              aria-label={`Рассмотреть «${product.title}»`}
+              onClick={() => productPreview.open(0)}>
               <Image
                 src={asset(product.src)}
                 alt={product.title}
                 fill
                 sizes="90px"
               />
-            </div>
+            </button>
+            {productPreview.lightbox}
             <div>
               <b>{product.title}</b>
               <span>

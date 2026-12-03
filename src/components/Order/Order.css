@@ -332,11 +332,14 @@
   cursor: pointer;
 }
 
-/* Готовый чехол с витрины (/order?product=id) */
+/* Готовый чехол с витрины (/order?product=id); фото — кнопка предпросмотра */
 .order-design .order-product-photo {
   position: relative;
   flex: 0 0 auto;
   width: 100px;
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 8px solid var(--mat);
