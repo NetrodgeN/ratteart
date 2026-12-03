@@ -1,32 +1,18 @@
-.levels-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 40px;
-  margin-bottom: clamp(28px, 4vw, 48px);
-}
-
-.levels-head .title-wrap {
-  margin: 0;
-}
-
-.levels-head > p {
-  max-width: 40ch;
-  margin: 0;
-  color: var(--muted);
-  font: 500 15px / 1.55 var(--body);
-}
-
+/* Пять строк карточки (работа, название, цена, признаки, заказ) — общие для всех трёх через subgrid:
+   цены и «Заказать» стоят на одной линии, даже если название переносится или признаков больше */
 .levels-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 56px clamp(24px, 4vw, 56px);
+  column-gap: clamp(24px, 4vw, 56px);
 }
 
 .level {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  /* Отступ сверху при переходе по ссылке: работа не прилипает к краю экрана */
+  scroll-margin-top: 16px;
 }
 
 .level-frame {
@@ -37,10 +23,11 @@
     inset 0 0 0 1px rgba(35, 35, 43, 0.1);
 }
 
+/* Вертикальный кадр, как сам чехол: работа крупнее, стола вокруг меньше */
 .level-photo {
   position: relative;
   display: block;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
 }
 
@@ -48,46 +35,41 @@
   object-fit: cover;
 }
 
-/* Этикетка: название уровня и рейтинг звёздами */
+/* Этикетка: название уровня и шкала мазками */
 .level-label {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 20px;
   padding-top: 12px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--text);
 }
 
 .level-title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 30px;
   line-height: 1;
 }
 
-.level-title small {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font: 500 13.5px / 1.3 var(--body);
-  text-transform: capitalize;
-}
-
 .level-rating {
-  display: flex;
-  gap: 3px;
-  padding-top: 4px;
-  color: var(--rule);
-  font-size: 16px;
+  flex: none;
+  padding-top: 10px;
 }
 
-.level-rating .is-on {
-  color: var(--text);
-  fill: currentColor;
+.level-price {
+  margin-top: 14px;
+}
+
+.level-points {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 
 .level-lead {
-  margin: 14px 0 8px;
+  margin: 0 0 8px;
   font: 600 15px / 1.5 var(--body);
 }
 
@@ -97,11 +79,23 @@
   list-style: disc;
   color: var(--muted);
   font: 500 14.5px / 1.6 var(--body);
+  text-wrap: pretty;
+}
+
+.level-order {
+  padding-top: 16px;
 }
 
 @media (max-width: 900px) {
   .levels-grid {
     grid-template-columns: 1fr;
+    gap: 64px;
     max-width: 480px;
+  }
+
+  /* В одну колонку выравнивать нечего — обычная стопка */
+  .level {
+    display: flex;
+    flex-direction: column;
   }
 }

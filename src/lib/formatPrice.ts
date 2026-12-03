@@ -10,3 +10,11 @@ export const lowestPrice = (values: (number | null | undefined)[]): number | nul
   const real = values.filter(isRealPrice);
   return real.length > 0 ? Math.min(...real) : null;
 };
+
+/** Строка про эскиз под ценой росписи: итог с эскизом, чтобы не складывать в уме.
+    Нет одной из цен — сумму не посчитать: показываем, что известно */
+export const sketchNote = (painting: number, sketch: number): string => {
+  if (!isRealPrice(sketch)) return "эскиз по договорённости";
+  if (!isRealPrice(painting)) return `эскиз — ${formatPrice(sketch)}`;
+  return `с эскизом — ${formatPrice(painting + sketch)}`;
+};

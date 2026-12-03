@@ -133,6 +133,7 @@
 - **Ссылка** (`.gl-link`, `.gl-small`): подчёркнутая, `--text`.
 - **Колонки** (`.gl-paths`): три колонки под линией, разделены вертикальными линиями; до 900 px — друг под другом с линией сверху.
 - **Прейскурант** (`.gl-pricelist`): уровень, точки-лидеры, цена `tabular-nums`. Уровни без цены не показываем.
+- **Уровень на стене** (`/prices`, `Levels`): вертикальное паспарту 4:5, этикетка — линия `--text`, название и шкала из трёх мазков (`DifficultyScale`, не звёзды: звёзды читаются как оценка), крупная цена росписи и «с эскизом — сумма» (`sketchNote`), признаки под линией `--rule`, «Заказать». Строки трёх карточек выровнены `subgrid`. Отдельной таблицы цен нет; на телефоне над карточками ряд «уровень · цена» (`LevelJump`).
 - **Шаги** (`.gl-timeline`): горизонтальная линия с кружками, под каждым h3 и текст; на телефоне линия вертикальная.
 - **Цитаты** (`.gl-quotes`): отзыв рукописным 24 px и имя `--muted`. Только отзывы с галочкой «Показывать на сайте».
 - **Портрет** (`.gl-portrait`): круг на паспарту с маскотом `painter` и подписью «Соня, художница». Единственное место маскота.
@@ -211,7 +212,7 @@
 - [x] Общие: `Header`, `Footer`, `BackTop`, `Button`, `Hero`, `SectionTitle`, `.paper-panel`, `.line-divider`.
 - [x] `/portfolio` — `PortfolioMosaic` (`WorksMosaic`), `Lightbox`, `LikeButton`.
 - [x] `/shop` — `ProductCard`.
-- [x] `/prices` — `PriceTable`, `Levels`, `Services`; цвета уровней `.level--*`.
+- [x] `/prices` — `PriceFormula`, `Levels` (`LevelPrice`, `DifficultyScale`, `LevelJump`), `PriceExtras`.
 - [x] `/faq` — `FaqList`.
 - [x] `/order` — `Order`, `OrderReferences`, `OrderHandoff`.
 - [x] `/constructor` — `Constructor`, `CaseEditor`, `ConstructorToolbar`, `BottomSheet`, `StepCard`, `ConstructorWelcome` и поля.

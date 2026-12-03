@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Order from "@/components/Order/Order";
-import { getProduct } from "@/lib/content";
+import { getLevelOptions, getProduct } from "@/lib/content";
 import "./order.css";
 
 export const metadata: Metadata = {
@@ -14,7 +14,10 @@ export default async function OrderPage({
   searchParams: Promise<{ product?: string | string[] }>;
 }) {
   const { product: productId } = await searchParams;
-  const product = typeof productId === "string" ? await getProduct(productId) : undefined;
+  const [product, levels] = await Promise.all([
+    typeof productId === "string" ? getProduct(productId) : undefined,
+    getLevelOptions(),
+  ]);
   const available = product?.status === "available";
   // taken — чехол на витрине, но забронирован или продан; missing — скрыт с витрины или такого id нет
   const productGone =
@@ -26,6 +29,7 @@ export default async function OrderPage({
         <Order
           product={available ? product : undefined}
           productGone={productGone}
+          levels={levels}
         />
       </div>
     </>

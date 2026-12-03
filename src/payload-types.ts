@@ -708,13 +708,31 @@ export interface Price {
     photo: number | Media;
   };
   sketch: {
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     easy: number;
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     medium: number;
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     hard: number;
   };
   painting: {
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     easy: number;
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     medium: number;
+    /**
+     * 0 — на сайте будет «по договорённости»
+     */
     hard: number;
   };
   caseNote: string;

@@ -43,19 +43,22 @@ export type LevelId = "easy" | "medium" | "hard";
 export type Level = {
   id: LevelId;
   title: string;
-  /** Подпись латиницей под названием и в шапке таблицы */
-  label: string;
-  stars: number;
+  /** Цены этого уровня: роспись и эскиз (по желанию). 0 или пусто — «по договорённости» */
+  paintingPrice: number;
+  sketchPrice: number;
+  /** Сложность 1–3 по порядку уровней, для шкалы мазками */
+  difficulty: number;
   photo: string;
   lead: string;
   points: string[];
 };
 
-export type PriceRow = {
+/** Слагаемое итоговой цены без цены по уровням (чехол, доставка): зависит от клиента, только текст */
+export type PriceExtra = {
   icon: IconName;
   title: string;
-  note: string;
-} & ({ prices: Record<LevelId, number> } | { text: string });
+  text: string;
+};
 
 export { formatPrice } from "@/lib/formatPrice";
 
@@ -155,33 +158,24 @@ export const getFaq = cache(async (): Promise<FaqTopic[]> => {
   }));
 });
 
-export const getPrices = cache(async (): Promise<{ levels: Level[]; rows: PriceRow[] }> => {
+export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
   const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1 });
   const levels = LEVEL_IDS.map((id, index): Level => ({
     id,
     title: prices[id].title,
-    label: id,
-    stars: index + 1,
+    paintingPrice: prices.painting[id],
+    sketchPrice: prices.sketch[id],
+    difficulty: index + 1,
     photo: mediaUrl(prices[id].photo),
     lead: prices[id].lead,
     points: (prices[id].points ?? []).map((point) => point.text),
   }));
-  const rows: PriceRow[] = [
-    { icon: "pencil", title: "Разработка эскиза", note: "опционально", prices: prices.sketch },
-    { icon: "brush", title: "Роспись чехла", note: "основная услуга", prices: prices.painting },
-    { icon: "phone", title: "Чехол", note: "входит в итоговую цену", text: prices.caseNote },
-    { icon: "truck", title: "Доставка", note: "входит в итоговую цену", text: prices.deliveryNote },
+  const extras: PriceExtra[] = [
+    { icon: "phone", title: "Чехол", text: prices.caseNote },
+    { icon: "truck", title: "Доставка", text: prices.deliveryNote },
   ];
-  return { levels, rows };
+  return { levels, extras };
 });
-
-/** Короткие подписи уровней для прейскуранта на главной. Не из админки: там длинные названия
-    для страницы цен, и род у них разный */
-const LEVEL_SHORT_TITLES: Record<LevelId, string> = {
-  easy: "Лёгкий",
-  medium: "Средний",
-  hard: "Сложный",
-};
 
 export type PaintingPrice = { id: LevelId; title: string; price: number };
 
@@ -191,8 +185,16 @@ export const getPaintingPrices = cache(async (): Promise<PaintingPrice[]> => {
   const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
   return LEVEL_IDS.flatMap((id) => {
     const price = prices.painting[id];
-    return isRealPrice(price) ? [{ id, title: LEVEL_SHORT_TITLES[id], price }] : [];
+    return isRealPrice(price) ? [{ id, title: prices[id].title, price }] : [];
   });
+});
+
+export type LevelOption = { id: LevelId; title: string };
+
+/** Уровни для выбора в форме заказа — с теми же названиями из админки, что на странице цен */
+export const getLevelOptions = cache(async (): Promise<LevelOption[]> => {
+  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
+  return LEVEL_IDS.map((id) => ({ id, title: prices[id].title }));
 });
 
 export type ProductStatus = "available" | "reserved" | "sold";
