@@ -127,7 +127,7 @@ export default async function Home() {
                 )}
                 <Link
                   className="gl-small"
-                  href="/prices">
+                  href="/prices#levels">
                   Что входит в уровни
                 </Link>
                 <Button

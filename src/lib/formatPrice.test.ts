@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, isRealPrice, lowestPrice } from "./formatPrice";
+import { formatPrice, isRealPrice, lowestPrice, sketchNote } from "./formatPrice";
 
 describe("formatPrice", () => {
   it("разбивает разряды и ставит знак рубля", () => {
@@ -35,5 +35,22 @@ describe("isRealPrice", () => {
     for (const value of [0, null, undefined, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(isRealPrice(value)).toBe(false);
     }
+  });
+});
+
+describe("sketchNote", () => {
+  const plain = (text: string) => text.replace(/\s/g, " ");
+
+  it("складывает роспись и эскиз", () => {
+    expect(plain(sketchNote(6000, 2000))).toBe("с эскизом — 8 000 ₽");
+  });
+
+  it("без цены росписи показывает только эскиз", () => {
+    expect(plain(sketchNote(0, 2000))).toBe("эскиз — 2 000 ₽");
+  });
+
+  it("без цены эскиза — по договорённости", () => {
+    expect(sketchNote(6000, 0)).toBe("эскиз по договорённости");
+    expect(sketchNote(0, 0)).toBe("эскиз по договорённости");
   });
 });

@@ -19,7 +19,7 @@ import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
 import { exportCasePng } from "@/lib/exportCasePng";
-import type { Product } from "@/lib/content";
+import type { LevelOption, Product } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";
 import {
   firstInvalidField,
@@ -67,13 +67,16 @@ const initialState: OrderState = { status: "idle" };
 
 /** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем.
     productGone — по ссылке пришли за чехлом, которого на витрине уже нет:
-    taken — его забронировали или купили, missing — он скрыт или ссылка неверная (о продаже тогда не утверждаем) */
+    taken — его забронировали или купили, missing — он скрыт или ссылка неверная (о продаже тогда не утверждаем).
+    levels — уровни сложности с названиями из админки, как на странице цен */
 export default function Order({
   product,
   productGone,
+  levels,
 }: {
   product?: Product;
   productGone?: "taken" | "missing";
+  levels: LevelOption[];
 }) {
   // Макет из конструктора («Добавить в заказ»); к покупке готового чехла не прикладываем
   const storedDesign = useBrowserStore(orderDesignStore);
@@ -420,9 +423,13 @@ export default function Order({
                     aria-describedby="order-level-hint"
                     onChange={(event) => updateOrderDraft({ level: event.target.value })}>
                     <option value="">Пока не знаю</option>
-                    <option value="easy">Лёгкий</option>
-                    <option value="medium">Средний</option>
-                    <option value="hard">Сложный</option>
+                    {levels.map((level) => (
+                      <option
+                        key={level.id}
+                        value={level.id}>
+                        {level.title}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <span
@@ -430,7 +437,7 @@ export default function Order({
                   className="order-hint">
                   Чем отличаются — в{" "}
                   <Link
-                    href="/prices"
+                    href="/prices#levels"
                     className="plain-link">
                     ценах
                   </Link>

@@ -3,8 +3,8 @@ import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import Levels from "@/components/Levels/Levels";
-import PriceTable from "@/components/PriceTable/PriceTable";
-import Services from "@/components/Services/Services";
+import PriceExtras from "@/components/PriceExtras/PriceExtras";
+import PriceFormula from "@/components/PriceFormula/PriceFormula";
 import WallNote from "@/components/WallNote/WallNote";
 import { getPrices } from "@/lib/content";
 
@@ -16,18 +16,19 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PricesPage() {
-  const { levels, rows } = await getPrices();
+  const { levels, extras } = await getPrices();
   return (
     <>
       <Hero title="Прайс-лист">
-        <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
+        <p>
+          Расписываю чехол вручную красками по твоей идее или эскизу. Эскиз могу нарисовать сама, а
+          если у тебя есть готовый референс, этот шаг пропустим.
+        </p>
       </Hero>
-      <Services />
+      {/* Из чего цена → эскиз и роспись на этикетках работ → чехол и доставка */}
+      <PriceFormula />
       <Levels levels={levels} />
-      <PriceTable
-        levels={levels}
-        rows={rows}
-      />
+      <PriceExtras extras={extras} />
       <WallNote
         action={
           <Button
@@ -38,7 +39,7 @@ export default async function PricesPage() {
             Заказать роспись
           </Button>
         }>
-        <p>Выбери уровень сложности — остальное обсудим в Telegram.</p>
+        <p>Не знаешь, какой уровень твой? Пришли референс в&nbsp;заявке — я&nbsp;оценю сама.</p>
       </WallNote>
     </>
   );

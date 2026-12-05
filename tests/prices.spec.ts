@@ -4,24 +4,28 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/prices");
 });
 
-test("в таблице цены по уровням сложности", async ({ page }) => {
-  // Ячейка с иконкой на телефоне скрыта, поэтому берём только ячейки с ценой
-  const prices = (name: string) =>
-    page
-      .getByRole("row")
-      .filter({ has: page.getByRole("rowheader", { name }) })
-      .getByRole("cell")
-      .filter({ hasText: "₽" });
-
-  // toLocaleString("ru-RU") разделяет разряды неразрывным пробелом
-  await expect(prices("Разработка эскиза")).toHaveText([/1\s000 ₽/, /2\s000 ₽/, /3\s000 ₽/]);
-  await expect(prices("Роспись чехла")).toHaveText([/3\s000 ₽/, /6\s000 ₽/, /9\s000 ₽/]);
+test("на этикетке уровня цены из админки", async ({ page }) => {
+  // Цены из seed; toLocaleString("ru-RU") разделяет разряды неразрывным пробелом
+  const price = (level: string) => page.locator(`#level-${level} .level-price`);
+  await expect(price("easy")).toContainText(/3\s000 ₽/);
+  await expect(price("medium")).toContainText(/6\s000 ₽/);
+  await expect(price("hard")).toContainText(/9\s000 ₽/);
+  await expect(price("medium")).toContainText(/с эскизом — 8\s000 ₽/);
 });
 
-test("три уровня сложности с рейтингом", async ({ page }) => {
+test("три уровня сложности со шкалой", async ({ page }) => {
   const levels = page.locator(".level");
   await expect(levels).toHaveCount(3);
   await expect(levels.locator(".level-rating .is-on")).toHaveCount(1 + 2 + 3);
+});
+
+test("«Заказать» на карточке уровня открывает заявку с этим уровнем", async ({ page }) => {
+  await page
+    .locator("#level-medium")
+    .getByRole("link", { name: /Заказать/ })
+    .click();
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator('select[name="level"]')).toHaveValue("medium");
 });
 
 test("кнопка ведёт к заказу", async ({ page }) => {

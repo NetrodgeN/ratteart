@@ -21,12 +21,13 @@ const priceRow = (name: string, label: string): Field => ({
         type: "number" as const,
         required: true,
         min: 0,
+        admin: { description: "0 — на сайте будет «по договорённости»" },
       })),
     },
   ],
 });
 
-/** Страница «Цены»: описание уровней сложности и таблица цен. Звёзды и подписи easy/medium/hard заданы в коде */
+/** Страница «Цены»: описание уровней сложности и их цены. Шкала сложности и подписи easy/medium/hard заданы в коде */
 export const Prices: GlobalConfig = {
   slug: "prices",
   label: "Цены",
@@ -71,14 +72,14 @@ export const Prices: GlobalConfig = {
           })),
         },
         {
-          label: "Таблица цен",
+          label: "Цены по уровням",
           fields: [
             priceRow("sketch", "Разработка эскиза"),
             priceRow("painting", "Роспись чехла"),
-            { name: "caseNote", label: "Чехол — текст в таблице", type: "text", required: true },
+            { name: "caseNote", label: "Чехол — текст под работами", type: "text", required: true },
             {
               name: "deliveryNote",
-              label: "Доставка — текст в таблице",
+              label: "Доставка — текст под работами",
               type: "text",
               required: true,
             },
