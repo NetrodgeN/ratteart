@@ -41,7 +41,8 @@ export default function Lightbox<T extends LightboxImage>({
   onClose: () => void;
   /** Подпись перед номером картинки, например категория */
   caption?: (item: T) => ReactNode;
-  /** Кнопки в панели перед кнопками зума, например лайк */
+  /** Кнопки в панели перед кнопками зума. На телефоне — рядом под ними шириной в три кнопки управления,
+      с className "lightbox-own-short" — в две (короткая надпись) */
   actions?: (item: T) => ReactNode;
 }) {
   const item = items[index];
@@ -70,9 +71,14 @@ export default function Lightbox<T extends LightboxImage>({
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
+      // Фокус возвращается туда, откуда открыли, но страница остаётся на месте: и close() у <dialog>,
+      // и focus() иначе докручивают её до кнопки-фото
+      const { scrollX, scrollY } = window;
       // Пока <dialog> модальный, страница под ним inert и фокус на неё не встанет — сначала закрываем
       if (dialog?.open) dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+      window.scrollTo(scrollX, scrollY);
     };
   }, [inBrowser]);
 
@@ -117,8 +123,9 @@ export default function Lightbox<T extends LightboxImage>({
           </span>
           <b>{item.title}</b>
         </div>
+        {/* Кнопки владельца («Хочу похожий», «Купить») отдельно от управления: на телефоне — вторым рядом */}
+        <div className="lightbox-own">{actions?.(item)}</div>
         <div className="lightbox-actions">
-          {actions?.(item)}
           <Button
             size="icon"
             aria-label="Отдалить"

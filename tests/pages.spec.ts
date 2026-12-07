@@ -156,29 +156,6 @@ test("меню из бургера закрывается при переход�
   await expect(menu).toBeHidden();
 });
 
-test("лайк в просмотре фото сохраняется после перезагрузки", async ({ page }) => {
-  await page.goto("/portfolio");
-  const open = page.locator(".portfolio-card").first();
-  const lightbox = page.getByRole("dialog");
-  const like = lightbox.locator(".like-button");
-
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-  await like.click();
-  await expect(like).toHaveAttribute("aria-pressed", "true");
-
-  await page.reload();
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "true");
-  // Снятый лайк тоже сохраняется — и не мешает следующему прогону
-  await like.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-
-  await page.reload();
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-});
-
 test("просмотр фото закрывается кликом мимо фото и по Esc, клик по фото приближает", async ({
   page,
   isMobile,

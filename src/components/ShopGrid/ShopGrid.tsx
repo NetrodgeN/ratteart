@@ -16,6 +16,7 @@ export default function ShopGrid({ products }: { products: Product[] }) {
         <Button
           color="ink"
           size="sm"
+          className="lightbox-own-short"
           href={`/order?product=${product.id}`}>
           Купить
         </Button>
