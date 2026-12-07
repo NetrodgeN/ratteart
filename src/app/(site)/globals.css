@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "./reset.css";
 
 :root {
   /* Мир «выставочный зал» (DESIGN.md): тёплая стена, тушь, паспарту, тонкие линии */

@@ -1,6 +1,6 @@
 # custom phone case
 
-Next.js (App Router) + React + Tailwind CSS v4 + Payload CMS 3 (PostgreSQL).
+Next.js (App Router) + React + plain CSS + Payload CMS 3 (PostgreSQL).
 
 ## Development Server
 
@@ -10,7 +10,7 @@ Next.js (App Router) + React + Tailwind CSS v4 + Payload CMS 3 (PostgreSQL).
 
 Start with the task-relevant files below; inspect others only when a documented path is missing or the repo contradicts this guide.
 
-- `src/app/(site)/` - public site with its own root layout (`layout.tsx`, `globals.css` with Tailwind import, CSS variables, shared utilities); pages: `/`, `/prices`, `/faq`, `/portfolio`, `/shop`, `/order`, `/constructor`, `/privacy` (template), `/ui-kit`
+- `src/app/(site)/` - public site with its own root layout (`layout.tsx`, `globals.css` with CSS variables, shared utilities); pages: `/`, `/prices`, `/faq`, `/portfolio`, `/shop`, `/order`, `/constructor`, `/privacy` (template), `/ui-kit`
 - `src/app/(payload)/` - Payload admin and REST `/api`; generated, don't edit (regenerate with `pnpm generate:importmap`)
 - `src/app/global-not-found.tsx` - 404 for the whole app (experimental `globalNotFound`, needed because site and admin have separate root layouts)
 - `src/app/(site)/order/actions.ts` - Server Action `submitOrder` (validation via `src/lib/orderValidation.ts`, shared with the form so errors show at the field before any upload; honeypot, rate limit in production only, creates `orders` + `order-files`: design `sources`/`preview` and up to 3 client `references`, rejected as a whole if any reference is invalid; returns `orderId` for the success screen: `src/components/OrderHandoff/` sends the client to Telegram `@Sopunka`)
@@ -31,7 +31,7 @@ Start with the task-relevant files below; inspect others only when a documented 
 
 ## Styling
 
-Component styles live in plain CSS next to the component. Global CSS, variables and Tailwind theme go in `src/app/(site)/globals.css`. Fonts (Neucha, Nunito) come from `next/font/google` as `--font-neucha` / `--font-nunito`. Never use `!important`.
+Component styles live in plain CSS next to the component. Global CSS and variables go in `src/app/(site)/globals.css`; the base reset (ex-Tailwind preflight, in `@layer base`) is `src/app/(site)/reset.css`. Fonts (Neucha, Nunito) come from `next/font/google` as `--font-neucha` / `--font-nunito`. Never use `!important`.
 
 ## Code quality
 

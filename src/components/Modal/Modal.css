@@ -1,5 +1,5 @@
 .modal {
-  /* Браузер центрирует <dialog> через margin: auto, а preflight Tailwind обнуляет margin — возвращаем */
+  /* Браузер центрирует <dialog> через margin: auto, а reset.css обнуляет margin — возвращаем */
   margin: auto;
   width: min(400px, calc(100% - 32px));
   padding: 22px 22px 20px;
