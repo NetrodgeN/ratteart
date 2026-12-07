@@ -1,4 +1,4 @@
-/* Готовый чехол на витрине: работа в паспарту и этикетка-ценник под ней (DESIGN.md §5) */
+/* Готовый чехол на витрине: работа без рамки и этикетка-ценник под ней */
 .product-card {
   display: flex;
   flex-direction: column;
@@ -6,11 +6,7 @@
 }
 
 .product-card-frame {
-  padding: 18px;
-  background: var(--mat);
-  box-shadow:
-    var(--shadow-hang),
-    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+  box-shadow: var(--shadow-hang);
 }
 
 /* Фото — кнопка предпросмотра */
@@ -45,9 +41,7 @@
 @media (hover: hover) {
   .product-card--available:hover .product-card-frame {
     transform: translateY(-4px);
-    box-shadow:
-      var(--shadow-hang-lift),
-      inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+    box-shadow: var(--shadow-hang-lift);
   }
 }
 

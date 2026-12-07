@@ -54,14 +54,12 @@
   position: relative;
 }
 
-/* Миниатюра в маленьком паспарту */
+/* Миниатюра без рамки, только с тенью */
 .order-references-list img {
   display: block;
   width: var(--frame);
   height: var(--frame);
-  border: 5px solid var(--white);
   object-fit: cover;
-  background: var(--white);
   box-shadow: var(--shadow-hang);
 }
 
