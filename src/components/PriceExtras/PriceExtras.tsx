@@ -4,7 +4,14 @@ import "./PriceExtras.css";
 
 /** Последние слагаемые формулы — чехол и доставка. Их цена зависит от модели телефона и города
     клиента, заранее её не знает никто, поэтому только текст Сони из админки */
-export default function PriceExtras({ extras }: { extras: PriceExtra[] }) {
+export default function PriceExtras({
+  extras,
+  total,
+}: {
+  extras: PriceExtra[];
+  /** Итоговая строка под слагаемыми (формула цены): в той же колонке, что чехол и доставка */
+  total?: React.ReactNode;
+}) {
   return (
     <section
       className="price-extras"
@@ -28,6 +35,7 @@ export default function PriceExtras({ extras }: { extras: PriceExtra[] }) {
           </div>
         ))}
       </dl>
+      {total && <div className="price-extras-total">{total}</div>}
     </section>
   );
 }

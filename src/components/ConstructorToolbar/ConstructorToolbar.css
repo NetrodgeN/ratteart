@@ -1,8 +1,8 @@
-/* Отступы по бокам — как у .page-layout на телефоне, чтобы панель не выходила за ширину контента */
+/* Отступы по бокам — поле страницы, как у .page-layout: панель не выходит за ширину контента */
 .constructor-toolbar {
   position: fixed;
-  left: 10px;
-  right: 10px;
+  left: var(--page-gutter);
+  right: var(--page-gutter);
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 50;
   display: flex;
