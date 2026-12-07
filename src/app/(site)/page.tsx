@@ -203,24 +203,42 @@ export default async function Home() {
 
           <section
             className="gl-end"
-            aria-label="Остались вопросы">
+            aria-label="Заказать роспись">
             <figure className="gl-portrait">
               <span>
                 <Mascot pose="painter" />
               </span>
               <figcaption>Соня, художница</figcaption>
             </figure>
+            {/* Финал страницы ведёт к заказу; Telegram — тихая ссылка для тех, кто сначала хочет спросить */}
             <div>
-              <h2>Остались вопросы?</h2>
-              <p>Напиши мне — помогу выбрать сюжет и расскажу, как идёт работа над твоим чехлом.</p>
-              <Button
-                color="ink"
-                size="lg"
-                href={`https://t.me/${TELEGRAM_USERNAME}`}
-                target="_blank"
-                iconStart={<Icon name="send" />}>
-                Написать в Telegram
-              </Button>
+              <h2>Расскажи, что нарисовать</h2>
+              <p>
+                Опиши идею и приложи картинки — я напишу тебе в Telegram, и мы обсудим детали до
+                начала работы.
+              </p>
+              <div className="gl-actions">
+                <Button
+                  color="ink"
+                  size="lg"
+                  href="/order"
+                  iconEnd={<Icon name="arrowRight" />}>
+                  Заказать роспись
+                </Button>
+                {startPrice !== null && (
+                  <span className="gl-price">от {formatPrice(startPrice)}</span>
+                )}
+              </div>
+              <p className="gl-alt">
+                Остались вопросы?{" "}
+                <a
+                  className="gl-link"
+                  href={`https://t.me/${TELEGRAM_USERNAME}`}
+                  target="_blank"
+                  rel="noreferrer">
+                  Напиши мне в Telegram
+                </a>
+              </p>
             </div>
           </section>
         </div>

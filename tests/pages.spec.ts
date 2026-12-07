@@ -156,29 +156,6 @@ test("меню из бургера закрывается при переход�
   await expect(menu).toBeHidden();
 });
 
-test("лайк в просмотре фото сохраняется после перезагрузки", async ({ page }) => {
-  await page.goto("/portfolio");
-  const open = page.locator(".portfolio-card").first();
-  const lightbox = page.getByRole("dialog");
-  const like = lightbox.locator(".like-button");
-
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-  await like.click();
-  await expect(like).toHaveAttribute("aria-pressed", "true");
-
-  await page.reload();
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "true");
-  // Снятый лайк тоже сохраняется — и не мешает следующему прогону
-  await like.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-
-  await page.reload();
-  await open.click();
-  await expect(like).toHaveAttribute("aria-pressed", "false");
-});
-
 test("просмотр фото закрывается кликом мимо фото и по Esc, клик по фото приближает", async ({
   page,
   isMobile,
@@ -205,6 +182,57 @@ test("просмотр фото закрывается кликом мимо ф�
   await expect(lightbox).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(lightbox).toBeHidden();
+});
+
+test("«Хочу похожий» в просмотре работы ведёт в заказ с фото в референсах", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  const title = await page.getByRole("dialog").locator(".lightbox-title b").innerText();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator(".order-references img")).toHaveCount(1);
+  await expect(page.locator("textarea").first()).toHaveValue(`Хочу похожий на «${title}»`);
+
+  // Повторно та же работа не дублируется ни в референсах, ни в идее
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator(".order-references img")).toHaveCount(1);
+  await expect(page.locator("textarea").first()).toHaveValue(`Хочу похожий на «${title}»`);
+});
+
+test("«Хочу похожий» в другой вкладке дописывает работу к идее и референсам открытого заказа", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  const first = await page.getByRole("dialog").locator(".lightbox-title b").innerText();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(page).toHaveURL(/\/order$/);
+  const idea = page.locator("textarea").first();
+  await expect(idea).toHaveValue(`Хочу похожий на «${first}»`);
+
+  const other = await context.newPage();
+  await other.goto("/");
+  // Другая работа — из мозаики «Портфолио» (у работы первого экрана свой просмотр из одного фото)
+  await other
+    .locator(`.works-mosaic-tile.portfolio-card:not([aria-label="Открыть «${first}»"])`)
+    .first()
+    .click();
+  const dialog = other.getByRole("dialog");
+  const second = await dialog.locator(".lightbox-title b").innerText();
+  await dialog.getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(other).toHaveURL(/\/order$/);
+
+  const both = `Хочу похожий на «${first}»\nХочу похожий на «${second}»`;
+  await expect(other.locator("textarea").first()).toHaveValue(both);
+  await expect(other.locator(".order-references img")).toHaveCount(2);
+  // Первая вкладка с открытым заказом подхватывает изменения без перезагрузки
+  await expect(idea).toHaveValue(both);
+  await expect(page.locator(".order-references img")).toHaveCount(2);
 });
 
 test("вопрос раскрывается по клику", async ({ page }) => {

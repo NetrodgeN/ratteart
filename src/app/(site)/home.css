@@ -141,6 +141,7 @@
 .gl-pricelist {
   display: grid;
   gap: 8px;
+  max-width: 34ch;
   margin: 6px 0 0;
   font-variant-numeric: tabular-nums;
 }
@@ -278,30 +279,126 @@
   color: var(--muted);
   font: 500 17px / 1.6 var(--body);
 }
+.gl-end .gl-alt {
+  margin: 20px 0 0;
+  font-size: 16px;
+}
 @media (prefers-reduced-motion: reduce) {
   .gl-frame {
     transition: none;
   }
 }
+/* Планшет: первый путь (свой заказ с прейскурантом) во всю ширину, два других рядом;
+   шаги росписи сеткой 2×2, у каждого ряда своя линия */
 @media (max-width: 900px) {
   .gl {
     padding: 32px 0 var(--space-section);
   }
+  /* Текстовой колонке чуть больше места: кнопка и «от 3 000 ₽» остаются в одной строке */
+  .gl-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .gl-hero--solo {
+    grid-template-columns: 1fr;
+  }
+  .gl-paths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Своя идея во всю ширину: слева описание и кнопка, справа прейскурант */
+  .gl-path:first-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+    padding: 30px 0 36px;
+  }
+  .gl-path:first-child > h3 {
+    grid-area: 1 / 1;
+  }
+  .gl-path:first-child > p {
+    grid-area: 2 / 1;
+  }
+  .gl-path:first-child > .btn {
+    grid-area: 3 / 1;
+    justify-self: start;
+    margin-top: 10px;
+  }
+  .gl-path:first-child > .gl-pricelist {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: end;
+  }
+  .gl-path:first-child > .gl-small {
+    grid-area: 3 / 2;
+    align-self: center;
+  }
+  .gl-path + .gl-path {
+    padding: 26px 28px 4px 0;
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+  .gl-path + .gl-path + .gl-path {
+    padding: 26px 0 4px 28px;
+    border-left: 1px solid var(--rule);
+  }
+  .gl-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 28px;
+  }
+  .gl-timeline::before {
+    content: none;
+  }
+  .gl-timeline li::before {
+    z-index: 1;
+  }
+  .gl-timeline li::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .gl-timeline li:nth-child(odd)::after {
+    right: -28px;
+  }
+}
+@media (max-width: 680px) {
   .gl-hero,
   .gl-paths,
   .gl-timeline,
   .gl-end {
     grid-template-columns: 1fr;
   }
-  .gl-path,
-  .gl-path + .gl-path {
-    padding: 26px 0 4px;
+  .gl-hero .gl-piece {
+    justify-self: start;
+  }
+  .gl-path:first-child,
+  .gl-path + .gl-path,
+  .gl-path + .gl-path + .gl-path {
+    padding: 26px 0 32px;
     border-left: 0;
   }
-  .gl-path + .gl-path {
-    border-top: 1px solid var(--rule);
+  .gl-path:last-child {
+    padding-bottom: 4px;
+  }
+  .gl-path:first-child {
+    display: flex;
+  }
+  .gl-path:first-child > .btn {
+    margin-top: auto;
+  }
+  .gl-path:first-child > .gl-pricelist,
+  .gl-path:first-child > .gl-small {
+    align-self: auto;
+  }
+  .gl-timeline {
+    gap: 28px;
+  }
+  .gl-timeline li::after {
+    content: none;
   }
   .gl-timeline::before {
+    content: "";
     top: 0;
     bottom: 0;
     left: 7px;
