@@ -15,12 +15,9 @@
   scroll-margin-top: 16px;
 }
 
+/* Работа без паспарту и рамки: фото висит на стене само, только с тенью */
 .level-frame {
-  padding: 16px;
-  background: var(--mat);
-  box-shadow:
-    var(--shadow-hang),
-    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+  box-shadow: var(--shadow-hang);
 }
 
 /* Вертикальный кадр, как сам чехол: работа крупнее, стола вокруг меньше */
@@ -90,10 +87,44 @@
   .levels-grid {
     grid-template-columns: 1fr;
     gap: 64px;
+  }
+}
+
+/* Планшет: работа слева, этикетка справа, как подпись к картине в зале — без пустоты сбоку.
+   Последняя строка 1fr забирает лишнюю высоту работы, чтобы строки этикетки не растягивались */
+@media (min-width: 601px) and (max-width: 900px) {
+  .level {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 32px;
+  }
+
+  .level-frame {
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  .level > :not(.level-frame) {
+    grid-column: 2;
+  }
+
+  .level-label {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .level-order {
+    align-self: start;
+  }
+}
+
+/* Телефон: обычная стопка */
+@media (max-width: 600px) {
+  .levels-grid {
     max-width: 480px;
   }
 
-  /* В одну колонку выравнивать нечего — обычная стопка */
   .level {
     display: flex;
     flex-direction: column;

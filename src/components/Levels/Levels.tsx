@@ -27,14 +27,14 @@ export default function Levels({ levels }: { levels: Level[] }) {
             id={`level-${level.id}`}
             className={`level level--${level.id}`}
             aria-labelledby={`level-${level.id}-title`}>
-            {/* Пример уровня — работа в паспарту, кадр по форме чехла */}
+            {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
               <span className="level-photo">
                 <Image
                   src={asset(level.photo)}
                   alt={`Пример уровня «${level.title}»`}
                   fill
-                  sizes="(max-width: 900px) 100vw, 340px"
+                  sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 340px"
                 />
               </span>
             </div>
