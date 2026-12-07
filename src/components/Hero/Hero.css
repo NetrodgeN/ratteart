@@ -63,6 +63,13 @@
   .hero {
     grid-template-columns: 1fr;
     align-content: end;
+    row-gap: 16px;
+  }
+
+  /* В одну колонку заголовок растёт с шириной (7.4vw): цена ближе к лиду, чтобы на «Ценах»
+     шапка оставалась одной высоты с остальными страницами от 320 до 900px */
+  .hero-copy .hero-price {
+    margin-top: 12px;
   }
 }
 
