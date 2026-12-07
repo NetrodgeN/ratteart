@@ -1,81 +1,81 @@
+/* Вопросы — страница для чтения: оглавление слева, вопросы тонкими строками справа */
 .faq-page {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  gap: 24px;
   align-items: start;
-  margin-top: 16px;
+  gap: clamp(32px, 6vw, 96px);
+  margin-top: 24px;
 }
 
 /* --- Оглавление --- */
 
 .faq-topics {
   position: sticky;
-  top: 16px;
+  top: 24px;
   display: grid;
-  gap: 6px;
-  margin-top: 46px;
-  padding: 12px;
+  border-top: 1px solid var(--rule);
 }
 
 .faq-topics a {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px;
-  border: 1.5px solid transparent;
-  border-radius: 8px;
-  color: inherit;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text);
+  font: 600 15px / 1.3 var(--body);
   text-decoration: none;
-  font-family: var(--sketch);
-  font-size: 19px;
-  line-height: 1.15;
 }
 
 @media (hover: hover) {
   .faq-topics a:hover {
-    border-color: var(--ink);
-    background: var(--paper-light);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 }
 
 .faq-topics-count {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--sky);
-  font-family: var(--body);
-  font-size: 12px;
-  font-weight: 800;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Группы вопросов --- */
 
 .faq-groups {
   display: grid;
+  gap: var(--space-section);
 }
 
 .faq-group {
-  scroll-margin-top: 50px;
+  scroll-margin-top: 24px;
+}
+
+.faq-group .title-wrap {
+  margin-bottom: 20px;
+}
+
+.faq-group h2 {
+  font-size: clamp(34px, 3.6vw, 46px);
 }
 
 .faq-item {
-  border-bottom: 1.5px dashed rgba(31, 33, 64, 0.45);
+  border-bottom: 1px solid var(--rule);
 }
 
-.faq-item:last-child {
-  border-bottom: 0;
+.faq-item:first-of-type {
+  border-top: 1px solid var(--rule);
 }
 
 .faq-item summary {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 4px;
+  gap: 16px;
+  min-height: 44px;
+  padding: 18px 0;
   list-style: none;
   cursor: pointer;
 }
@@ -84,77 +84,40 @@
   display: none;
 }
 
-.faq-item summary:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
-.faq-mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border: var(--line);
-  border-radius: 50% 46% 52% 44%;
-  background: var(--yellow);
-  font-family: var(--sketch);
-  font-size: 20px;
-  line-height: 1;
-  transform: rotate(-8deg);
-}
-
 .faq-question {
   flex: 1;
-  font-family: var(--sketch);
-  font-size: 22px;
-  line-height: 1.15;
+  font: 700 17px / 1.4 var(--body);
 }
 
 .faq-toggle {
   flex: 0 0 auto;
-  font-size: 22px;
-  color: var(--navy);
+  color: var(--muted);
+  font-size: 20px;
+}
+
+@media (hover: hover) {
+  .faq-item summary:hover .faq-toggle {
+    color: var(--text);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .faq-toggle {
-    transition: transform 0.25s ease;
+    transition: transform 0.3s var(--ease-out);
   }
 }
 
 .faq-item[open] .faq-toggle {
+  color: var(--text);
   transform: rotate(45deg);
 }
 
-.faq-item[open] .faq-mark {
-  background: var(--pink);
-}
-
-/* Ответ — листок из тетради: линейки и поле слева */
 .faq-answer {
-  margin: 0 0 16px 46px;
-  padding: 6px 18px 6px 26px;
-  border: 1.5px solid var(--ink);
-  border-radius: 4px 12px 12px 12px;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 14px,
-      rgba(250, 120, 134, 0.55) 14px 15.5px,
-      transparent 15.5px
-    ),
-    repeating-linear-gradient(transparent 0 25px, rgba(43, 53, 128, 0.14) 25px 26px),
-    var(--paper-light);
-  /* Линейки сдвинуты на padding-top, чтобы текст стоял на них, а не перечёркивался */
-  background-position:
-    0 0,
-    0 6px;
   max-width: 62ch;
-  color: var(--soft-ink);
-  font-size: 15px;
-  line-height: 26px;
+  margin: 0;
+  padding: 0 36px 22px 0;
+  color: var(--muted);
+  font: 500 16px / 1.65 var(--body);
 }
 
 /* Плавное раскрытие там, где браузер это умеет */
@@ -171,8 +134,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .faq-item::details-content {
       transition:
-        height 0.25s ease,
-        content-visibility 0.25s allow-discrete;
+        height 0.3s var(--ease-out),
+        content-visibility 0.3s allow-discrete;
     }
   }
 
@@ -184,38 +147,33 @@
 @media (max-width: 900px) {
   .faq-page {
     grid-template-columns: 1fr;
-    gap: 0;
+    gap: 48px;
   }
 
-  /* Оглавление превращается в строку «чипсов» */
+  /* Оглавление — строка ссылок-якорей */
   .faq-topics {
     position: static;
     display: flex;
     flex-wrap: wrap;
-    margin-top: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
+    gap: 0 24px;
+    border-top: 0;
   }
 
   .faq-topics a {
-    border-color: var(--ink);
-    background: var(--paper-light);
-    font-size: 17px;
+    justify-content: flex-start;
+    border-bottom: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 }
 
 @media (max-width: 680px) {
   .faq-question {
-    font-size: 19px;
-  }
-
-  .faq-item summary {
-    gap: 10px;
+    font-size: 16px;
   }
 
   .faq-answer {
-    margin-left: 0;
+    padding-right: 0;
   }
 }

@@ -4,7 +4,7 @@
  */
 
 /** Поля формы, у которых показывается своя ошибка — в порядке на листе */
-export const ORDER_FIELDS = ["name", "email", "telegram", "idea", "consent"] as const;
+export const ORDER_FIELDS = ["name", "email", "telegram", "phoneModel", "idea", "consent"] as const;
 export type OrderField = (typeof ORDER_FIELDS)[number];
 export type OrderFieldErrors = Partial<Record<OrderField, string>>;
 
@@ -27,7 +27,7 @@ export function parseTelegram(input: string): string | null {
   return TELEGRAM_USERNAME_PATTERN.test(value) ? value : null;
 }
 
-/** Все ошибки полей заявки. Покупка готового чехла — когда в форме есть product */
+/** Все ошибки полей заявки. Каждая — в одну строку под полем шириной от ~240px. Покупка готового чехла — когда в форме есть product */
 export function validateOrder(formData: FormData): OrderFieldErrors {
   const value = (name: string) => {
     const raw = formData.get(name);
@@ -36,16 +36,15 @@ export function validateOrder(formData: FormData): OrderFieldErrors {
   const errors: OrderFieldErrors = {};
   if (!value("name")) errors.name = "Напиши, как к тебе обращаться";
   if (!value("email")) errors.email = "Без почты я не смогу ответить";
-  else if (!EMAIL_PATTERN.test(value("email")))
-    errors.email = "Проверь почту: похоже, в адресе опечатка";
-  if (parseTelegram(value("telegram")) === null)
-    errors.telegram = "Проверь ник: в Telegram это 5–32 латинских буквы, цифры или _";
+  else if (!EMAIL_PATTERN.test(value("email"))) errors.email = "Похоже, в почте опечатка";
+  const telegram = parseTelegram(value("telegram"));
+  if (telegram === "") errors.telegram = "Оставь ник в Telegram";
+  else if (telegram === null) errors.telegram = "Ник: латиница, цифры и _, 5–32";
+  // У готового чехла модель уже известна — её спрашиваем только для своего дизайна
+  if (!value("product") && !value("phoneModel")) errors.phoneModel = "Напиши модель телефона";
   if (!value("idea"))
-    errors.idea = value("product")
-      ? "Напиши пару слов к покупке"
-      : "Расскажи хотя бы пару слов об идее";
-  if (formData.get("consent") !== "on")
-    errors.consent = "Поставь галочку: без согласия я не могу принять заявку";
+    errors.idea = value("product") ? "Напиши пару слов к покупке" : "Расскажи пару слов об идее";
+  if (formData.get("consent") !== "on") errors.consent = "Поставь галочку согласия";
   return errors;
 }
 

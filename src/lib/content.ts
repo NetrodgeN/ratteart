@@ -2,7 +2,9 @@ import config from "@payload-config";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
-import type { Media } from "@/payload-types";
+import { isRealPrice } from "@/lib/formatPrice";
+import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
+import type { Media, Portfolio } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
    Читается из базы на каждый запрос (страницы force-dynamic), поэтому правки из админки видны сразу.
@@ -41,19 +43,22 @@ export type LevelId = "easy" | "medium" | "hard";
 export type Level = {
   id: LevelId;
   title: string;
-  /** Подпись латиницей под названием и в шапке таблицы */
-  label: string;
-  stars: number;
+  /** Цены этого уровня: роспись и эскиз (по желанию). 0 или пусто — «по договорённости» */
+  paintingPrice: number;
+  sketchPrice: number;
+  /** Сложность 1–3 по порядку уровней, для шкалы мазками */
+  difficulty: number;
   photo: string;
   lead: string;
   points: string[];
 };
 
-export type PriceRow = {
+/** Слагаемое итоговой цены без цены по уровням (чехол, доставка): зависит от клиента, только текст */
+export type PriceExtra = {
   icon: IconName;
   title: string;
-  note: string;
-} & ({ prices: Record<LevelId, number> } | { text: string });
+  text: string;
+};
 
 export { formatPrice } from "@/lib/formatPrice";
 
@@ -82,17 +87,57 @@ const toPortfolioItem = (doc: {
   };
 };
 
-export const getPortfolio = cache(async (): Promise<PortfolioItem[]> => {
+/** Работы в порядке из админки. limit — сколько нужно странице: главной хватает трёх */
+export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> => {
   const { docs } = await (
     await payload()
-  ).find({ collection: "portfolio", sort: "_order", limit: 500, depth: 1 });
+  ).find({ collection: "portfolio", sort: "_order", limit, depth: 1 });
   return docs.map(toPortfolioItem);
+});
+
+/** Ячейки мозаики (mosaicField) в порядке slot1…slotN: работа или null, если ячейка пустая.
+    Пустую ячейку ничем не заполняем — на сайте она остаётся прозрачной */
+const readMosaic = (
+  group: Record<string, number | Portfolio | null | undefined> | null | undefined,
+  layouts: readonly MosaicLayout[],
+): (PortfolioItem | null)[] =>
+  mosaicSlots(layouts).map((slot) => {
+    const work = group?.[slot];
+    return work && typeof work === "object" ? toPortfolioItem(work) : null;
+  });
+
+/** Ячейки мозаики на главной из админки («Главная») */
+export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => {
+  // depth 2: работа из связи и фото внутри неё
+  const home = await (await payload()).findGlobal({ slug: "home", depth: 2 });
+  return readMosaic(home.showcase, HOME_MOSAIC);
+});
+
+/** Страницы мозаики портфолио из админки («Страница портфолио»), в каждой по 12 ячеек.
+    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
+export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
+  const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });
+  const pages = (settings.pages ?? [])
+    .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
+    .filter((cells) => cells.some(Boolean));
+  if (pages.length > 0) return pages;
+  const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
+  const portfolio = await getPortfolio();
+  return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
+    portfolio.slice(page * perPage, (page + 1) * perPage),
+  );
 });
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (
     await payload()
-  ).find({ collection: "reviews", sort: "_order", limit: 100, depth: 2 });
+  ).find({
+    collection: "reviews",
+    where: { published: { equals: true } },
+    sort: "_order",
+    limit: 100,
+    depth: 2,
+  });
   return docs.map((doc) => ({
     id: String(doc.id),
     name: doc.name,
@@ -113,24 +158,43 @@ export const getFaq = cache(async (): Promise<FaqTopic[]> => {
   }));
 });
 
-export const getPrices = cache(async (): Promise<{ levels: Level[]; rows: PriceRow[] }> => {
+export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
   const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1 });
   const levels = LEVEL_IDS.map((id, index): Level => ({
     id,
     title: prices[id].title,
-    label: id,
-    stars: index + 1,
+    paintingPrice: prices.painting[id],
+    sketchPrice: prices.sketch[id],
+    difficulty: index + 1,
     photo: mediaUrl(prices[id].photo),
     lead: prices[id].lead,
     points: (prices[id].points ?? []).map((point) => point.text),
   }));
-  const rows: PriceRow[] = [
-    { icon: "pencil", title: "Разработка эскиза", note: "опционально", prices: prices.sketch },
-    { icon: "brush", title: "Роспись чехла", note: "основная услуга", prices: prices.painting },
-    { icon: "phone", title: "Чехол", note: "входит в итоговую цену", text: prices.caseNote },
-    { icon: "truck", title: "Доставка", note: "входит в итоговую цену", text: prices.deliveryNote },
+  const extras: PriceExtra[] = [
+    { icon: "phone", title: "Чехол", text: prices.caseNote },
+    { icon: "truck", title: "Доставка", text: prices.deliveryNote },
   ];
-  return { levels, rows };
+  return { levels, extras };
+});
+
+export type PaintingPrice = { id: LevelId; title: string; price: number };
+
+/** Цены росписи по уровням для главной — из админки, как и таблица цен.
+    Уровни без настоящей цены (0 или пусто) не показываем. «от N ₽» — lowestPrice по этому списку */
+export const getPaintingPrices = cache(async (): Promise<PaintingPrice[]> => {
+  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
+  return LEVEL_IDS.flatMap((id) => {
+    const price = prices.painting[id];
+    return isRealPrice(price) ? [{ id, title: prices[id].title, price }] : [];
+  });
+});
+
+export type LevelOption = { id: LevelId; title: string };
+
+/** Уровни для выбора в форме заказа — с теми же названиями из админки, что на странице цен */
+export const getLevelOptions = cache(async (): Promise<LevelOption[]> => {
+  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
+  return LEVEL_IDS.map((id) => ({ id, title: prices[id].title }));
 });
 
 export type ProductStatus = "available" | "reserved" | "sold";

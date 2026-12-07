@@ -1,0 +1,18 @@
+/* Три мазка в ряд. Пустые — бледные, но различимые на стене и на паспарту */
+.difficulty-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--text);
+}
+
+.difficulty-scale svg {
+  width: 28px;
+  height: 13px;
+  fill: currentColor;
+  opacity: 0.2;
+}
+
+.difficulty-scale svg.is-on {
+  opacity: 1;
+}

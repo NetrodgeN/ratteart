@@ -2,23 +2,17 @@ import Link from "next/link";
 import "./Button.css";
 import "./Button.colors.css";
 
-export const buttonColors = [
-  "purple",
-  "green",
-  "yellow",
-  "pink",
-  "blue",
-  "orange",
-  "mint",
-  "paper",
-] as const;
+/** Виды кнопки зала (DESIGN.md §5) */
+export const buttonColors = ["ink", "line"] as const;
 export const buttonSizes = ["sm", "md", "lg", "icon"] as const;
 
 export type ButtonColor = (typeof buttonColors)[number];
 export type ButtonSize = (typeof buttonSizes)[number];
 
-type ButtonProps = React.ComponentProps<"button"> & {
-  /** Цветовой вариант, см. Button.colors.css */
+type ButtonProps = Omit<React.ComponentProps<"button">, "onClick"> & {
+  /** Работает и у кнопки, и у ссылки (href) */
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  /** Вид, см. Button.colors.css: ink — главное действие экрана, line — остальные */
   color?: ButtonColor;
   /** sm / md / lg — текстовые кнопки, icon — квадратная под одну иконку (нужен aria-label) */
   size?: ButtonSize;
@@ -33,7 +27,7 @@ type ButtonProps = React.ComponentProps<"button"> & {
 };
 
 export default function Button({
-  color = "purple",
+  color = "line",
   size = "md",
   fullWidth = false,
   iconStart,
@@ -42,6 +36,7 @@ export default function Button({
   target,
   type = "button",
   className,
+  onClick,
   children,
   ...props
 }: ButtonProps) {
@@ -76,6 +71,7 @@ export default function Button({
         className={classes}
         aria-label={props["aria-label"]}
         target={target}
+        onClick={onClick}
         rel={target === "_blank" ? "noopener noreferrer" : undefined}>
         {content}
       </Link>
@@ -86,6 +82,7 @@ export default function Button({
     <button
       type={type}
       className={classes}
+      onClick={onClick}
       {...props}>
       {content}
     </button>

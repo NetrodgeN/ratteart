@@ -1,30 +1,33 @@
-@import "tailwindcss";
+@import "./reset.css";
 
 :root {
-  /* Палитра маскота: navy, blue, red, yellow, lavender, cream */
-  --paper: #f8f0df;
-  --paper-light: #fffaf0;
-  --ink: #1f2140;
-  --soft-ink: #4a4d6e;
-  --navy: #2b3580;
-  --sky: #c9dcfa;
-  --lavender: #e2dbfb;
-  --yellow: #ffd33f;
-  --pink: #fa7886;
-  --blue: #45aeea;
-  --mint: #78e0cf;
-  --orange: #ff8b19;
-  --line: 2px solid var(--ink);
+  /* Мир «выставочный зал» (DESIGN.md): тёплая стена, тушь, паспарту, тонкие линии */
+  --wall: #f1ece3;
+  --mat: #fbf9f5;
+  --text: #23232b;
+  /* Второстепенный текст: 5.9:1 на стене, 6.6:1 на паспарту */
+  --muted: #5b5a63;
+  --rule: rgba(35, 35, 43, 0.22);
+  /* Работа висит на стене: тонкая кромка и мягкая тень вниз */
+  --shadow-hang: 0 1px 0 rgba(0, 0, 0, 0.05), 0 24px 40px -22px rgba(20, 20, 30, 0.5);
+  --shadow-hang-lift: 0 1px 0 rgba(0, 0, 0, 0.05), 0 34px 50px -26px rgba(20, 20, 30, 0.55);
+  /* Ширина паспарту вокруг работы */
+  --mat-width: 28px;
+  /* Отступ между секциями страницы */
+  --space-section: 96px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
   --sketch: var(--font-neucha), "Neucha", cursive;
   --body: var(--font-nunito), "Nunito", sans-serif;
   /* Ширина контента всех страниц (PageLayout) */
   --page-width: 1120px;
 
-  /* Общие нейтрали и выделение: их используют несколько компонентов */
+  /* Общие нейтрали и служебные цвета: их используют несколько компонентов */
   --white: #fff;
   --black: #000;
+  /* Ошибки: фон, текст (6:1 на паспарту) и линия-ориентир в редакторе чехла */
+  --pink: #fa7886;
   --pink-tint: #fff0f2;
-  /* Текст ошибок: розовый маскота, затемнённый до читаемого (6:1 на бумаге) */
   --pink-ink: #b3263a;
   --select: #6965db;
 }
@@ -35,19 +38,20 @@
 
 html {
   scrollbar-gutter: stable;
+  /* Скроллбар в тон стены */
+  scrollbar-color: rgba(35, 35, 43, 0.35) var(--wall);
 }
 
 body {
   margin: 0;
-  background-color: var(--paper);
-  background-image:
-    radial-gradient(rgba(39, 37, 34, 0.055) 0.7px, transparent 0.7px),
-    linear-gradient(90deg, rgba(218, 192, 157, 0.04), transparent 30%, rgba(218, 192, 157, 0.05));
-  background-size:
-    7px 7px,
-    100% 100%;
-  color: var(--ink);
+  background: var(--wall);
+  color: var(--text);
   font-family: var(--body);
+}
+
+::selection {
+  background: var(--text);
+  color: var(--wall);
 }
 
 button,
@@ -68,7 +72,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 2px solid var(--text);
   outline-offset: 3px;
 }
 
@@ -92,23 +96,27 @@ h3 {
 }
 
 h2 {
-  font-size: clamp(42px, 5vw, 64px);
+  font-size: clamp(38px, 4.6vw, 60px);
   line-height: 1;
 }
 
 h3 {
-  font-size: 27px;
+  font-size: 28px;
+  line-height: 1.05;
 }
 
 /* Общие утилиты, которые используются в нескольких секциях */
-.paper-panel {
-  border: var(--line);
-  border-radius: 18px 15px 19px 16px;
-  background: rgba(255, 250, 240, 0.55);
-  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.1);
+/* Текст только для скринридера: на экране его нет, но он в дереве доступности */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* Тонкая линия по бокам от центрального элемента (кнопка «наверх», логотип в подвале) */
+/* Тонкая линия по бокам от центрального элемента (знак в подвале, точки страниц портфолио) */
 .line-divider {
   display: flex;
   align-items: center;
@@ -120,25 +128,17 @@ h3 {
 .line-divider:after {
   content: "";
   flex: 0 1 140px;
-  border-top: 1.5px solid var(--ink);
-}
-
-/* Цвет уровня сложности (--level-color): карточки уровней и шапка таблицы цен */
-.level--easy {
-  --level-color: #9fe2ae;
-}
-
-.level--medium {
-  --level-color: var(--yellow);
-}
-
-.level--hard {
-  --level-color: #ff8f9c;
+  border-top: 1px solid var(--rule);
 }
 
 @media (max-width: 680px) {
+  :root {
+    --space-section: 64px;
+    --mat-width: 18px;
+  }
+
   h2 {
-    font-size: 42px;
+    font-size: 38px;
   }
 }
 

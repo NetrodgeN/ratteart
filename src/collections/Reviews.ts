@@ -8,7 +8,7 @@ export const Reviews: CollectionConfig = {
   orderable: true,
   admin: {
     useAsTitle: "name",
-    defaultColumns: ["name", "score", "text"],
+    defaultColumns: ["name", "score", "published", "text"],
     group: "Контент",
   },
   access: {
@@ -40,6 +40,15 @@ export const Reviews: CollectionConfig = {
       type: "relationship",
       relationTo: "portfolio",
       admin: { description: "Её фото показывается рядом с отзывом" },
+    },
+    {
+      /* Стартовые отзывы из сида — заглушки. Выдавать их за настоящие нельзя (PRODUCT.md),
+         поэтому на сайт попадают только отмеченные вручную */
+      name: "published",
+      label: "Показывать на сайте",
+      type: "checkbox",
+      defaultValue: false,
+      admin: { description: "Отмечайте только настоящие отзывы клиентов" },
     },
   ],
 };

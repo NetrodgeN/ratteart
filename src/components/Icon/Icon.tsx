@@ -135,6 +135,7 @@ const icons = {
   redo: <path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  minus: <path d="M5 12h14" />,
   pin: <path d="M12 16v5M9 3h6M10 3v6l-4 4v3h12v-3l-4-4V3" />,
   image: (
     <>
@@ -166,6 +167,18 @@ const icons = {
     <>
       <path d="M20.5 3.5 11 13" />
       <path d="M10.5 13.5c-2.5-1-5 .5-5 3 0 1.5-1 2.5-2.5 3 4 1.5 9 .5 9.5-3.5z" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M5 8.5h14l-1.2 11.5H6.2z" />
+      <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M21 3 3 10.5l7 2.5 2.5 7z" />
+      <path d="m10 13 4.5-4.5" />
     </>
   ),
   truck: (

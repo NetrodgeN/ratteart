@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
-import Gallery from "@/components/Gallery/Gallery";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
-import MascotBanner from "@/components/MascotBanner/MascotBanner";
-import PageLayout from "@/components/PageLayout/PageLayout";
-import { getPortfolio } from "@/lib/content";
+import PortfolioMosaic from "@/components/PortfolioMosaic/PortfolioMosaic";
+import WallNote from "@/components/WallNote/WallNote";
+import { getPortfolio, getPortfolioPages } from "@/lib/content";
 import "./portfolio.css";
 
 export const metadata: Metadata = {
@@ -15,14 +14,19 @@ export const metadata: Metadata = {
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-export default async function PortfolioPage() {
-  const portfolio = await getPortfolio();
+/** ?work=<id> — открыть эту работу сразу (ссылка на конкретную работу) */
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ work?: string | string[] }>;
+}) {
+  const [pages, { work }] = await Promise.all([getPortfolioPages(), searchParams]);
+  // Работа по ссылке открывается, даже если её нет в мозаике
+  const openWork =
+    typeof work === "string" ? (await getPortfolio()).find((item) => item.id === work) : undefined;
   return (
-    <PageLayout>
-      <Hero
-        title="Портфолио"
-        mascot="love"
-        bubble="Каждая работа — это маленькая история!">
+    <>
+      <Hero title="Портфолио">
         <p>
           Здесь собраны все работы, которые я нарисовала. Выбери своего героя или вдохновись для
           заказа!
@@ -31,24 +35,23 @@ export default async function PortfolioPage() {
       <section
         className="portfolio-page"
         aria-label="Работы">
-        <Gallery items={portfolio} />
+        <PortfolioMosaic
+          pages={pages}
+          openWork={openWork}
+        />
       </section>
-      <MascotBanner
-        mascot="rocket"
-        inline
+      <WallNote
         action={
           <Button
-            color="yellow"
+            color="ink"
+            size="lg"
             href="/order"
             iconEnd={<Icon name="arrowRight" />}>
-            Заказать чехол
+            Заказать роспись
           </Button>
         }>
-        <p>
-          Наши работы — это не просто изображения, а уникальные истории, созданные специально для
-          тебя!
-        </p>
-      </MascotBanner>
-    </PageLayout>
+        <p>Хочешь своего героя на чехле? Опиши идею — я нарисую.</p>
+      </WallNote>
+    </>
   );
 }

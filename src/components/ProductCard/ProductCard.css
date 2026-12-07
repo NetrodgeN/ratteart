@@ -1,18 +1,33 @@
+/* Готовый чехол на витрине: работа в паспарту и этикетка-ценник под ней (DESIGN.md §5) */
 .product-card {
   display: flex;
   flex-direction: column;
-  border: var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--paper-light);
-  box-shadow: 2px 3px 0 rgba(31, 33, 64, 0.12);
+  gap: 16px;
 }
 
+.product-card-frame {
+  padding: 18px;
+  background: var(--mat);
+  box-shadow:
+    var(--shadow-hang),
+    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+}
+
+/* Фото — кнопка предпросмотра */
 .product-card-photo {
   position: relative;
+  display: block;
+  width: 100%;
   aspect-ratio: 4 / 5;
-  border-bottom: var(--line);
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.product-card-photo:disabled {
+  cursor: default;
 }
 
 .product-card-photo img {
@@ -20,109 +35,82 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .product-card-photo img {
-    transition: transform 0.4s ease;
+  .product-card-frame {
+    transition:
+      transform 0.5s var(--ease-out),
+      box-shadow 0.5s var(--ease-out);
   }
 }
 
 @media (hover: hover) {
-  .product-card:hover .product-card-photo img {
-    transform: scale(1.04);
+  .product-card--available:hover .product-card-frame {
+    transform: translateY(-4px);
+    box-shadow:
+      var(--shadow-hang-lift),
+      inset 0 0 0 1px rgba(35, 35, 43, 0.1);
   }
-}
-
-.product-card-status {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 10px;
-  border: 1.8px solid var(--ink);
-  border-radius: 999px;
-  background: var(--mint);
-  font-family: var(--sketch);
-  font-size: 15px;
-  line-height: 1.2;
-  transform: rotate(-3deg);
-}
-
-.product-card--reserved .product-card-status {
-  background: var(--yellow);
-}
-
-.product-card--sold .product-card-status {
-  background: var(--pink);
 }
 
 /* Проданный чехол остаётся на витрине как пример, но приглушён */
 .product-card--sold .product-card-photo img {
-  filter: grayscale(0.6);
-  opacity: 0.75;
+  filter: grayscale(0.7);
+  opacity: 0.7;
 }
 
 .product-card-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px 14px;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
 }
 
 .product-card h3 {
   margin: 0;
-  font-size: 23px;
-  line-height: 1.1;
+  font: 700 15px / 1.3 var(--body);
+}
+
+.product-card-model,
+.product-card-text {
+  margin: 0;
+  color: var(--muted);
+  font: 500 13.5px / 1.45 var(--body);
 }
 
 .product-card-model {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
-  color: var(--soft-ink);
-  font-size: 15px;
-}
-
-.product-card-text {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.35;
 }
 
 .product-card-buy {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 12px;
 }
 
 .product-card-buy b {
+  font: 700 17px / 1 var(--body);
   font-variant-numeric: tabular-nums;
-  font-family: var(--sketch);
-  font-size: 24px;
   white-space: nowrap;
 }
 
-@media (max-width: 680px) {
-  .product-card-body {
-    padding: 10px;
-  }
+.product-card-status {
+  color: var(--muted);
+  font: 600 14px / 1.3 var(--body);
+}
 
-  .product-card h3 {
-    font-size: 19px;
+@media (max-width: 680px) {
+  .product-card-frame {
+    padding: 8px;
   }
 
   .product-card-text {
     display: none;
-  }
-
-  .product-card-buy {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .product-card-buy b {
-    font-size: 20px;
   }
 }

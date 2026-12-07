@@ -1,0 +1,31 @@
+/* Тихая ссылка карточки уровня: как «Что входит в уровни» на главной. Высота 44 px — цель касания */
+.level-order-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--text);
+  font: 700 15px / 1.3 var(--body);
+  text-decoration: underline 1px var(--rule);
+  text-underline-offset: 4px;
+}
+
+.level-order-link svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .level-order-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .level-order-link:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-order-link svg {
+    transition: none;
+  }
+}

@@ -54,7 +54,7 @@ export type PhonePreset = {
   camera?: CameraShape;
 };
 
-/** Пресет айфона по габаритам корпуса; скругление зависит от ширины: mini — 9 мм, обычные — 10, большие — 11 */
+/** Пресет айфона по габаритам корпуса; скругление углов чехла — 11 мм */
 const iphone = (
   id: string,
   label: string,
@@ -64,7 +64,7 @@ const iphone = (
 ): PhonePreset => ({
   id,
   label,
-  size: { width, height, radius: width < 68 ? 9 : width < 74 ? 10 : 11, frame: 3 },
+  size: { width, height, radius: 11, frame: 3 },
   camera,
 });
 
@@ -79,7 +79,6 @@ export const cameraShapes: { shape: CameraShape; label: string }[] = [
   { shape: "circle", label: "Круглый блок" },
 ];
 
-export const SIZE_LIMITS = { min: 40, max: 250 };
 /** Рамка чехла не тоньше 3 мм для всех размеров телефона */
 export const FRAME_LIMITS = { min: 3, max: 8 };
 

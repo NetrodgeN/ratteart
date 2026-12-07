@@ -29,12 +29,27 @@ test("покупка готового чехла: заявка с чехлом, 
     await page.goto("/shop");
     const card = page.locator(".product-card", { hasText: title });
     await expect(card).toContainText("1 234 ₽");
+
+    // Клик по фото открывает предпросмотр, из него можно сразу купить
+    await card.getByRole("button", { name: `Рассмотреть «${title}»` }).click();
+    const preview = page.getByRole("dialog", { name: title });
+    await expect(preview).toContainText("iPhone E2E · 1 234 ₽");
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+
     await card.getByRole("link", { name: "Купить" }).click();
     await expect(page).toHaveURL(new RegExp(`/order\\?product=${product.id}$`));
     await expect(page.locator(".order-design")).toContainText(title);
 
+    // В заявке выбранный чехол тоже можно рассмотреть
+    await page.getByRole("button", { name: `Рассмотреть «${title}»` }).click();
+    await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+    await page.getByRole("button", { name: "Закрыть" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     await page.getByLabel("Как тебя зовут?").fill(name);
     await page.getByLabel("Твоя почта").fill("e2e@example.com");
+    await page.getByLabel("Твой Telegram").fill("@e2e_client");
     await page.getByLabel(/Я согласен\(на\) на обработку/).check();
     await page.getByRole("button", { name: "Отправить Соне" }).click();
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();

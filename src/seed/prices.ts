@@ -2,7 +2,7 @@
 
 export const levelsSeed = {
   easy: {
-    title: "Легкий",
+    title: "Лёгкий",
     lead: "Низкая детализация:",
     photo: "silver-swordsman",
     points: [
@@ -23,7 +23,7 @@ export const levelsSeed = {
     ],
   },
   hard: {
-    title: "Сложная",
+    title: "Сложный",
     lead: "Высокая детализация:",
     photo: "scarlet-gaze",
     points: [

@@ -3,10 +3,9 @@ import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import Levels from "@/components/Levels/Levels";
-import MascotBanner from "@/components/MascotBanner/MascotBanner";
-import PageLayout from "@/components/PageLayout/PageLayout";
-import PriceTable from "@/components/PriceTable/PriceTable";
-import Services from "@/components/Services/Services";
+import PriceExtras from "@/components/PriceExtras/PriceExtras";
+import PriceFormula from "@/components/PriceFormula/PriceFormula";
+import WallNote from "@/components/WallNote/WallNote";
 import { getPrices } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -17,36 +16,31 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PricesPage() {
-  const { levels, rows } = await getPrices();
+  const { levels, extras } = await getPrices();
   return (
-    <PageLayout>
-      <Hero
-        title="Прайс-лист"
-        mascot="coins"
-        bubble="Цена — только начало истории!">
-        <p>Честные цены, понятные условия и полный контроль на каждом этапе!</p>
+    <>
+      <Hero title="Прайс-лист">
+        <p>
+          Расписываю чехол вручную красками по твоей идее или эскизу. Эскиз могу нарисовать сама, а
+          если у тебя есть готовый референс, этот шаг пропустим.
+        </p>
       </Hero>
-      <Services />
+      {/* Из чего цена → эскиз и роспись на этикетках работ → чехол и доставка */}
+      <PriceFormula />
       <Levels levels={levels} />
-      <PriceTable
-        levels={levels}
-        rows={rows}
-      />
-      <MascotBanner
-        mascot="running"
-        inline
+      <PriceExtras extras={extras} />
+      <WallNote
         action={
           <Button
-            color="yellow"
+            color="ink"
+            size="lg"
             href="/order"
-            iconStart={<Icon name="brush" />}
             iconEnd={<Icon name="arrowRight" />}>
-            Заказать чехол
+            Заказать роспись
           </Button>
         }>
-        <p>Уникальный дизайн, сделанный специально для тебя!</p>
-        <p>Выбирай уровень сложности и создавай свой чехол!</p>
-      </MascotBanner>
-    </PageLayout>
+        <p>Не знаешь, какой уровень твой? Пришли референс в&nbsp;заявке — я&nbsp;оценю сама.</p>
+      </WallNote>
+    </>
   );
 }

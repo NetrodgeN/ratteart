@@ -16,7 +16,6 @@ import ConstructorToolbar, {
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
-import Mascot from "@/components/Mascot/Mascot";
 import StepCard from "@/components/StepCard/StepCard";
 import {
   ACCEPTED_TYPES,
@@ -407,7 +406,6 @@ export default function Constructor({
   const variantsContent = (
     <>
       <Button
-        color="paper"
         size="sm"
         fullWidth
         iconStart={<Icon name="plus" />}
@@ -464,7 +462,6 @@ export default function Constructor({
           step={2}
           title="Загрузи изображение">
           <Button
-            color="purple"
             fullWidth
             iconStart={<Icon name="upload" />}
             onClick={openFilePicker}
@@ -626,11 +623,7 @@ export default function Constructor({
 
       <aside className="constructor-aside">
         <StepCard
-          title={
-            <>
-              <Icon name="sparkle" /> Варианты
-            </>
-          }
+          title="Варианты"
           className="variants">
           {variantsContent}
         </StepCard>
@@ -640,13 +633,9 @@ export default function Constructor({
           title="Готово?"
           className="ready">
           <div className="ready-order">
-            <Mascot
-              pose="star"
-              className="ready-mascot"
-            />
             <Button
-              color="yellow"
-              size="sm"
+              color="ink"
+              fullWidth
               iconEnd={<Icon name="arrowRight" />}
               onClick={addToOrder}
               disabled={!layers.length}>
@@ -654,7 +643,6 @@ export default function Constructor({
             </Button>
           </div>
           <Button
-            color="paper"
             size="sm"
             fullWidth
             iconStart={<Icon name="download" />}
@@ -663,7 +651,6 @@ export default function Constructor({
             Скачать превью
           </Button>
           <p className="ready-note">
-            <Icon name="sparkle" />
             Понравился результат? Теперь можно оформить заказ и превратить идею в реальность!
           </p>
         </StepCard>

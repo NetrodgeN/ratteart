@@ -1,4 +1,4 @@
-/* Начальное наполнение базы: портфолио, отзывы, готовые чехлы, вопросы, цены.
+/* Начальное наполнение базы: портфолио, отзывы, готовые чехлы, вопросы, цены, мозаика главной.
    Запуск: pnpm seed. Каждая часть заполняется, только если она пустая, — правки из админки не затираются */
 import config from "@payload-config";
 import path from "path";
@@ -6,6 +6,7 @@ import { getPayload } from "payload";
 import { faqSeed } from "./faq";
 import { portfolioSeed, reviewsSeed } from "./portfolio";
 import { levelsSeed, priceTableSeed } from "./prices";
+import { HOME_MOSAIC, mosaicSlots } from "../lib/mosaic";
 import { productsSeed } from "./products";
 
 const payload = await getPayload({ config });
@@ -96,6 +97,26 @@ if (prices.sketch?.easy == null) {
     data: { easy: level("easy"), medium: level("medium"), hard: level("hard"), ...priceTableSeed },
   });
   log("цены");
+}
+
+// --- Мозаика на главной ---
+// Пустые ячейки сайт не заполняет сам, поэтому без сида на свежей базе блок «Работы» пропал бы.
+// Первую работу пропускаем: она уже в первом экране главной
+const home = await payload.findGlobal({ slug: "home", depth: 0 });
+const slots = mosaicSlots(HOME_MOSAIC);
+if (slots.every((slot) => !home.showcase?.[slot as keyof typeof home.showcase])) {
+  const { docs: showcaseWorks } = await payload.find({
+    collection: "portfolio",
+    sort: "_order",
+    limit: slots.length + 1,
+    depth: 0,
+  });
+  const ids = showcaseWorks.slice(1).map((work) => work.id);
+  await payload.updateGlobal({
+    slug: "home",
+    data: { showcase: Object.fromEntries(slots.map((slot, index) => [slot, ids[index] ?? null])) },
+  });
+  log(`мозаика главной — ${Math.min(ids.length, slots.length)} работ`);
 }
 
 log("готово");

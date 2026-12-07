@@ -46,10 +46,14 @@ export default function Mascot({
   pose,
   className,
   preload = false,
+  alt = "",
 }: {
   pose: MascotPose;
   className?: string;
   preload?: boolean;
+  /** Маскот почти всегда украшение рядом с текстом — по умолчанию alt пустой, скринридер его пропускает.
+      Задать, только если картинка сама что-то сообщает */
+  alt?: string;
 }) {
   const { src, width, height } = poses[pose];
   return (
@@ -57,7 +61,7 @@ export default function Mascot({
       src={asset(src)}
       width={width}
       height={height}
-      alt="Мышка-Художница"
+      alt={alt}
       preload={preload}
       className={["mascot", className].filter(Boolean).join(" ")}
     />

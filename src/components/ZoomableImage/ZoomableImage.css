@@ -1,0 +1,39 @@
+.zoomable {
+  position: relative;
+  overflow: hidden;
+  cursor: zoom-in;
+  /* Щипки, сдвиги и свайпы обрабатываем сами: браузер не прокручивает и не масштабирует страницу */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zoomable.is-zoomed {
+  cursor: grab;
+}
+
+.zoomable.is-zoomed.is-active {
+  cursor: grabbing;
+}
+
+.zoomable-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.zoomable-image {
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+/* Плавно — только для кликов, кнопок и колеса; во время жеста картинка идёт за пальцем без задержки */
+@media (prefers-reduced-motion: no-preference) {
+  .zoomable-layer {
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .zoomable.is-active .zoomable-layer {
+    transition: none;
+  }
+}

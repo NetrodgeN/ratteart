@@ -1,75 +1,25 @@
 import type { Metadata } from "next";
-import Button, { buttonColors } from "@/components/Button/Button";
-import PageLayout from "@/components/PageLayout/PageLayout";
+import Button, { buttonColors, buttonSizes } from "@/components/Button/Button";
+import Icon from "@/components/Icon/Icon";
 import "./ui-kit.css";
 
 export const metadata: Metadata = {
   title: "UI-kit · Кастомные чехлы",
 };
 
+const colorNotes: Record<(typeof buttonColors)[number], string> = {
+  ink: "главное действие экрана, одна на экран",
+  line: "всё остальное, вид по умолчанию",
+};
+
 export default function UiKit() {
   return (
-    <PageLayout end="none">
+    <>
       <div className="ui-kit">
         <h1>UI-kit</h1>
 
         <section>
-          <h2>Button · цвета</h2>
-          <div className="ui-kit-row">
-            {buttonColors.map((color) => (
-              <Button
-                key={color}
-                color={color}>
-                {color}
-              </Button>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <h2>Button · размеры</h2>
-          <div className="ui-kit-row">
-            <Button size="sm">small</Button>
-            <Button size="md">medium</Button>
-            <Button size="lg">large</Button>
-            <Button
-              size="icon"
-              aria-label="Иконка">
-              ♥
-            </Button>
-          </div>
-        </section>
-
-        <section>
-          <h2>Button · иконки и состояния</h2>
-          <div className="ui-kit-row">
-            <Button
-              color="green"
-              iconEnd="→">
-              отправить заявку
-            </Button>
-            <Button
-              color="orange"
-              iconStart="↑">
-              наверх
-            </Button>
-            <Button
-              color="blue"
-              disabled>
-              disabled
-            </Button>
-          </div>
-          <div className="ui-kit-row narrow">
-            <Button
-              color="pink"
-              fullWidth>
-              fullWidth
-            </Button>
-          </div>
-        </section>
-
-        <section>
-          <h2>Button · все сочетания</h2>
+          <h2>Button · виды</h2>
           {buttonColors.map((color) => (
             <div
               className="ui-kit-row"
@@ -82,19 +32,57 @@ export default function UiKit() {
               <Button color={color}>Лавка</Button>
               <Button
                 color={color}
-                size="lg">
+                size="lg"
+                iconEnd={<Icon name="arrowRight" />}>
                 Лавка
               </Button>
               <Button
                 color={color}
                 size="icon"
                 aria-label="Далее">
-                →
+                <Icon name="arrowRight" />
               </Button>
+              <span className="ui-kit-note">
+                <b>{color}</b> — {colorNotes[color]}
+              </span>
             </div>
           ))}
         </section>
+
+        <section>
+          <h2>Button · размеры</h2>
+          <div className="ui-kit-row">
+            {buttonSizes
+              .filter((size) => size !== "icon")
+              .map((size) => (
+                <Button
+                  key={size}
+                  size={size}>
+                  {size}
+                </Button>
+              ))}
+          </div>
+        </section>
+
+        <section>
+          <h2>Button · состояния</h2>
+          <div className="ui-kit-row">
+            <Button
+              color="ink"
+              disabled>
+              disabled
+            </Button>
+            <Button disabled>disabled</Button>
+          </div>
+          <div className="ui-kit-row narrow">
+            <Button
+              color="ink"
+              fullWidth>
+              fullWidth
+            </Button>
+          </div>
+        </section>
       </div>
-    </PageLayout>
+    </>
   );
 }
