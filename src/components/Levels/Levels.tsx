@@ -39,7 +39,7 @@ export default function Levels({ levels }: { levels: Level[] }) {
                   src={asset(level.photo)}
                   alt={`Пример уровня «${level.title}»`}
                   fill
-                  sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 340px"
+                  sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 340px"
                 />
               </span>
             </div>

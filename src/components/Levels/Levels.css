@@ -92,7 +92,7 @@
 
 /* Планшет: работа слева, этикетка справа, как подпись к картине в зале — без пустоты сбоку.
    Последняя строка 1fr забирает лишнюю высоту работы, чтобы строки этикетки не растягивались */
-@media (min-width: 601px) and (max-width: 900px) {
+@media (min-width: 681px) and (max-width: 900px) {
   .level {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: repeat(4, auto) 1fr;
@@ -120,7 +120,7 @@
 }
 
 /* Телефон: обычная стопка */
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .levels-grid {
     max-width: 480px;
   }
