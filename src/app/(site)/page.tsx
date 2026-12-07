@@ -24,19 +24,11 @@ export default async function Home() {
     getPaintingPrices(),
   ]);
   const showcase = numberCells(showcaseSlots);
-  // Один просмотр на всю главную: работа из первого экрана, за ней мозаика (без повтора, если она есть и там)
-  const works = [
-    ...portfolio,
-    ...showcase.items.filter((item) => !portfolio.some((hero) => hero.id === item.id)),
-  ];
-  const mosaicCells = showcase.cells.map(
-    (cell) => cell && { ...cell, index: works.findIndex((work) => work.id === cell.item.id) },
-  );
   const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
     <>
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
-      <PortfolioViewer items={works}>
+      <PortfolioViewer items={portfolio}>
         <div className="home gl">
           <section
             className={portfolio.length > 0 ? "gl-hero" : "gl-hero gl-hero--solo"}
@@ -101,10 +93,12 @@ export default async function Home() {
                   Все работы →
                 </Link>
               </div>
-              <WorksMosaic
-                cells={mosaicCells}
-                layouts={HOME_MOSAIC}
-              />{" "}
+              <PortfolioViewer items={showcase.items}>
+                <WorksMosaic
+                  cells={showcase.cells}
+                  layouts={HOME_MOSAIC}
+                />
+              </PortfolioViewer>
             </section>
           )}
 

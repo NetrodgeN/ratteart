@@ -217,9 +217,12 @@ test("«Хочу похожий» в другой вкладке дописыв�
 
   const other = await context.newPage();
   await other.goto("/");
-  await other.locator(".gl-piece").click();
+  // Другая работа — из мозаики «Портфолио» (у работы первого экрана свой просмотр из одного фото)
+  await other
+    .locator(`.works-mosaic-tile.portfolio-card:not([aria-label="Открыть «${first}»"])`)
+    .first()
+    .click();
   const dialog = other.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Следующее фото" }).click();
   const second = await dialog.locator(".lightbox-title b").innerText();
   await dialog.getByRole("button", { name: "Хочу похожий" }).click();
   await expect(other).toHaveURL(/\/order$/);
