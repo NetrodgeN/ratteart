@@ -39,9 +39,21 @@
   text-wrap: pretty;
 }
 
+/* Итог под слагаемыми: та же колонка, отделён тонкой линией — черта под столбиком сложения */
+.price-extras-total {
+  grid-column: 2;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
 @media (max-width: 680px) {
   .price-extras,
   .price-extras dl {
     grid-template-columns: 1fr;
+  }
+
+  .price-extras-total {
+    grid-column: 1;
   }
 }

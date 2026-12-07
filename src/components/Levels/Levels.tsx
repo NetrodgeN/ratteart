@@ -17,8 +17,13 @@ export default function Levels({ levels }: { levels: Level[] }) {
       className="levels titled-panel"
       id="levels"
       aria-labelledby="levels-title">
-      {/* Без вводки: что определяет сложность, видно по признакам в карточках */}
-      <SectionTitle id="levels-title">Уровни сложности</SectionTitle>
+      {/* Что определяет сложность, видно по признакам в карточках. Строка под заголовком —
+          для тех, кто не может выбрать: подсказка нужна у выбора, а не в конце страницы */}
+      <SectionTitle
+        id="levels-title"
+        lead="Сомневаешься с уровнем? Выбери в заявке «Пока не знаю» — оценю по референсу.">
+        Уровни сложности
+      </SectionTitle>
       <LevelJump levels={levels} />
       <div className="levels-grid">
         {levels.map((level) => (
@@ -27,14 +32,14 @@ export default function Levels({ levels }: { levels: Level[] }) {
             id={`level-${level.id}`}
             className={`level level--${level.id}`}
             aria-labelledby={`level-${level.id}-title`}>
-            {/* Пример уровня — работа в паспарту, кадр по форме чехла */}
+            {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
               <span className="level-photo">
                 <Image
                   src={asset(level.photo)}
                   alt={`Пример уровня «${level.title}»`}
                   fill
-                  sizes="(max-width: 900px) 100vw, 340px"
+                  sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 340px"
                 />
               </span>
             </div>
