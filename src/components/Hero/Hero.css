@@ -1,13 +1,11 @@
-/* Высота одинаковая на всех внутренних страницах (заголовок в одну строку, лид в две-три),
-   поэтому лиды держим короткими: длинный текст растянет шапку */
+/* Высота — по содержимому, без общей минимальной: над заголовком нет пустого поля.
+   Лиды держим короткими: длинный текст растянет шапку */
 .hero {
-  --hero-height: 260px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   align-items: end;
   gap: 24px clamp(32px, 6vw, 96px);
-  min-height: var(--hero-height);
-  padding: clamp(32px, 4vw, 48px) 0 40px;
+  padding: clamp(24px, 3vw, 36px) 0 clamp(20px, 2.5vw, 28px);
 }
 
 .hero h1 {
@@ -42,20 +40,6 @@
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: 1fr;
-    align-content: end;
     row-gap: 16px;
   }
-}
-
-@media (max-width: 680px) {
-  .hero {
-    --hero-height: 280px;
-    padding: 36px 0 28px;
-  }
-}
-
-/* Только заголовок (на «Ценах»): без общей высоты шапки — пустого поля над заголовком нет */
-.hero.hero--title-only {
-  min-height: 0;
-  padding: clamp(24px, 3vw, 36px) 0 clamp(20px, 2.5vw, 28px);
 }

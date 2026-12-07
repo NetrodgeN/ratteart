@@ -14,7 +14,7 @@ export default function Hero({
   actions?: React.ReactNode;
 }) {
   return (
-    <section className={children || actions ? "hero" : "hero hero--title-only"}>
+    <section className="hero">
       <h1>{title}</h1>
       {(children || actions) && (
         <div className="hero-copy">
