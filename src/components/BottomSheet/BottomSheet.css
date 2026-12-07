@@ -3,8 +3,8 @@
 .bottom-sheet {
   --sheet-bottom: var(--bottom-sheet-offset, 10px);
   position: fixed;
-  left: 10px;
-  right: 10px;
+  left: var(--page-gutter);
+  right: var(--page-gutter);
   bottom: var(--sheet-bottom);
   z-index: 40;
   max-height: calc(100dvh - var(--sheet-bottom) - 20px);

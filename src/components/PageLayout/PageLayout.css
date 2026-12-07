@@ -1,6 +1,6 @@
 /* Ширина контента всех страниц задаётся здесь — через --page-width из globals.css */
 .page-layout {
-  width: min(var(--page-width), calc(100% - 48px));
+  width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
   margin: 0 auto;
   padding: 14px 0 0;
 }
