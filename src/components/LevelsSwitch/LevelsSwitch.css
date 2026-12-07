@@ -9,7 +9,10 @@
     align-self: start;
   }
 
+  /* pointer-events: на время перехода slideCards делает уходящую видимой, и если она позже
+     в разметке, то перекрыла бы клики по новой («Заказать» ушёл бы не туда) */
   .levels-grid > .level:not(.is-selected) {
     visibility: hidden;
+    pointer-events: none;
   }
 }
