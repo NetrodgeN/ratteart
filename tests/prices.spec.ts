@@ -28,6 +28,20 @@ test("«Заказать» на карточке уровня открывает
   await expect(page.locator('select[name="level"]')).toHaveValue("medium");
 });
 
+test("кнопка под «Не знаешь, какой уровень» сбрасывает выбранный раньше уровень", async ({
+  page,
+}) => {
+  await page
+    .locator("#level-hard")
+    .getByRole("link", { name: /Заказать/ })
+    .click();
+  await expect(page.locator('select[name="level"]')).toHaveValue("hard");
+  await page.goto("/prices");
+  await page.locator(".wall-note").getByRole("link", { name: "Заказать роспись" }).click();
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator('select[name="level"]')).toHaveValue("");
+});
+
 test("кнопка ведёт к заказу", async ({ page }) => {
   // В шапке тоже есть «Заказать роспись» — берём кнопку из блока в конце страницы
   await page.locator(".wall-note").getByRole("link", { name: "Заказать роспись" }).click();
