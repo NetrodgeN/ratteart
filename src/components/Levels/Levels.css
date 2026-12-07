@@ -145,8 +145,10 @@
 
 /* Телефон: обычная стопка */
 @media (max-width: 680px) {
+  /* Карточка уже экрана (около 680px) — по центру, а не у левого края */
   .levels-grid {
     max-width: 480px;
+    margin-inline: auto;
   }
 
   .level {

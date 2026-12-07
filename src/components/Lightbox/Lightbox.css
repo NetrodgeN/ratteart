@@ -112,8 +112,8 @@
   grid-area: stage;
   align-self: stretch;
   display: grid;
-  /* Фото прижато к верху: при листании работ разных пропорций верх рамки не прыгает */
-  place-items: start center;
+  /* Фото по центру ячейки: при листании работ разных пропорций центр на месте, фото не скачет */
+  place-items: center;
   min-height: 0;
   container-type: size;
 }
