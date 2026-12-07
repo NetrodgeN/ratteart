@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import LikeButton from "@/components/LikeButton/LikeButton";
+import OrderLikeThis from "@/components/OrderLikeThis/OrderLikeThis";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
 import type { PortfolioItem } from "@/lib/content";
 import { useLikes } from "@/lib/useLikes";
@@ -24,11 +25,14 @@ export default function PortfolioViewer({
     initialOpen,
     caption: (item) => item.type,
     actions: (item) => (
-      <LikeButton
-        liked={isLiked(item.id)}
-        count={item.likes + (isLiked(item.id) ? 1 : 0)}
-        onToggle={() => toggle(item.id)}
-      />
+      <>
+        <OrderLikeThis item={item} />
+        <LikeButton
+          liked={isLiked(item.id)}
+          count={item.likes + (isLiked(item.id) ? 1 : 0)}
+          onToggle={() => toggle(item.id)}
+        />
+      </>
     ),
   });
 

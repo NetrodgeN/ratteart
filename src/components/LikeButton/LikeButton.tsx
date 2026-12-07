@@ -28,7 +28,8 @@ export default function LikeButton({
         name="heart"
         className="like-heart"
       />
-      {variant === "pill" && <span className="like-count">{count}</span>}
+      {/* «0» рядом с работой читается как «никому не понравилось» — без лайков только сердечко */}
+      {variant === "pill" && count > 0 && <span className="like-count">{count}</span>}
     </button>
   );
 }

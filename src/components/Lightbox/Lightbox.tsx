@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
@@ -50,6 +50,7 @@ export default function Lightbox<T extends LightboxImage>({
   const inBrowser = useBrowserValue(() => true, false);
   const zoom = useZoom();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const go = (direction: number) => {
     zoom.reset();
@@ -64,9 +65,13 @@ export default function Lightbox<T extends LightboxImage>({
     const previousOverflow = document.body.style.overflow;
     const opener = document.activeElement;
     document.body.style.overflow = "hidden";
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
+      // Пока <dialog> модальный, страница под ним inert и фокус на неё не встанет — сначала закрываем
+      if (dialog?.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [inBrowser]);
@@ -88,13 +93,15 @@ export default function Lightbox<T extends LightboxImage>({
 
   const several = items.length > 1;
 
-  // Портал в body, чтобы position: fixed не ломался внутри трансформированных родителей
+  // Портал в body, чтобы position: fixed не ломался внутри трансформированных родителей.
+  // Нативный <dialog> с showModal: Tab не уходит на страницу под просмотром
   return createPortal(
-    <div
+    <dialog
+      ref={dialogRef}
       className="lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.title}>
+      aria-label={item.title}
+      // Esc закрывает через onClose (обработчик клавиш выше), а не сам <dialog>, — иначе React потеряет его состояние
+      onCancel={(event) => event.preventDefault()}>
       {/* Клик мимо фото и кнопок закрывает просмотр; с клавиатуры — Esc и кнопка «Закрыть» */}
       <div
         className="lightbox-backdrop"
@@ -127,7 +134,6 @@ export default function Lightbox<T extends LightboxImage>({
             <Icon name="plus" />
           </Button>
           <Button
-            color="ink"
             size="icon"
             aria-label="Закрыть"
             ref={closeRef}
@@ -147,16 +153,21 @@ export default function Lightbox<T extends LightboxImage>({
         </Button>
       )}
 
-      <ZoomableImage
-        key={item.id}
-        zoom={zoom}
-        className="lightbox-stage"
-        src={asset(item.src)}
-        alt={item.title}
-        ratio={item.ratio}
-        sizes={frameSizes(item.ratio)}
-        onSwipe={several ? go : undefined}
-      />
+      {/* Место под фото: рамка вписывается в него по пропорциям (container query в CSS) */}
+      <div
+        className="lightbox-frame"
+        style={{ "--ratio": item.ratio } as CSSProperties}>
+        <ZoomableImage
+          key={item.id}
+          zoom={zoom}
+          className="lightbox-stage"
+          src={asset(item.src)}
+          alt={item.title}
+          ratio={item.ratio}
+          sizes={frameSizes(item.ratio)}
+          onSwipe={several ? go : undefined}
+        />
+      </div>
 
       {several && (
         <Button
@@ -188,7 +199,7 @@ export default function Lightbox<T extends LightboxImage>({
           </>
         )}
       </p>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

@@ -207,6 +207,54 @@ test("просмотр фото закрывается кликом мимо ф�
   await expect(lightbox).toBeHidden();
 });
 
+test("«Хочу похожий» в просмотре работы ведёт в заказ с фото в референсах", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  const title = await page.getByRole("dialog").locator(".lightbox-title b").innerText();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator(".order-references img")).toHaveCount(1);
+  await expect(page.locator("textarea").first()).toHaveValue(`Хочу похожий на «${title}»`);
+
+  // Повторно та же работа не дублируется ни в референсах, ни в идее
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(page).toHaveURL(/\/order$/);
+  await expect(page.locator(".order-references img")).toHaveCount(1);
+  await expect(page.locator("textarea").first()).toHaveValue(`Хочу похожий на «${title}»`);
+});
+
+test("«Хочу похожий» в другой вкладке дописывает работу к идее и референсам открытого заказа", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.locator(".gl-piece").click();
+  const first = await page.getByRole("dialog").locator(".lightbox-title b").innerText();
+  await page.getByRole("dialog").getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(page).toHaveURL(/\/order$/);
+  const idea = page.locator("textarea").first();
+  await expect(idea).toHaveValue(`Хочу похожий на «${first}»`);
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.locator(".gl-piece").click();
+  const dialog = other.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Следующее фото" }).click();
+  const second = await dialog.locator(".lightbox-title b").innerText();
+  await dialog.getByRole("button", { name: "Хочу похожий" }).click();
+  await expect(other).toHaveURL(/\/order$/);
+
+  const both = `Хочу похожий на «${first}»\nХочу похожий на «${second}»`;
+  await expect(other.locator("textarea").first()).toHaveValue(both);
+  await expect(other.locator(".order-references img")).toHaveCount(2);
+  // Первая вкладка с открытым заказом подхватывает изменения без перезагрузки
+  await expect(idea).toHaveValue(both);
+  await expect(page.locator(".order-references img")).toHaveCount(2);
+});
+
 test("вопрос раскрывается по клику", async ({ page }) => {
   await page.goto("/faq");
   const item = page.locator(".faq-item").first();

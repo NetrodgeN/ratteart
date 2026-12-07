@@ -14,6 +14,7 @@ export default function ShopGrid({ products }: { products: Product[] }) {
     actions: (product) =>
       product.status === "available" && (
         <Button
+          color="ink"
           size="sm"
           href={`/order?product=${product.id}`}>
           Купить

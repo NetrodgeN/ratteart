@@ -26,6 +26,16 @@ export function createBrowserStore<T>(
   let loaded = false;
   const listeners = new Set<() => void>();
 
+  /** Строка из localStorage → значение; нет строки, мусор или хранилище недоступно (приватный режим) — пустое */
+  const read = (raw: () => string | null): T => {
+    try {
+      const text = raw();
+      return text ? normalize(JSON.parse(text)) : empty;
+    } catch {
+      return empty;
+    }
+  };
+
   const persist = (next: T) => {
     try {
       if (next === null) localStorage.removeItem(key);
@@ -46,11 +56,16 @@ export function createBrowserStore<T>(
     get() {
       if (!loaded) {
         loaded = true;
-        try {
-          const raw = localStorage.getItem(key);
-          if (raw) value = normalize(JSON.parse(raw));
-        } catch {
-          // хранилище недоступно (приватный режим) или в нём мусор — остаёмся с пустым значением
+        value = read(() => localStorage.getItem(key));
+        // Другая вкладка поменяла значение — подхватываем, иначе эта перезапишет его своим старым.
+        // window нет в юнит-тестах (node с подменённым localStorage)
+        if (typeof window !== "undefined") {
+          window.addEventListener("storage", (event) => {
+            // key === null — хранилище очистили целиком
+            if (event.key !== key && event.key !== null) return;
+            value = read(() => event.newValue);
+            listeners.forEach((listener) => listener());
+          });
         }
       }
       return value;

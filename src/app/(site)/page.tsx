@@ -24,11 +24,19 @@ export default async function Home() {
     getPaintingPrices(),
   ]);
   const showcase = numberCells(showcaseSlots);
+  // Один просмотр на всю главную: работа из первого экрана, за ней мозаика (без повтора, если она есть и там)
+  const works = [
+    ...portfolio,
+    ...showcase.items.filter((item) => !portfolio.some((hero) => hero.id === item.id)),
+  ];
+  const mosaicCells = showcase.cells.map(
+    (cell) => cell && { ...cell, index: works.findIndex((work) => work.id === cell.item.id) },
+  );
   const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
     <>
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
-      <PortfolioViewer items={portfolio}>
+      <PortfolioViewer items={works}>
         <div className="home gl">
           <section
             className={portfolio.length > 0 ? "gl-hero" : "gl-hero gl-hero--solo"}
@@ -93,12 +101,10 @@ export default async function Home() {
                   Все работы →
                 </Link>
               </div>
-              <PortfolioViewer items={showcase.items}>
-                <WorksMosaic
-                  cells={showcase.cells}
-                  layouts={HOME_MOSAIC}
-                />
-              </PortfolioViewer>
+              <WorksMosaic
+                cells={mosaicCells}
+                layouts={HOME_MOSAIC}
+              />{" "}
             </section>
           )}
 
@@ -203,24 +209,42 @@ export default async function Home() {
 
           <section
             className="gl-end"
-            aria-label="Остались вопросы">
+            aria-label="Заказать роспись">
             <figure className="gl-portrait">
               <span>
                 <Mascot pose="painter" />
               </span>
               <figcaption>Соня, художница</figcaption>
             </figure>
+            {/* Финал страницы ведёт к заказу; Telegram — тихая ссылка для тех, кто сначала хочет спросить */}
             <div>
-              <h2>Остались вопросы?</h2>
-              <p>Напиши мне — помогу выбрать сюжет и расскажу, как идёт работа над твоим чехлом.</p>
-              <Button
-                color="ink"
-                size="lg"
-                href={`https://t.me/${TELEGRAM_USERNAME}`}
-                target="_blank"
-                iconStart={<Icon name="send" />}>
-                Написать в Telegram
-              </Button>
+              <h2>Расскажи, что нарисовать</h2>
+              <p>
+                Опиши идею и приложи картинки — я напишу тебе в Telegram, и мы обсудим детали до
+                начала работы.
+              </p>
+              <div className="gl-actions">
+                <Button
+                  color="ink"
+                  size="lg"
+                  href="/order"
+                  iconEnd={<Icon name="arrowRight" />}>
+                  Заказать роспись
+                </Button>
+                {startPrice !== null && (
+                  <span className="gl-price">от {formatPrice(startPrice)}</span>
+                )}
+              </div>
+              <p className="gl-alt">
+                Остались вопросы?{" "}
+                <a
+                  className="gl-link"
+                  href={`https://t.me/${TELEGRAM_USERNAME}`}
+                  target="_blank"
+                  rel="noreferrer">
+                  Напиши мне в Telegram
+                </a>
+              </p>
             </div>
           </section>
         </div>
