@@ -112,17 +112,14 @@
   grid-area: stage;
   align-self: stretch;
   display: grid;
-  /* Фото прижато к верху: при листании работ разных пропорций верх рамки не прыгает */
-  place-items: start center;
+  /* Фото по центру ячейки: при листании работ разных пропорций центр на месте, фото не скачет */
+  place-items: center;
   min-height: 0;
   container-type: size;
 }
 
 .lightbox-stage {
   width: min(100cqw, 100cqh * var(--ratio));
-  /* Паспарту вокруг фото */
-  border: 14px solid var(--mat);
-  background: var(--mat);
   box-shadow: var(--shadow-hang);
 }
 
@@ -164,10 +161,6 @@
 
   .lightbox-title b {
     font-size: 24px;
-  }
-
-  .lightbox-stage {
-    border-width: 8px;
   }
 
   /* Название и зум с «Закрыть» — первым рядом, кнопки владельца — вторым, ровно под ними.

@@ -82,7 +82,7 @@
   top: calc(100% + 1px);
   right: 0;
   display: grid;
-  min-width: 240px;
+  min-width: 244px;
   padding: 10px 0;
   background: var(--mat);
   box-shadow: var(--shadow-hang);

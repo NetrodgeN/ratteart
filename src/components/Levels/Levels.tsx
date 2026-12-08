@@ -1,37 +1,28 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import DifficultyScale from "@/components/DifficultyScale/DifficultyScale";
-import LevelJump from "@/components/LevelJump/LevelJump";
 import LevelOrderLink from "@/components/LevelOrderLink/LevelOrderLink";
 import LevelPrice from "@/components/LevelPrice/LevelPrice";
-import SectionTitle from "@/components/SectionTitle/SectionTitle";
+import LevelsSwitch from "@/components/LevelsSwitch/LevelsSwitch";
 import type { Level } from "@/lib/content";
 import { asset } from "@/lib/asset";
 import "./Levels.css";
 
 /** Три уровня сложности — три работы на стене. Под каждой этикетка: название, шкала, цена,
     признаки и «Заказать» с этим уровнем. Отдельной таблицы цен нет: она повторяла бы этикетки.
-    id="levels" и id="level-*" — сюда ведут ссылки с главной, из заявки и с LevelJump */
+    id="levels" — сюда ведут ссылки с главной и из заявки; id="level-*" — для aria-controls в LevelJump.
+    До 900px видна одна карточка (LevelsSwitch) */
 export default function Levels({ levels }: { levels: Level[] }) {
   return (
+    // Без видимого заголовка: секция идёт сразу под «Прайс-листом», название — для скринридеров
     <section
-      className="levels titled-panel"
+      className="levels"
       id="levels"
-      aria-labelledby="levels-title">
-      {/* Что определяет сложность, видно по признакам в карточках. Строка под заголовком —
-          для тех, кто не может выбрать: подсказка нужна у выбора, а не в конце страницы */}
-      <SectionTitle
-        id="levels-title"
-        lead="Сомневаешься с уровнем? Выбери в заявке «Пока не знаю» — оценю по референсу.">
-        Уровни сложности
-      </SectionTitle>
-      <LevelJump levels={levels} />
-      <div className="levels-grid">
-        {levels.map((level) => (
-          <article
-            key={level.id}
-            id={`level-${level.id}`}
-            className={`level level--${level.id}`}
-            aria-labelledby={`level-${level.id}-title`}>
+      aria-label="Уровни сложности">
+      <LevelsSwitch
+        levels={levels}
+        cards={levels.map((level) => (
+          <Fragment key={level.id}>
             {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
               <span className="level-photo">
@@ -72,9 +63,9 @@ export default function Levels({ levels }: { levels: Level[] }) {
                 title={level.title}
               />
             </div>
-          </article>
+          </Fragment>
         ))}
-      </div>
+      />
     </section>
   );
 }

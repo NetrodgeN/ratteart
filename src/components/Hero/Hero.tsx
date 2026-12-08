@@ -8,18 +8,20 @@ export default function Hero({
   actions,
 }: {
   title: string;
-  /** Лид: один-два коротких абзаца */
-  children: React.ReactNode;
+  /** Лид: один-два коротких абзаца; без лида и действий — только заголовок */
+  children?: React.ReactNode;
   /** Главное действие страницы под текстом: кнопка и, по желанию, тихая ссылка рядом */
   actions?: React.ReactNode;
 }) {
   return (
     <section className="hero">
       <h1>{title}</h1>
-      <div className="hero-copy">
-        {children}
-        {actions && <div className="hero-actions">{actions}</div>}
-      </div>
+      {(children || actions) && (
+        <div className="hero-copy">
+          {children}
+          {actions && <div className="hero-actions">{actions}</div>}
+        </div>
+      )}
     </section>
   );
 }

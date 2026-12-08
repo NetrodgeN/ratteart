@@ -20,6 +20,7 @@ export default {
     "src/lib/formatPrice.ts",
     "src/lib/zoomView.ts",
     "src/lib/mosaic.ts",
+    "src/lib/swipe.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],

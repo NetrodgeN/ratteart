@@ -239,7 +239,7 @@
   margin-top: 0;
 }
 
-/* Превью покупки или макета: маленькая работа в паспарту с этикеткой */
+/* Превью покупки или макета: маленькая работа с этикеткой */
 .order-design {
   display: flex;
   align-items: center;
@@ -342,7 +342,6 @@
   cursor: zoom-in;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border: 8px solid var(--mat);
   box-shadow: var(--shadow-hang);
 }
 

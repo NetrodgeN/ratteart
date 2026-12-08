@@ -21,7 +21,7 @@ export function useZoom() {
     setViewState(next);
   };
 
-  // Внутренний размер, без рамки: слой с картинкой занимает именно его (у Lightbox рамка — паспарту)
+  // Внутренний размер, без рамки: слой с картинкой занимает именно его
   const frameSize = () => ({
     width: frameRef.current?.clientWidth ?? 0,
     height: frameRef.current?.clientHeight ?? 0,

@@ -1,4 +1,4 @@
-/* Главная: «выставочный зал» — стена, работы в паспарту с этикетками, прейскурант и шаги на тонкой линии */
+/* Главная: «выставочный зал» — стена, работы без рамок с этикетками, прейскурант и шаги на тонкой линии */
 .gl {
   display: grid;
   gap: var(--space-section);
@@ -62,20 +62,14 @@
 .gl-frame {
   display: block;
   width: 100%;
-  padding: var(--mat-width);
-  background: var(--mat);
-  box-shadow:
-    var(--shadow-hang),
-    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+  box-shadow: var(--shadow-hang);
   transition:
     transform 0.5s var(--ease-out),
     box-shadow 0.5s;
 }
 .gl-piece:hover .gl-frame {
   transform: translateY(-4px);
-  box-shadow:
-    var(--shadow-hang-lift),
-    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+  box-shadow: var(--shadow-hang-lift);
 }
 .gl-frame-inner {
   position: relative;

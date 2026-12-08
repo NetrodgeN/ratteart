@@ -80,6 +80,8 @@
 }
 
 .level-order {
+  display: flex;
+  justify-content: flex-end;
   padding-top: 16px;
 }
 
@@ -119,10 +121,34 @@
   }
 }
 
+/* До 900px название и цена уровня уже на выбранной кнопке ряда LevelJump над карточкой —
+   на карточке их не повторяем. Заголовок остаётся в разметке: им названа карточка (aria-labelledby) */
+@media (max-width: 900px) {
+  .level-label,
+  .level-price {
+    display: none;
+  }
+
+  .level-points {
+    margin-top: 20px;
+  }
+}
+
+/* Планшет: признаки — первое справа от работы, линия над ними не нужна */
+@media (min-width: 681px) and (max-width: 900px) {
+  .level-points {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
 /* Телефон: обычная стопка */
 @media (max-width: 680px) {
+  /* Карточка уже экрана (около 680px) — по центру, а не у левого края */
   .levels-grid {
     max-width: 480px;
+    margin-inline: auto;
   }
 
   .level {

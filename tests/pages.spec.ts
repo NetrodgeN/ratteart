@@ -57,16 +57,18 @@ test("у всех страниц одна ширина контента", async 
   expect(widths.size).toBe(1);
 });
 
-test("у страниц с шапкой одна высота hero", async ({ page }) => {
-  const heights = new Set<number>();
+// Высота шапки — по содержимому (лид на телефоне под заголовком), но заголовок при переходе
+// между страницами не прыгает: на всех он начинается на одной высоте
+test("у страниц с шапкой заголовок на одной высоте", async ({ page }) => {
+  const tops = new Set<number>();
   for (const { path, title } of pages) {
     // Главная — «выставочный зал» со своей шапкой, без общего Hero
     if (!title || path === "/" || path === "/privacy") continue;
     await page.goto(path);
-    const box = await page.locator(".hero").boundingBox();
-    heights.add(Math.round(box!.height));
+    const box = await page.locator(".hero h1").boundingBox();
+    tops.add(Math.round(box!.y));
   }
-  expect(heights.size).toBe(1);
+  expect(tops.size).toBe(1);
 });
 
 test("меню на главной ведёт к трём путям и справочным разделам", async ({ page }) => {
