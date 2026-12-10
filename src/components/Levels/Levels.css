@@ -15,6 +15,23 @@
   scroll-margin-top: 16px;
 }
 
+/* Акцент на «Среднем» — самом популярном: тёмная карточка (те же токены, что у .on-ink)
+   на 20px шире соседей. Отступ соседей равен padding «Среднего», поэтому содержимое всех трёх
+   стоит на одних линиях */
+.level--easy,
+.level--hard {
+  margin: 20px;
+}
+
+.level--medium {
+  --text: var(--wall);
+  --muted: var(--on-ink-muted);
+  --rule: var(--on-ink-rule);
+  padding: 20px;
+  background-color: var(--ink);
+  color: var(--text);
+}
+
 /* Работа без паспарту и рамки: фото висит на стене само, только с тенью */
 .level-frame {
   box-shadow: var(--shadow-hang);

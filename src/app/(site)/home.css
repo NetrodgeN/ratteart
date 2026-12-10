@@ -15,7 +15,8 @@
 }
 .gl-title {
   margin: 0 0 24px;
-  font: 400 clamp(52px, 7.4vw, 96px) / 0.98 var(--sketch);
+  font: 400 clamp(38px, 4.2vw, 60px) / 1.05 var(--sketch);
+  text-wrap: balance;
 }
 .gl-lead {
   max-width: 34ch;
@@ -80,20 +81,6 @@
   justify-self: center;
   width: min(100%, 380px);
 }
-.gl-label {
-  display: grid;
-  gap: 3px;
-  min-width: 210px;
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
-}
-.gl-label b {
-  font: 700 15px / 1.3 var(--body);
-}
-.gl-label span {
-  color: var(--muted);
-  font: 500 13.5px / 1.45 var(--body);
-}
 .gl-row {
   display: flex;
   flex-wrap: wrap;
@@ -106,63 +93,92 @@
   margin: 0;
   font: 400 clamp(38px, 4.6vw, 60px) / 1 var(--sketch);
 }
-.gl-paths {
+.gl-ways {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
 }
-.gl-path {
+.gl-way {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 30px 28px 4px 0;
+  gap: 12px;
+  padding: 28px;
+  border: 1px solid var(--text);
 }
-.gl-path + .gl-path {
-  padding-left: 28px;
-  border-left: 1px solid var(--rule);
-}
-.gl-path h3 {
+.gl-way h3 {
   margin: 0;
-  font-size: 34px;
-  line-height: 1;
+  font-size: 32px;
+  line-height: 1.05;
 }
-.gl-path p {
-  max-width: 34ch;
+.gl-way p {
+  max-width: 38ch;
   margin: 0;
   color: var(--muted);
   font: 500 16px / 1.6 var(--body);
 }
-.gl-pricelist {
+/* Главный путь: тёмная карточка (.on-ink) на всю высоту колонки, кнопка в ней светлая */
+.gl-way--main {
+  grid-row: span 2;
+  gap: 18px;
+  padding: clamp(24px, 4vw, 40px);
+  border-color: var(--ink);
+}
+.gl-way--main h3 {
+  font-size: clamp(38px, 4vw, 48px);
+}
+.gl-way--main p {
+  max-width: 46ch;
+  font-size: 17px;
+}
+.gl-way--main .gl-kicker {
+  font: 700 12px / 1.3 var(--body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gl-way--main .gl-small {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.gl-way--main .gl-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.gl-tiles {
   display: grid;
-  gap: 8px;
-  max-width: 34ch;
-  margin: 6px 0 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.gl-pricelist div {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font: 600 15px / 1.3 var(--body);
+.gl-tiles div {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
 }
-.gl-pricelist dt {
-  display: flex;
-  flex: 1;
-  gap: 10px;
+.gl-tiles dt {
+  color: var(--muted);
+  font: 600 14px / 1.3 var(--body);
 }
-.gl-pricelist dt::after {
-  content: "";
-  flex: 1;
-  border-bottom: 1px dotted var(--muted);
-  transform: translateY(-4px);
-}
-.gl-pricelist dd {
+.gl-tiles dd {
   margin: 0;
-  font-weight: 700;
+  font: 400 30px / 1.05 var(--sketch);
+  white-space: nowrap;
 }
-.gl-path .btn {
+/* Второстепенный путь: текстовая ссылка со стрелкой, прижата к низу карточки */
+.gl-go {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  gap: 8px;
   margin-top: auto;
+  padding-top: 8px;
+  color: var(--text);
+  font: 700 16px / 1.25 var(--body);
+}
+.gl-go:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 .gl-small {
   color: var(--text);
@@ -214,6 +230,74 @@
 .gl-note {
   margin: 32px 0 0;
   font: 400 22px / 1.3 var(--sketch);
+}
+/* «Роспись, а не печать»: таблица сравнения. Колонка ручной росписи тёмная (.on-ink)
+   и выступает над таблицей и под ней на 20px — тенью без размытия, не меняя высоту строк */
+.gl-vs {
+  width: 100%;
+  margin-block: 20px;
+  border-collapse: collapse;
+  font: 500 16px / 1.5 var(--body);
+}
+.gl-vs th,
+.gl-vs td {
+  padding: 18px 24px 18px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: middle;
+}
+.gl-vs thead th {
+  padding-block: 0 16px;
+  border-bottom-color: var(--text);
+  color: var(--muted);
+  font: 700 13px / 1.4 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+.gl-vs tbody th {
+  width: 24%;
+  font: 400 clamp(24px, 2.4vw, 28px) / 1.1 var(--sketch);
+}
+.gl-vs tbody td:last-child {
+  color: var(--muted);
+}
+.gl-vs .gl-vs-hand {
+  width: 40%;
+  padding-inline: 24px;
+  border-bottom-color: var(--rule);
+  font-weight: 700;
+}
+.gl-vs thead .gl-vs-hand {
+  box-shadow: 0 -20px 0 var(--ink);
+}
+.gl-vs tbody tr:last-child .gl-vs-hand {
+  border-bottom-color: transparent;
+  box-shadow: 0 20px 0 var(--ink);
+}
+.gl-vs .gl-vs-hand + * {
+  padding-left: 24px;
+}
+.gl-vs-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.gl-vs-mark svg {
+  flex: none;
+  transform: translateY(2px);
+}
+.gl-vs-print {
+  display: none;
+}
+.gl-vs-tag {
+  margin-left: 10px;
+  padding: 3px 8px;
+  background: var(--wall);
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: none;
 }
 .gl-quotes {
   display: grid;
@@ -282,7 +366,7 @@
     transition: none;
   }
 }
-/* Планшет: первый путь (свой заказ с прейскурантом) во всю ширину, два других рядом;
+/* Планшет: главный путь (эскиз с ценами) во всю ширину, два других рядом;
    шаги росписи сеткой 2×2, у каждого ряда своя линия */
 @media (max-width: 900px) {
   .gl {
@@ -295,44 +379,13 @@
   .gl-hero--solo {
     grid-template-columns: 1fr;
   }
-  .gl-paths {
+  /* Главный путь во всю ширину, два других рядом под ним */
+  .gl-ways {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Своя идея во всю ширину: слева описание и кнопка, справа прейскурант */
-  .gl-path:first-child {
-    display: grid;
+  .gl-way--main {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 28px;
-    padding: 30px 0 36px;
-  }
-  .gl-path:first-child > h3 {
-    grid-area: 1 / 1;
-  }
-  .gl-path:first-child > p {
-    grid-area: 2 / 1;
-  }
-  .gl-path:first-child > .btn {
-    grid-area: 3 / 1;
-    justify-self: start;
-    margin-top: 10px;
-  }
-  .gl-path:first-child > .gl-pricelist {
-    grid-area: 1 / 2 / 3 / 3;
-    align-self: end;
-  }
-  .gl-path:first-child > .gl-small {
-    grid-area: 3 / 2;
-    align-self: center;
-  }
-  .gl-path + .gl-path {
-    padding: 26px 28px 4px 0;
-    border-top: 1px solid var(--rule);
-    border-left: 0;
-  }
-  .gl-path + .gl-path + .gl-path {
-    padding: 26px 0 4px 28px;
-    border-left: 1px solid var(--rule);
+    grid-row: auto;
   }
   .gl-timeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -356,9 +409,107 @@
     right: -28px;
   }
 }
+/* Телефон: «тёмные опоры» — страница начинается тёмным первым экраном (работа на весь экран,
+   текст на градиенте) и заканчивается тёмной карточкой «Расскажи, что нарисовать» и тёмным подвалом.
+   Внутри тёмных блоков токены перевёрнуты, как у .on-ink */
+@media (max-width: 680px) {
+  .gl {
+    padding-block: 0;
+  }
+  /* Без работ в портфолио первого экрана с фото нет — заголовку нужен отступ от шапки */
+  .gl-hero--solo {
+    padding-top: 32px;
+  }
+  .gl-hero:not(.gl-hero--solo) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    /* Высота экрана без шапки (56px) и отступа над ней (7px) */
+    min-height: calc(100svh - 63px);
+    margin-inline: calc(-1 * var(--page-gutter));
+    background-color: var(--ink);
+  }
+  /* Кнопка с position: absolute сама не растягивается по inset — размер задаём явно */
+  .gl-hero:not(.gl-hero--solo) .gl-piece {
+    position: absolute;
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* Ширина и высота заданы обе — пропорция работы из style не растягивает кадр шире экрана */
+  .gl-hero:not(.gl-hero--solo) .gl-frame,
+  .gl-hero:not(.gl-hero--solo) .gl-frame-inner {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+    transform: none;
+  }
+  /* Текст лежит поверх работы: нажатие мимо кнопки и ссылки проходит к работе и открывает просмотр */
+  .gl-hero:not(.gl-hero--solo) .gl-hero-copy {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+    padding: 120px var(--page-gutter) 32px;
+    background: linear-gradient(
+      to bottom,
+      rgba(35, 35, 43, 0),
+      rgba(35, 35, 43, 0.85) 45%,
+      rgba(35, 35, 43, 0.97)
+    );
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-hero-copy,
+  .gl-end {
+    --text: var(--wall);
+    --muted: var(--on-ink-muted);
+    --rule: var(--on-ink-rule);
+    color: var(--text);
+  }
+  .gl-hero:not(.gl-hero--solo) .btn--ink,
+  .gl-end .btn--ink {
+    --btn-fg: var(--ink);
+    --btn-bg-hover: var(--mat);
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-hero-copy a {
+    pointer-events: auto;
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-title {
+    margin-bottom: 16px;
+    font-size: 36px;
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-lead {
+    margin-bottom: 24px;
+    font-size: 16px;
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .gl-hero:not(.gl-hero--solo) .gl-alt {
+    text-align: center;
+  }
+  .gl-end {
+    padding: 32px 24px;
+    border-top: 0;
+    background-color: var(--ink);
+  }
+  /* Подвал главной — тёмный во всю ширину экрана, продолжает финальную карточку.
+     Сам подвал остаётся в ширине лэйаута, фон до краёв экрана дорисовывает тень без размытия */
+  .page-layout:has(.home) .site-footer {
+    --text: var(--wall);
+    --muted: var(--on-ink-muted);
+    --rule: var(--on-ink-rule);
+    margin-top: 40px;
+    background-color: var(--ink);
+    box-shadow: 0 0 0 100vmax var(--ink);
+    clip-path: inset(0 -100vmax);
+    color: var(--muted);
+  }
+}
 @media (max-width: 680px) {
   .gl-hero,
-  .gl-paths,
+  .gl-ways,
   .gl-timeline,
   .gl-end {
     grid-template-columns: 1fr;
@@ -366,24 +517,23 @@
   .gl-hero .gl-piece {
     justify-self: start;
   }
-  .gl-path:first-child,
-  .gl-path + .gl-path,
-  .gl-path + .gl-path + .gl-path {
-    padding: 26px 0 32px;
-    border-left: 0;
+  .gl-way {
+    padding: 24px;
   }
-  .gl-path:last-child {
-    padding-bottom: 4px;
+  /* Три плашки не помещаются в строку: уровень слева, цена справа */
+  .gl-tiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
-  .gl-path:first-child {
+  .gl-tiles div {
     display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
   }
-  .gl-path:first-child > .btn {
-    margin-top: auto;
-  }
-  .gl-path:first-child > .gl-pricelist,
-  .gl-path:first-child > .gl-small {
-    align-self: auto;
+  .gl-tiles dd {
+    font-size: 26px;
   }
   .gl-timeline {
     gap: 28px;
@@ -402,6 +552,69 @@
   }
   .gl-timeline li {
     padding: 0 0 0 38px;
+  }
+  /* Телефон: три колонки не помещаются — одна тёмная карточка росписи (токены как у .on-ink),
+     принт бледной строкой «Принт: …» под каждым пунктом. Название признака остаётся для скринридеров */
+  .gl-vs {
+    --text: var(--wall);
+    --muted: var(--on-ink-muted);
+    --rule: var(--on-ink-rule);
+    display: block;
+    margin-block: 0;
+    padding: 22px 20px 4px;
+    background-color: var(--ink);
+    color: var(--text);
+  }
+  .gl-vs thead,
+  .gl-vs tbody,
+  .gl-vs tr {
+    display: block;
+  }
+  .gl-vs thead th:not(.gl-vs-hand) {
+    display: none;
+  }
+  .gl-vs thead .gl-vs-hand {
+    display: flex;
+    align-items: center;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 12px;
+  }
+  .gl-vs tbody tr {
+    padding-block: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .gl-vs tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .gl-vs tbody th {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gl-vs td,
+  .gl-vs .gl-vs-hand,
+  .gl-vs .gl-vs-hand + * {
+    display: block;
+    width: auto;
+    padding: 0;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  .gl-vs tbody tr:last-child .gl-vs-hand {
+    box-shadow: none;
+  }
+  .gl-vs .gl-vs-hand + * {
+    margin-top: 6px;
+    padding-left: 24px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .gl-vs-print {
+    display: inline;
   }
   .gl-portrait {
     justify-items: start;

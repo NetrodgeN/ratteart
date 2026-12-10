@@ -16,7 +16,7 @@ const menu: { label: string; href?: string }[] = [
   { label: "Цены", href: "/prices" },
   /** После создания страницы Отзывы вернём переход */
   // {label: "Отзывы", href: "/#reviews"},
-  { label: "Лавка", href: "/shop" },
+  { label: "Готовые чехлы", href: "/shop" },
   { label: "Конструктор", href: "/constructor" },
   { label: "Вопросы", href: "/faq" },
 ];
@@ -80,7 +80,7 @@ export default function Header() {
         href="/"
         className="header-logo"
         onClick={handleClick("/")}
-        aria-label="Кастомные чехлы — на главную">
+        aria-label="Шуршун рисовальщик — на главную">
         <MouseLogo
           size={26}
           className="header-mark"
@@ -88,7 +88,7 @@ export default function Header() {
         <span
           className="header-name"
           aria-hidden="true">
-          Кастомные чехлы
+          Шуршун рисовальщик
         </span>
       </Link>
       <nav
