@@ -188,7 +188,7 @@ export default function Order({
     : productGone === "taken"
       ? "Этот чехол уже нашёл хозяина"
       : productGone === "missing"
-        ? "Этого чехла нет в лавке"
+        ? "Этого чехла нет среди готовых"
         : product
           ? "Хочешь этот чехол?"
           : design
@@ -204,7 +204,7 @@ export default function Order({
       <Link
         href="/shop"
         className="plain-link">
-        лавку
+        готовые чехлы
       </Link>{" "}
       — там есть другие, или опиши свою идею, и я нарисую новый.
     </>

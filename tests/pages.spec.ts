@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 const pages: { path: string; title?: string }[] = [
-  { path: "/", title: "Распишу твой чехол" },
+  { path: "/", title: "Приветствую тебя в мастерской шуршуна-рисовальщика!" },
   { path: "/portfolio", title: "Портфолио" },
   { path: "/prices", title: "Прайс-лист" },
   { path: "/faq", title: "Вопросы" },
@@ -36,12 +36,16 @@ for (const { path } of pages) {
     await page.goto(path);
     const outside = await page.evaluate(() => {
       const layout = document.querySelector(".page-layout")!.getBoundingClientRect();
-      return [...document.querySelectorAll(".page-layout *")]
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
-          return box.width > 0 && (box.left < layout.left - 1 || box.right > layout.right + 1);
-        })
-        .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+      return (
+        [...document.querySelectorAll(".page-layout *")]
+          // .full-bleed — блоки, задуманные во всю ширину экрана (первый экран главной на телефоне)
+          .filter((el) => {
+            if (el.closest(".full-bleed")) return false;
+            const box = el.getBoundingClientRect();
+            return box.width > 0 && (box.left < layout.left - 1 || box.right > layout.right + 1);
+          })
+          .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`)
+      );
     });
     expect(outside).toEqual([]);
   });
@@ -71,10 +75,10 @@ test("у страниц с шапкой заголовок на одной вы�
   expect(tops.size).toBe(1);
 });
 
-test("меню на главной ведёт к трём путям и справочным разделам", async ({ page }) => {
+test("блок «Как получить чехол» ведёт к трём путям", async ({ page }) => {
   await page.goto("/");
   const menu = page.getByRole("region", { name: "Как получить чехол" });
-  await expect(menu.getByRole("link", { name: "Заказать роспись" })).toHaveAttribute(
+  await expect(menu.getByRole("link", { name: "Заказать эскиз" })).toHaveAttribute(
     "href",
     "/order",
   );
@@ -82,9 +86,7 @@ test("меню на главной ведёт к трём путям и спра
     "href",
     "/constructor",
   );
-  await expect(menu.getByRole("link", { name: "Лавка" })).toHaveAttribute("href", "/shop");
-  await menu.getByRole("link", { name: "Вопросы и ответы" }).click();
-  await expect(page).toHaveURL(/\/faq$/);
+  await expect(menu.getByRole("link", { name: "Готовые чехлы" })).toHaveAttribute("href", "/shop");
 });
 
 test("работа с главной открывается в просмотре прямо на главной", async ({ page }) => {

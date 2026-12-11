@@ -130,7 +130,8 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     if (docs[0]?.status !== "available") {
       return {
         status: "error",
-        message: "Этот чехол уже забронировали или купили. Загляни в лавку — там есть другие!",
+        message:
+          "Этот чехол уже забронировали или купили. Загляни в готовые чехлы — там есть другие!",
       };
     }
     product = docs[0];

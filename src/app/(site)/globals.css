@@ -30,6 +30,25 @@
   --pink-tint: #fff0f2;
   --pink-ink: #b3263a;
   --select: #6965db;
+  /* Тёмная поверхность-акцент и цвета на ней (класс .on-ink) */
+  --ink: #23232b;
+  --on-ink-muted: rgba(241, 236, 227, 0.75);
+  --on-ink-rule: rgba(241, 236, 227, 0.28);
+}
+
+/* Тёмный акцент: главный путь на главной, колонка «Ручная роспись», уровень «Средний».
+   Внутри переворачивает токены текста и линий, поэтому вложенные компоненты светлеют сами;
+   тёмная кнопка становится светлой */
+.on-ink {
+  --text: var(--wall);
+  --muted: var(--on-ink-muted);
+  --rule: var(--on-ink-rule);
+  background-color: var(--ink);
+  color: var(--text);
+}
+.on-ink .btn--ink {
+  --btn-fg: var(--ink);
+  --btn-bg-hover: var(--mat);
 }
 
 * {
