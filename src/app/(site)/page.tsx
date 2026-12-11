@@ -149,22 +149,12 @@ export default async function Home() {
             <div className="gl-row">
               <h2 className="gl-h2">Как получить чехол</h2>
             </div>
-            {/* Главный путь — эскиз под заказ: тёмная карточка с ценами уровней; два других — справа */}
+            {/* Главный путь — эскиз под заказ: тёмная карточка; два других — справа */}
             <div className="gl-ways">
               <div className="gl-way gl-way--main on-ink">
                 <p className="gl-kicker">Главное</p>
                 <h3>Начать с эскиза</h3>
                 <p>Создам оригинальный эскиз специально для тебя и нарисую его на чехле</p>
-                {prices.length > 0 && (
-                  <dl className="gl-tiles">
-                    {prices.map((level) => (
-                      <div key={level.id}>
-                        <dt>{level.title}</dt>
-                        <dd>{formatPrice(level.price)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
                 <div className="gl-actions">
                   <Button
                     color="ink"
