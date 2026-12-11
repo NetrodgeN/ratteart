@@ -46,6 +46,7 @@
 }
 .review-copy {
   display: grid;
+  margin: 0;
   flex: 1;
   justify-items: start;
   gap: 20px;

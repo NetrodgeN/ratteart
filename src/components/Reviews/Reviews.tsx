@@ -36,6 +36,11 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
   };
 
   const onTouchStart = (event: TouchEvent) => {
+    // Касания в просмотре фото (портал) всплывают сюда по дереву React — это не свайп отзыва
+    if (!event.currentTarget.contains(event.target as Node)) {
+      touchStart.current = null;
+      return;
+    }
     const touch = event.touches[0];
     touchStart.current =
       event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
@@ -85,7 +90,7 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
           touchStart.current = null;
         }}>
         {reviews.map((review, index) => (
-          <figure
+          <div
             key={review.id}
             className={`review${index === selected ? " is-selected" : ""}`}>
             {review.work ? (
@@ -99,7 +104,7 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
             ) : (
               <ReviewContent review={review} />
             )}
-          </figure>
+          </div>
         ))}
       </div>
     </div>
@@ -111,7 +116,7 @@ function ReviewContent({ review, work }: { review: Review; work?: PortfolioItem 
   const stars = starCount(review.score);
   return (
     <>
-      <div className="review-copy">
+      <figure className="review-copy">
         <span
           className="review-stars"
           role="img"
@@ -135,7 +140,7 @@ function ReviewContent({ review, work }: { review: Review; work?: PortfolioItem 
             </PortfolioViewerOpen>
           )}
         </figcaption>
-      </div>
+      </figure>
       {work && (
         <PortfolioViewerOpen
           index={0}
