@@ -15,6 +15,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.tsbuildinfo",
     "jsx": "react-jsx",
     "strict": true,
     "noFallthroughCasesInSwitch": true,

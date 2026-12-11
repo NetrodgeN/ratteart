@@ -12,7 +12,8 @@ export default {
   // Несуществующий файл — штатный способ пропустить этот шаг
   tsconfigFile: "tsconfig.stryker-skip.json",
   // В песочницу копируем только нужное тестам: весь проект — долго, а ссылки в .claude/skills на Windows дают EPERM
-  ignorePatterns: ["/*", "!/src", "!/vitest.config.ts", "!/tsconfig.json", "!/package.json"],
+  ignorePatterns: ["/*", "!/src", "!/config", "!/tsconfig.json", "!/package.json"],
+  vitest: { configFile: "config/vitest.config.ts" },
   // Только модули, у которых есть юнит-тесты; новые добавлять сюда вместе с тестами
   mutate: [
     "src/lib/orderValidation.ts",

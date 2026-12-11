@@ -59,13 +59,13 @@
 #           cache: pnpm
 #       - run: pnpm install --frozen-lockfile
 #       - name: Коммиты PR
-#         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+#         run: pnpm exec commitlint --config config/commitlint.config.js --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 #         env:
 #           BASE_SHA: ${{ github.event.pull_request.base.sha }}
 #           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 #       # При squash merge заголовок PR становится сообщением коммита в master.
 #       # Заголовок передаётся через env, а не подставляется в команду — иначе его текст исполнится как shell
 #       - name: Заголовок PR
-#         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
+#         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --config config/commitlint.config.js --verbose
 #         env:
 #           PR_TITLE: ${{ github.event.pull_request.title }}

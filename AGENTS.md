@@ -25,7 +25,7 @@ Start with the task-relevant files below; inspect others only when a documented 
 - `src/lib/content.ts` - server-only site content from Payload, read from the DB on every request (pages use `dynamic = "force-dynamic"`). Do NOT use `unstable_cache` here: a revalidated tag lives only in process memory, so after a restart stale data came back from `.next/cache`. Components get content via props
 - `src/lib/formatPrice.ts` - price formatting, safe for client components
 - `src/seed/` - `pnpm seed`; fills only empty collections, never overwrites admin edits
-- `tests/*.spec.ts` + `playwright.config.ts` - Playwright e2e; `globalSetup` creates a test admin from `TEST_ADMIN_*` in `.env` and logs in once (`TEST_ADMIN_TOKEN`: parallel logins of one user break each other's Payload sessions); tests delete the orders they create. Name every test order and product with the `E2E ` prefix: `tests/cleanup.ts` deletes them (and order files) at the start and end of each run, because a timed-out test never reaches its own `finally`
+- `tests/*.spec.ts` + `config/playwright.config.ts` - Playwright e2e; `globalSetup` creates a test admin from `TEST_ADMIN_*` in `.env` and logs in once (`TEST_ADMIN_TOKEN`: parallel logins of one user break each other's Payload sessions); tests delete the orders they create. Name every test order and product with the `E2E ` prefix: `tests/cleanup.ts` deletes them (and order files) at the start and end of each run, because a timed-out test never reaches its own `finally`
 - `docs/roadmap.md` - plan with checkboxes; tick items when done. `docs/YYYY-MM-DD-summary.md` - daily summaries
 - `.node-version` - Node for fnm; Payload 3.92 needs Node `^22.23.4 || >=24.22.1`
 
@@ -53,7 +53,8 @@ Component styles live in plain CSS next to the component. Global CSS and variabl
 ## Tests
 
 - Run `pnpm test` (Playwright) after changes.
-- Unit tests: `pnpm test:unit` (Vitest) next to the code; Playwright specs stay in `tests/`. Pure logic: `src/**/*.test.ts` (node). Canvas and image encoding: `src/**/*.browser.test.ts` (Browser Mode, Chromium + WebKit; needs `pnpm exec playwright install webkit`). Playwright's WebKit on Windows encodes WebP, unlike Safari: tests emulate the no-WebP path themselves. `pnpm test:coverage`; `pnpm test:mutation` (Stryker) mutates only files listed in `mutate` in `stryker.config.mjs`. Add a module there together with its tests. Report: `reports/mutation/index.html`.
+- Unit tests: `pnpm test:unit` (Vitest) next to the code; Playwright specs stay in `tests/`. Pure logic: `src/**/*.test.ts` (node). Canvas and image encoding: `src/**/*.browser.test.ts` (Browser Mode, Chromium + WebKit; needs `pnpm exec playwright install webkit`). Playwright's WebKit on Windows encodes WebP, unlike Safari: tests emulate the no-WebP path themselves. `pnpm test:coverage`; `pnpm test:mutation` (Stryker) mutates only files listed in `mutate` in `config/stryker.config.mjs`. Add a module there together with its tests. Report: `reports/mutation/index.html`.
+- Tool configs (Playwright, Vitest, Stryker, commitlint) live in `config/`; scripts pass the path. Playwright output: `reports/playwright/`.
 - Specs import `test`/`expect` from `./fixtures`, not `@playwright/test`: it hides the Next dev overlay indicator, which covers the mobile constructor toolbar and intercepts clicks.
 - Locally run with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). Otherwise `HTTP_PROXY` makes Playwright miss the running dev server, start a second one and fail with `EADDRINUSE :::8443`.
 - If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.

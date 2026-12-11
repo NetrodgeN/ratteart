@@ -22,7 +22,7 @@
   },
   "overrides": [
     {
-      "files": ["tests/**", "playwright.config.ts"],
+      "files": ["tests/**", "config/playwright.config.ts"],
       "rules": { "no-console": "off" }
     }
   ],

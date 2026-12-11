@@ -8,8 +8,10 @@ import { defineConfig } from "vitest/config";
      Chromium и WebKit (движок Safari). WebKit из Playwright на Windows, в отличие от Safari, кодирует WebP —
      ветку Safari без WebP в compressImage тесты имитируют сами */
 export default defineConfig({
+  // Конфиг лежит в config/, а include и reportsDirectory считаются от корня проекта
+  root: fileURLToPath(new URL("..", import.meta.url)),
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
   },
   test: {
     projects: [

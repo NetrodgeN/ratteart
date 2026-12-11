@@ -6,7 +6,7 @@
   "engines": {
     "node": ">=24.22.1"
   },
-  "packageManager": "pnpm@11.15.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev": "next dev -p 8443",
@@ -19,12 +19,12 @@
     "seed": "payload run src/seed/index.ts",
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",
-    "test": "playwright test",
-    "test:ui": "playwright test --ui",
-    "test:unit": "vitest run",
-    "test:unit:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "test:mutation": "stryker run"
+    "test": "playwright test -c config/playwright.config.ts",
+    "test:ui": "playwright test -c config/playwright.config.ts --ui",
+    "test:unit": "vitest run -c config/vitest.config.ts",
+    "test:unit:watch": "vitest -c config/vitest.config.ts",
+    "test:coverage": "vitest run -c config/vitest.config.ts --coverage",
+    "test:mutation": "stryker run config/stryker.config.mjs"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.93.0",
