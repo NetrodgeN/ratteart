@@ -1,14 +1,13 @@
 import Link from "next/link";
-import Button from "@/components/Button/Button";
+import Button, { type ButtonColor } from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import Mascot from "@/components/Mascot/Mascot";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
+import Reviews from "@/components/Reviews/Reviews";
 import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
-import { getPaintingPrices, getPortfolio, getReviews, getShowcase } from "@/lib/content";
-import { formatPrice, lowestPrice } from "@/lib/formatPrice";
+import { getPortfolio, getReviews, getShowcase } from "@/lib/content";
 import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
 import "./home.css";
 
@@ -25,16 +24,42 @@ const PAINT_VS_PRINT = [
   ["Общение", "Напрямую с художницей в Telegram", "Поддержка магазина"],
 ] as const;
 
+/* Два пути росписи на заказ. Шаги обоих путей стоят строка в строку (subgrid в home.css) */
+const WAYS = [
+  {
+    title: "«Хочу свою картинку на чехле»",
+    steps: [["Примеряешь её в конструкторе"], ["Оставляешь заявку"], ["Рисую её вручную на чехле"]],
+    action: "Открыть конструктор",
+    href: "/constructor",
+    color: "ink",
+  },
+  {
+    title: "«Хочу что-то своё, но не знаю что»",
+    steps: [
+      ["Рассказываешь, что любишь"],
+      ["Придумываю и рисую эскиз", "+ услуга"],
+      ["Расписываю чехол по эскизу"],
+    ],
+    action: "Заказать роспись",
+    href: "/order",
+    color: "line",
+  },
+] as const satisfies readonly {
+  title: string;
+  steps: readonly (readonly [string, string?])[];
+  action: string;
+  href: string;
+  color: ButtonColor;
+}[];
+
 /* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
 export default async function Home() {
-  const [portfolio, showcaseSlots, reviews, prices] = await Promise.all([
+  const [portfolio, showcaseSlots, reviews] = await Promise.all([
     getPortfolio(1),
     getShowcase(),
     getReviews(),
-    getPaintingPrices(),
   ]);
   const showcase = numberCells(showcaseSlots);
-  const startPrice = lowestPrice(prices.map((level) => level.price));
   return (
     <>
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
@@ -145,99 +170,57 @@ export default async function Home() {
             </table>
           </section>
 
+          {/* Отзывы закрывают блок доверия (работы → чем роспись лучше печати → что говорят другие)
+              до того, как человек выбирает путь */}
+          {reviews.length > 0 && (
+            <section aria-label="Отзывы">
+              <Reviews reviews={reviews} />
+            </section>
+          )}
+
           <section aria-label="Как получить чехол">
             <div className="gl-row">
               <h2 className="gl-h2">Как получить чехол</h2>
             </div>
-            {/* Главный путь — эскиз под заказ: тёмная карточка; два других — справа */}
+            {/* Роспись на заказ — два пути: своя картинка (сначала примерить в конструкторе)
+                или только идея (эскиз — дополнительная услуга). Готовые чехлы — тихой ссылкой ниже */}
             <div className="gl-ways">
-              <div className="gl-way gl-way--main on-ink">
-                <p className="gl-kicker">Главное</p>
-                <h3>Начать с эскиза</h3>
-                <p>Создам оригинальный эскиз специально для тебя и нарисую его на чехле</p>
-                <div className="gl-actions">
+              {WAYS.map((way) => (
+                <div
+                  className="gl-way"
+                  key={way.title}>
+                  <h3>{way.title}</h3>
+                  <ol className="gl-way-steps">
+                    {way.steps.map(([step, extra]) => (
+                      <li key={step}>
+                        {step}
+                        {extra && <span className="gl-way-tag">{extra}</span>}
+                      </li>
+                    ))}
+                  </ol>
                   <Button
-                    color="ink"
+                    color={way.color}
                     size="lg"
-                    href="/order"
+                    href={way.href}
                     iconEnd={<Icon name="arrowRight" />}>
-                    Заказать эскиз
+                    {way.action}
                   </Button>
-                  <Link
-                    className="gl-small"
-                    href="/prices">
-                    Что входит в уровни
-                  </Link>
                 </div>
-              </div>
-              <div className="gl-way">
-                <h3>Своя картинка</h3>
-                <p>Пришли готовое изображение — а я нарисую его на чехле</p>
-                <Link
-                  className="gl-go"
-                  href="/constructor">
-                  Конструктор <Icon name="arrowRight" />
-                </Link>
-              </div>
-              <div className="gl-way">
-                <h3>Готовый чехол</h3>
-                <p>Уже расписанные чехлы, можно забрать сразу</p>
-                <Link
-                  className="gl-go"
-                  href="/shop">
-                  Готовые чехлы <Icon name="arrowRight" />
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          <section aria-label="Этапы работы над заказом">
-            <div className="gl-row">
-              <h2 className="gl-h2">Этапы работы над заказом</h2>
-            </div>
-            <ol className="gl-timeline">
-              {[
-                ["Обсуждаем", "Оставляешь заявку на сайте, а детали обсуждаем в Telegram"],
-                ["Эскиз", "По желанию рисую эскиз и согласую его с тобой"],
-                ["Роспись", "Расписываю чехол красками вручную"],
-                ["Отправка", "Упаковываю готовый чехол и отправляю тебе"],
-              ].map(([title, text]) => (
-                <li key={title}>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </li>
               ))}
-            </ol>
-            <p className="gl-note">Каждый этап согласуем с тобой в Telegram — без сюрпризов</p>
+            </div>
+            <p className="gl-ways-alt">
+              А если чехол нужен сейчас —{" "}
+              <Link
+                className="gl-go"
+                href="/shop">
+                Готовые чехлы <Icon name="arrowRight" />
+              </Link>
+            </p>
           </section>
-
-          {reviews.length > 0 && (
-            <section aria-label="Отзывы">
-              <div className="gl-row">
-                <h2 className="gl-h2">Отзывы</h2>
-              </div>
-              <div className="gl-quotes">
-                {reviews.slice(0, 3).map((review) => (
-                  <figure
-                    key={review.id}
-                    className="gl-quote">
-                    <blockquote>{review.text}</blockquote>
-                    <figcaption>{review.name}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            </section>
-          )}
 
           <section
             className="gl-end"
             aria-label="Заказать роспись">
-            <figure className="gl-portrait">
-              <span>
-                <Mascot pose="painter" />
-              </span>
-              <figcaption>Соня, художница</figcaption>
-            </figure>
             {/* Финал страницы ведёт к заказу; Telegram — тихая ссылка для тех, кто сначала хочет спросить */}
             <div>
               <h2>Расскажи, что нарисовать</h2>
@@ -253,9 +236,11 @@ export default async function Home() {
                   iconEnd={<Icon name="arrowRight" />}>
                   Заказать роспись
                 </Button>
-                {startPrice !== null && (
-                  <span className="gl-price">от {formatPrice(startPrice)}</span>
-                )}
+                <Link
+                  className="gl-go"
+                  href="/prices">
+                  Сколько стоит <Icon name="arrowRight" />
+                </Link>
               </div>
               <p className="gl-alt">
                 Остались вопросы?{" "}

@@ -6,17 +6,17 @@ const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
     новая проявляется с другой стороны. step 1 — к следующей (уходит влево), -1 — к предыдущей.
     Сдвиг есть только на время перехода, в покое карточки стоят ровно в ячейке и не выходят
     за края страницы. На это время сетка обрезана по горизонтали, иначе мелькнёт скролл.
-    Без анимации (широкий экран, «уменьшить движение») ничего не делает: классы меняет React */
+    Анимирует только при media (например, когда карточки сложены лишь на узком экране)
+    и без «уменьшить движение»; иначе ничего не делает: классы меняет React */
 export function slideCards(
   grid: HTMLElement,
   from: HTMLElement | undefined,
   to: HTMLElement | undefined,
   step: 1 | -1,
+  media = "all",
 ) {
   if (!from || !to || typeof grid.animate !== "function") return;
-  if (!matchMedia("(max-width: 900px) and (prefers-reduced-motion: no-preference)").matches) {
-    return;
-  }
+  if (!matchMedia(`${media} and (prefers-reduced-motion: no-preference)`).matches) return;
   const away = step === 1 ? `-${SHIFT}` : SHIFT;
   const toward = step === 1 ? SHIFT : `-${SHIFT}`;
   const options = { duration: DURATION, easing: EASE_OUT };

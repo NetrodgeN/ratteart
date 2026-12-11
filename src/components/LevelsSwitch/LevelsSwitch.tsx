@@ -3,8 +3,8 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from "react";
 import LevelJump from "@/components/LevelJump/LevelJump";
 import type { Level, LevelId } from "@/lib/content";
+import { slideCards } from "@/lib/slideCards";
 import { swipeStep } from "@/lib/swipe";
-import { slideCards } from "./slideCards";
 import "./LevelsSwitch.css";
 
 /** Ряд LevelJump и карточки уровней под ним. До 900px видна только выбранная карточка
@@ -35,6 +35,7 @@ export default function LevelsSwitch({
         cardsInGrid[selectedIndex],
         cardsInGrid[nextIndex],
         nextIndex > selectedIndex ? 1 : -1,
+        "(max-width: 900px)",
       );
     }
     setSelected(id);

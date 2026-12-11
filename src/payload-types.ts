@@ -272,6 +272,9 @@ export interface Review {
   id: number;
   _order?: string | null;
   name: string;
+  /**
+   * Целое число звёзд от 1 до 5
+   */
   score: number;
   text: string;
   /**
