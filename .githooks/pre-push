@@ -37,6 +37,6 @@ fi
 
 echo "▶ e2e-тесты перед пушем (нужна база: docker compose up -d)…" >&2
 if ! pnpm test; then
-  echo "✖ Тесты не прошли — пуш отменён. Отчёт: pnpm exec playwright show-report" >&2
+  echo "✖ Тесты не прошли — пуш отменён. Отчёт: pnpm exec playwright show-report reports/playwright/html" >&2
   exit 1
 fi
