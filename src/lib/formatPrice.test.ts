@@ -1,28 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, isRealPrice, lowestPrice, sketchNote } from "./formatPrice";
+import { formatPrice, isRealPrice, sketchNote } from "./formatPrice";
 
 describe("formatPrice", () => {
   it("разбивает разряды и ставит знак рубля", () => {
     expect(formatPrice(3000).replace(/\s/g, " ")).toBe("3 000 ₽");
-  });
-});
-
-describe("lowestPrice", () => {
-  it("берёт самую низкую цену", () => {
-    expect(lowestPrice([5000, 3000, 8000])).toBe(3000);
-  });
-
-  it("пропускает нули, пустые и отрицательные значения", () => {
-    expect(lowestPrice([0, null, undefined, -100, 4500])).toBe(4500);
-  });
-
-  it("пропускает NaN и бесконечность", () => {
-    expect(lowestPrice([Number.NaN, Number.POSITIVE_INFINITY, 2500])).toBe(2500);
-  });
-
-  it("возвращает null, когда настоящих цен нет", () => {
-    expect(lowestPrice([0, 0, null])).toBeNull();
-    expect(lowestPrice([])).toBeNull();
   });
 });
 

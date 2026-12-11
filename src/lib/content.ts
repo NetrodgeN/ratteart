@@ -2,7 +2,6 @@ import config from "@payload-config";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
-import { isRealPrice } from "@/lib/formatPrice";
 import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
 import type { Media, Portfolio } from "@/payload-types";
 
@@ -175,18 +174,6 @@ export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: Pric
     { icon: "truck", title: "Доставка", text: prices.deliveryNote },
   ];
   return { levels, extras };
-});
-
-export type PaintingPrice = { id: LevelId; title: string; price: number };
-
-/** Цены росписи по уровням для главной — из админки, как и таблица цен.
-    Уровни без настоящей цены (0 или пусто) не показываем. «от N ₽» — lowestPrice по этому списку */
-export const getPaintingPrices = cache(async (): Promise<PaintingPrice[]> => {
-  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
-  return LEVEL_IDS.flatMap((id) => {
-    const price = prices.painting[id];
-    return isRealPrice(price) ? [{ id, title: prices[id].title, price }] : [];
-  });
 });
 
 export type LevelOption = { id: LevelId; title: string };

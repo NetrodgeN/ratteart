@@ -5,12 +5,6 @@ export const formatPrice = (value: number) => `${value.toLocaleString("ru-RU")} 
 export const isRealPrice = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 
-/** Самая низкая настоящая цена для «от N ₽». Нет ни одной — null, и строку с ценой не показываем */
-export const lowestPrice = (values: (number | null | undefined)[]): number | null => {
-  const real = values.filter(isRealPrice);
-  return real.length > 0 ? Math.min(...real) : null;
-};
-
 /** Строка про эскиз под ценой росписи: итог с эскизом, чтобы не складывать в уме.
     Нет одной из цен — сумму не посчитать: показываем, что известно */
 export const sketchNote = (painting: number, sketch: number): string => {

@@ -30,6 +30,14 @@ export const Reviews: CollectionConfig = {
           min: 1,
           max: 5,
           defaultValue: 5,
+          admin: { step: 1, description: "Целое число звёзд от 1 до 5" },
+          // Свой validate заменяет встроенный (required, min, max) — проверяем всё здесь
+          validate: (value: number | null | undefined) => {
+            if (value == null) return "Укажите оценку";
+            return Number.isInteger(value) && value >= 1 && value <= 5
+              ? true
+              : "Оценка — целое число от 1 до 5";
+          },
         },
       ],
     },

@@ -78,13 +78,13 @@ test("у страниц с шапкой заголовок на одной вы�
 test("блок «Как получить чехол» ведёт к трём путям", async ({ page }) => {
   await page.goto("/");
   const menu = page.getByRole("region", { name: "Как получить чехол" });
-  await expect(menu.getByRole("link", { name: "Заказать эскиз" })).toHaveAttribute(
-    "href",
-    "/order",
-  );
-  await expect(menu.getByRole("link", { name: "Конструктор" })).toHaveAttribute(
+  await expect(menu.getByRole("link", { name: "Открыть конструктор" })).toHaveAttribute(
     "href",
     "/constructor",
+  );
+  await expect(menu.getByRole("link", { name: "Заказать роспись" })).toHaveAttribute(
+    "href",
+    "/order",
   );
   await expect(menu.getByRole("link", { name: "Готовые чехлы" })).toHaveAttribute("href", "/shop");
 });
@@ -99,6 +99,69 @@ test("работа с главной открывается в просмотр�
   await expect(page).toHaveURL(/\/$/);
   await dialog.getByRole("button", { name: "Закрыть" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("отзывы листаются стрелками и свайпом, фото работы открывает просмотр", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/api/reviews?where[published][equals]=true&limit=2&depth=0");
+  const { totalDocs } = (await response.json()) as { totalDocs: number };
+  test.skip(totalDocs < 2, "на сайте меньше двух отзывов — листать нечего");
+  // На главной не больше 100 отзывов (getReviews в src/lib/content.ts)
+  const total = Math.min(totalDocs, 100);
+
+  await page.goto("/");
+  const reviews = page.getByRole("region", { name: "Отзывы" });
+  const count = reviews.locator(".reviews-count");
+  const shown = reviews.locator(".review.is-selected");
+  await expect(count).toHaveText(`1 / ${total}`);
+  await expect(reviews.getByRole("button", { name: "Предыдущий отзыв" })).toBeDisabled();
+  await expect(shown.getByRole("img", { name: /^Оценка [1-5] из 5$/ })).toBeVisible();
+
+  await reviews.getByRole("button", { name: "Следующий отзыв" }).click();
+  await expect(count).toHaveText(`2 / ${total}`);
+
+  // Свайп вправо по отзыву — к предыдущему
+  await shown.evaluate((card) => {
+    const at = (x: number) => new Touch({ identifier: 1, target: card, clientX: x, clientY: 200 });
+    card.dispatchEvent(
+      new TouchEvent("touchstart", {
+        bubbles: true,
+        touches: [at(100)],
+        changedTouches: [at(100)],
+      }),
+    );
+    card.dispatchEvent(
+      new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [at(260)] }),
+    );
+  });
+  await expect(count).toHaveText(`1 / ${total}`);
+
+  const photo = reviews.locator(".review.is-selected .review-photo");
+  test.skip((await photo.count()) === 0, "у первого отзыва нет работы");
+  const title = (await photo.getAttribute("aria-label"))!.match(/«(.+)»/)![1];
+  await photo.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("img", { name: title, exact: true })).toBeVisible();
+  // В просмотре только работа этого отзыва — листать к другим нельзя
+  await expect(dialog.getByRole("button", { name: "Следующее фото" })).toHaveCount(0);
+
+  // Свайп в просмотре (портал) не листает отзыв под ним
+  await dialog.evaluate((box) => {
+    const at = (x: number) => new Touch({ identifier: 1, target: box, clientX: x, clientY: 200 });
+    box.dispatchEvent(
+      new TouchEvent("touchstart", {
+        bubbles: true,
+        touches: [at(260)],
+        changedTouches: [at(260)],
+      }),
+    );
+    box.dispatchEvent(
+      new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [at(100)] }),
+    );
+  });
+  await expect(count).toHaveText(`1 / ${total}`);
 });
 
 test("ссылка /portfolio?work=<id> открывает работу сразу", async ({ page, request }) => {
