@@ -288,7 +288,10 @@ test("«Отменить», пока читается картинка для з
   );
 });
 
-test("пока читается картинка для замены, заказать и скачать нельзя", async ({ page, isMobile }) => {
+test("пока читается картинка для замены, заказать, скачать и сохранить вариант нельзя", async ({
+  page,
+  isMobile,
+}) => {
   test.skip(isMobile, "на телефоне при выбранной картинке в нижнем меню её инструменты");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
@@ -298,19 +301,28 @@ test("пока читается картинка для замены, заказ
   await expect(page.locator(".layer-hit")).toHaveCount(1);
   const order = page.getByRole("button", { name: "Заказать с этим рисунком" });
   const download = page.getByRole("button", { name: "Скачать превью" });
+  const saveVariant = page
+    .locator(".constructor-panel")
+    .getByRole("button", { name: "Сохранить вариант" });
+  const image = page.locator(".preview-stage .case-canvas image").first();
+  const before = await image.getAttribute("href");
   await expect(order).toBeEnabled();
+  await expect(saveVariant).toBeEnabled();
 
-  // Иначе в заказ (и в превью) ушла бы старая картинка, а новая дочиталась бы впустую
+  // Иначе в заказ, превью и вариант ушла бы старая картинка, а новая дочиталась бы впустую
   await holdImageLoads(page);
   const chooser = page.waitForEvent("filechooser");
   await page.locator(".image-tools").getByRole("button", { name: "Заменить" }).click();
   await (await chooser).setFiles("public/portfolio/work-02.jpg");
   await expect(order).toBeDisabled();
   await expect(download).toBeDisabled();
+  await expect(saveVariant).toBeDisabled();
 
   await releaseImageLoads(page, 1);
+  await expect(image).not.toHaveAttribute("href", before!);
   await expect(order).toBeEnabled();
   await expect(download).toBeEnabled();
+  await expect(saveVariant).toBeEnabled();
 });
 
 test("картинка, которой не хватило места после чтения, не создаёт шаг истории", async ({

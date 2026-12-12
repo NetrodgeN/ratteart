@@ -340,10 +340,13 @@ export default function Constructor({
 
   /* --- Варианты и готовый макет --- */
 
+  /** Заказать, скачать, сохранить вариант: есть что и картинка не дочитывается */
+  const canExport = layers.length > 0 && !reading;
+
   const variantsFull = variants.length >= MAX_VARIANTS;
 
   const saveVariant = () => {
-    if (variantsFull) return;
+    if (variantsFull || !canExport) return;
     const saved = saveVariants([{ id: createId(), design }, ...variants]);
     setMessage(
       saved
@@ -361,9 +364,6 @@ export default function Constructor({
     commit(variant.design);
     setSelectedId(null);
   };
-
-  /** Заказать и скачать: есть что и картинка не дочитывается */
-  const canExport = layers.length > 0 && !reading;
 
   const addToOrder = () => {
     if (saveOrderDesign(design)) router.push("/order");
@@ -505,7 +505,7 @@ export default function Constructor({
             type="button"
             className="variant-save"
             onClick={saveVariant}
-            disabled={!layers.length}
+            disabled={!canExport}
             aria-label="Сохранить вариант">
             <Icon name="plus" />
             Сохранить
