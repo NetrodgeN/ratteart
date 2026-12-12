@@ -358,7 +358,7 @@ test("текст формы и референсы переживают пере�
     await expect(page.getByLabel("Твоя идея")).toHaveValue("");
     await expect(references(page).getByRole("listitem")).toHaveCount(0);
     await page.goto("/constructor");
-    await expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+    await expect(page.locator(".constructor-preview input[type=file]")).toBeAttached();
     await expect(page.locator(".layer-hit")).toHaveCount(0);
   } finally {
     await removeOrder(request, name);

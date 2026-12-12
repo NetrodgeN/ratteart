@@ -34,6 +34,8 @@ type CaseEditorProps = {
   cameraLocked: boolean;
   /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
   onInteractionStart: () => void;
+  /** Нажатие на пустой чехол (картинок нет) — например, открыть выбор файла */
+  onEmptyClick?: () => void;
   svgRef?: React.Ref<SVGSVGElement>;
   className?: string;
 };
@@ -46,6 +48,7 @@ export default function CaseEditor({
   onCameraChange,
   cameraLocked,
   onInteractionStart,
+  onEmptyClick,
   svgRef,
   className,
 }: CaseEditorProps) {
@@ -78,7 +81,8 @@ export default function CaseEditor({
       viewBox={`0 0 ${phone.width} ${phone.height}`}
       style={{ padding: `${PAD_TOP_PX}px ${PAD_PX}px ${PAD_PX}px` }}
       {...svgHandlers}
-      role="img"
+      // group, а не img: внутри картинки, которые выбирают с клавиатуры
+      role="group"
       aria-label="Предпросмотр чехла">
       {/* Призрак выделенной картинки под чехлом — видно, что обрезается краем */}
       {selected && (
@@ -106,6 +110,8 @@ export default function CaseEditor({
         guides={guides}
         pxPerMm={pxPerMm}
         start={start}
+        onSelect={onSelect}
+        onEmptyClick={onEmptyClick}
       />
     </svg>
   );

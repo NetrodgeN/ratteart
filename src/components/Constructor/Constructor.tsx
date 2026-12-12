@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import BottomSheet from "@/components/BottomSheet/BottomSheet";
@@ -16,12 +15,13 @@ import ConstructorToolbar, {
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
-import StepCard from "@/components/StepCard/StepCard";
+import PanelSection from "@/components/PanelSection/PanelSection";
 import {
   ACCEPTED_TYPES,
   type Camera,
   type CaseDesign,
   cameraPreset,
+  cameraShapes,
   type CameraShape,
   clampCamera,
   createId,
@@ -46,11 +46,16 @@ import "./Constructor.css";
 
 const layersLimitHint =
   MAX_LAYERS === 1
-    ? "Можно загрузить только одну картинку — удали её, чтобы добавить другую"
-    : `Можно загрузить не больше ${MAX_LAYERS} картинок — удали одну, чтобы добавить новую`;
+    ? "Можно положить только одну картинку — нажми «Заменить», чтобы поменять её"
+    : `Можно положить не больше ${MAX_LAYERS} картинок — удали одну, чтобы добавить новую`;
 
 /** Шторка на телефоне; масштаб и поворот на десктопе — панель над превью */
 type Sheet = "camera" | "variants" | LayerTransform;
+
+/** Раскрытый раздел панели справа (десктоп): одновременно открыт один */
+type Section = "camera" | "variants";
+
+const mm = (value: number) => value.toFixed(1);
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement
@@ -69,24 +74,46 @@ export default function Constructor({
   loading?: boolean;
 }) {
   const router = useRouter();
-  const { design, setDesign, remember, commit, undo, redo, canUndo, canRedo } = useDesignHistory(
-    () => initialDesign ?? defaultDesign(),
-  );
+  const {
+    design,
+    setDesign,
+    remember,
+    commit,
+    undo: undoStep,
+    redo: redoStep,
+    canUndo,
+    canRedo,
+  } = useDesignHistory(() => initialDesign ?? defaultDesign());
   /** Приветствие — только для пустого конструктора: с макетом из заказа или прошлого визита оно мешает */
   const [welcome] = useState(() => !loading && !initialDesign?.layers.length);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const variants = useBrowserStore(variantsStore);
   const [message, setMessage] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  /** Сколько картинок сейчас читается: пока идёт чтение, в заказ и превью ушла бы старая картинка */
+  const [reading, setReading] = useState(0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [section, setSection] = useState<Section | null>("variants");
   /** Вырез под камеру закреплён: не двигается и не меняется, пока его не открепят */
   const [cameraLocked, setCameraLocked] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  /** Картинка, которую заменит выбранный файл («Заменить»); null — файл добавляется */
+  const replaceRef = useRef<string | null>(null);
+  /** Растёт, когда макет подменяют целиком (открыт вариант, «Отменить», «Повторить»): «Заменить»,
+      начатое до этого, к подменённому макету не применяется — id картинок в вариантах совпадают */
+  const designEpoch = useRef(0);
+  const undo = useCallback(() => {
+    designEpoch.current += 1;
+    undoStep();
+  }, [undoStep]);
+  const redo = useCallback(() => {
+    designEpoch.current += 1;
+    redoStep();
+  }, [redoStep]);
 
   const { phone, camera, layers } = design;
   const selected = layers.find((layer) => layer.id === selectedId) ?? null;
-  const layersFull = layers.length >= MAX_LAYERS;
   /** Масштаб и поворот открыты, только пока выбрана картинка */
   const layerTool = selected && (sheet === "scale" || sheet === "rotate") ? sheet : null;
 
@@ -167,40 +194,80 @@ export default function Constructor({
     if (locked) setSelectedId((current) => (current === CAMERA_ID ? null : current));
   };
 
-  const openFilePicker = () => fileRef.current?.click();
+  const openFilePicker = (replaceId: string | null = null) => {
+    replaceRef.current = replaceId;
+    fileRef.current?.click();
+  };
 
-  /* --- Шаг 2: загрузка картинок --- */
+  const toggleSection = (name: Section) =>
+    setSection((current) => (current === name ? null : name));
 
+  /** Клик по вырезу на холсте раскрывает его настройки в панели */
+  const select = (id: string | null) => {
+    setSelectedId(id);
+    if (id === CAMERA_ID) setSection("camera");
+  };
+
+  /* --- Картинки: файл, перетаскивание на холст, вставка из буфера --- */
+
+  /** replaceId — картинка, на место которой встаёт новая («Заменить») */
   const addFiles = useCallback(
-    async (files: File[]) => {
+    async (files: File[], replaceId: string | null = null) => {
       // inert не останавливает вставку из буфера и события окна: пока макет читается, картинки не принимаем
       if (loading) return;
       const images = files.filter((file) => file.type.startsWith("image/"));
       if (!images.length) return;
-      const free = MAX_LAYERS - design.layers.length;
+      const kept = design.layers.filter((layer) => layer.id !== replaceId);
+      const free = MAX_LAYERS - kept.length;
       if (free <= 0) {
         setMessage(layersLimitHint);
         return;
       }
+      const epoch = designEpoch.current;
       const errors: string[] = [];
       const added: Layer[] = [];
-      for (const file of images.slice(0, free)) {
-        const error = validateImageFile(file);
-        if (error) {
-          errors.push(`${file.name}: ${error}`);
-          continue;
+      setReading((count) => count + 1);
+      try {
+        for (const file of images.slice(0, free)) {
+          const error = validateImageFile(file);
+          if (error) {
+            errors.push(`${file.name}: ${error}`);
+            continue;
+          }
+          try {
+            added.push(await layerFromFile(file, design.phone));
+          } catch {
+            errors.push(`${file.name}: не удалось прочитать`);
+          }
         }
-        try {
-          added.push(await layerFromFile(file, design.phone));
-        } catch {
-          errors.push(`${file.name}: не удалось прочитать`);
-        }
+      } finally {
+        // Результат кладётся в макет синхронно ниже — кнопки откроются уже с новой картинкой
+        setReading((count) => count - 1);
       }
-      if (images.length > free) errors.push(layersLimitHint);
+      // Пока картинка читалась, макет мог измениться (вырез, другая картинка, открытый вариант) —
+      // кладём её в актуальный. Ничего не поместилось — шага в истории нет (commit вернёт тот же макет)
+      const next = commit((current) => {
+        // Заменяемой картинки уже нет или макет подменили целиком (см. designEpoch)
+        if (
+          replaceId !== null
+          && (designEpoch.current !== epoch || !current.layers.some(({ id }) => id === replaceId))
+        )
+          return current;
+        const rest = current.layers.filter(({ id }) => id !== replaceId);
+        const fits = added.slice(0, MAX_LAYERS - rest.length);
+        return fits.length ? { ...current, layers: [...rest, ...fits] } : current;
+      });
+      const placed = added.filter((layer) => next.layers.includes(layer));
+      // При замене место есть всегда: ничего не встало — значит, замену отклонили
+      if (replaceId !== null && added.length && !placed.length)
+        errors.push(
+          "Макет изменился, пока картинка загружалась — выбери картинку и нажми «Заменить» ещё раз",
+        );
+      // Не влезло сразу или место заняли, пока картинка читалась
+      if (images.length > free || (replaceId === null && placed.length < added.length))
+        errors.push(layersLimitHint);
       setMessage(errors.length ? errors.join(". ") : null);
-      if (!added.length) return;
-      commit({ ...design, layers: [...design.layers, ...added] });
-      setSelectedId(added[added.length - 1].id);
+      if (placed.length) setSelectedId(placed[placed.length - 1].id);
     },
     [commit, design, loading],
   );
@@ -273,10 +340,13 @@ export default function Constructor({
 
   /* --- Варианты и готовый макет --- */
 
+  /** Заказать, скачать, сохранить вариант: есть что и картинка не дочитывается */
+  const canExport = layers.length > 0 && !reading;
+
   const variantsFull = variants.length >= MAX_VARIANTS;
 
   const saveVariant = () => {
-    if (variantsFull) return;
+    if (variantsFull || !canExport) return;
     const saved = saveVariants([{ id: createId(), design }, ...variants]);
     setMessage(
       saved
@@ -290,6 +360,7 @@ export default function Constructor({
   };
 
   const loadVariant = (variant: Variant) => {
+    designEpoch.current += 1;
     commit(variant.design);
     setSelectedId(null);
   };
@@ -353,10 +424,13 @@ export default function Constructor({
       />
     );
 
+  const replaceSelected = () => selected && openFilePicker(selected.id);
+
   /* Нижнее меню на телефоне: выбрана картинка — её инструменты, иначе общие действия.
        Последняя кнопка (главное действие) всегда видна справа */
   const toolbarTools: ToolbarTool[] = selected
     ? [
+        { label: "Заменить", icon: "upload", onClick: replaceSelected },
         {
           label: "Масштаб",
           icon: "resize",
@@ -380,7 +454,6 @@ export default function Constructor({
           onClick: () => toggleSheet("camera"),
           pressed: sheet === "camera",
         },
-        { label: "Фото", icon: "upload", onClick: openFilePicker, disabled: layersFull },
         {
           label: "Варианты",
           icon: "sparkle",
@@ -391,37 +464,23 @@ export default function Constructor({
           label: "Скачать",
           icon: "download",
           onClick: () => void downloadPreview(),
-          disabled: !layers.length,
+          disabled: !canExport,
         },
         {
           label: "Заказать",
           icon: "arrowRight",
           onClick: addToOrder,
-          disabled: !layers.length,
+          disabled: !canExport,
           accent: true,
         },
       ];
 
-  /* Варианты: карточка справа на десктопе, шторка на телефоне */
+  /* Варианты: раздел панели справа на десктопе, шторка на телефоне.
+       Сетка на MAX_VARIANTS мест: сохранённые, «Сохранить», пустые места */
+  const emptySlots = Math.max(0, MAX_VARIANTS - variants.length - (variantsFull ? 0 : 1));
   const variantsContent = (
     <>
-      <Button
-        size="sm"
-        fullWidth
-        iconStart={<Icon name="plus" />}
-        onClick={saveVariant}
-        disabled={!layers.length || variantsFull}>
-        Сохранить вариант
-      </Button>
-      {variantsFull && (
-        <p className="constructor-hint">
-          Можно сохранить не больше {MAX_VARIANTS} вариантов — удали один, чтобы добавить новый
-        </p>
-      )}
       <div className="variants-list">
-        {variants.length === 0 && (
-          <p className="constructor-hint">Сохраняй удачные варианты, чтобы сравнить их</p>
-        )}
         {variants.map((variant, index) => (
           <div
             className="variant"
@@ -441,82 +500,42 @@ export default function Constructor({
             </button>
           </div>
         ))}
+        {!variantsFull && (
+          <button
+            type="button"
+            className="variant-save"
+            onClick={saveVariant}
+            disabled={!canExport}
+            aria-label="Сохранить вариант">
+            <Icon name="plus" />
+            Сохранить
+          </button>
+        )}
+        {Array.from({ length: emptySlots }, (_, index) => (
+          <span
+            key={index}
+            className="variant-slot"
+            aria-hidden="true"
+          />
+        ))}
       </div>
+      <p className="constructor-hint">
+        {variantsFull
+          ? `Можно сохранить не больше ${MAX_VARIANTS} вариантов — удали один, чтобы добавить новый`
+          : "Сохраняй удачные варианты, чтобы сравнить их"}
+      </p>
     </>
   );
+
+  const shapeLabel = cameraShapes.find(({ shape }) => shape === camera.shape)?.label;
+  const cameraSummary = `${shapeLabel} · ${mm(camera.width)} × ${mm(camera.height)} мм · ${
+    cameraLocked ? "закреплён" : "не закреплён"
+  }`;
 
   return (
     <div
       className="constructor"
       inert={loading}>
-      <div className="constructor-controls">
-        <StepCard
-          step={1}
-          title="Настрой вырез под камеру">
-          {cameraLock}
-          {cameraShapePicker}
-          <div className="constructor-ranges">{cameraSizeFields}</div>
-        </StepCard>
-
-        <StepCard
-          step={2}
-          title="Загрузи изображение">
-          <Button
-            fullWidth
-            iconStart={<Icon name="upload" />}
-            onClick={openFilePicker}
-            disabled={layersFull}>
-            Выбрать файл
-          </Button>
-          {/* Пока макет читается, поля выбора файла нет: файл, выбранный в этот момент, пропал бы при открытии макета */}
-          {!loading && (
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCEPTED_TYPES.join(",")}
-              multiple={MAX_LAYERS > 1}
-              hidden
-              onChange={(event) => {
-                void addFiles(Array.from(event.target.files ?? []));
-                event.target.value = "";
-              }}
-            />
-          )}
-          <p className="constructor-hint">
-            {layersFull ? layersLimitHint : "JPG, PNG, WEBP · до 10 МБ"}
-          </p>
-          <div className="layer-thumbs">
-            {layers.length === 0 && (
-              <p className="constructor-hint">Можно перетащить файл на чехол или вставить Ctrl+V</p>
-            )}
-            {layers.map((layer) => (
-              <div
-                key={layer.id}
-                className={layer.id === selectedId ? "layer-thumb is-active" : "layer-thumb"}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(layer.id)}
-                  aria-label={`Выбрать ${layer.name}`}>
-                  <Image
-                    src={layer.src}
-                    alt=""
-                    width={layer.naturalWidth}
-                    height={layer.naturalHeight}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className="layer-thumb-remove"
-                  onClick={() => removeLayer(layer.id)}
-                  aria-label={`Удалить ${layer.name}`}>
-                  <Icon name="close" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </StepCard>
-      </div>
-
       <section
         className={dragOver ? "constructor-preview is-drag-over" : "constructor-preview"}
         aria-label="Предпросмотр"
@@ -526,39 +545,23 @@ export default function Constructor({
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}>
+        {/* Пока макет читается, поля выбора файла нет: файл, выбранный в этот момент, пропал бы при открытии макета */}
+        {!loading && (
+          <input
+            ref={fileRef}
+            type="file"
+            accept={ACCEPTED_TYPES.join(",")}
+            multiple={MAX_LAYERS > 1}
+            hidden
+            onChange={(event) => {
+              const replaceId = replaceRef.current;
+              replaceRef.current = null;
+              void addFiles(Array.from(event.target.files ?? []), replaceId);
+              event.target.value = "";
+            }}
+          />
+        )}
         <div className="preview-bar">
-          <div className="preview-actions">
-            {/* На телефоне инструменты картинки — в нижнем меню, наверху только «Отменить» и «Повторить» */}
-            <button
-              type="button"
-              className="preview-desktop-only"
-              onClick={() => updateSelected(flipLayer)}
-              disabled={!selected}
-              aria-label="Зеркало"
-              title="Отразить по горизонтали">
-              <Icon name="flip" />
-            </button>
-            <button
-              type="button"
-              className="preview-desktop-only"
-              onClick={() => toggleSheet("scale")}
-              disabled={!selected}
-              aria-pressed={layerTool === "scale"}
-              aria-label="Масштаб"
-              title="Масштаб">
-              <Icon name="resize" />
-            </button>
-            <button
-              type="button"
-              className="preview-desktop-only"
-              onClick={() => toggleSheet("rotate")}
-              disabled={!selected}
-              aria-pressed={layerTool === "rotate"}
-              aria-label="Поворот"
-              title="Поворот">
-              <Icon name="rotate" />
-            </button>
-          </div>
           <div className="preview-actions">
             <button
               type="button"
@@ -576,15 +579,6 @@ export default function Constructor({
               title="Повторить (Ctrl+Y)">
               <Icon name="redo" />
             </button>
-            <button
-              type="button"
-              className="preview-desktop-only"
-              disabled={!selected}
-              onClick={() => selectedId && removeLayer(selectedId)}
-              aria-label="Удалить картинку (Delete)"
-              title="Удалить картинку (Delete)">
-              <Icon name="trash" />
-            </button>
           </div>
         </div>
         {layerTool && <div className="preview-panel">{layerField(layerTool)}</div>}
@@ -592,24 +586,72 @@ export default function Constructor({
           <CaseEditor
             design={design}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={select}
             onLayersChange={(next) => setDesign((current) => ({ ...current, layers: next }))}
             onCameraChange={(next) => setDesign((current) => ({ ...current, camera: next }))}
             cameraLocked={cameraLocked}
             onInteractionStart={remember}
+            onEmptyClick={() => openFilePicker()}
             svgRef={svgRef}
           />
           {layers.length === 0 && (
-            <button
-              type="button"
+            // Только подпись: нажимают на сам чехол (onEmptyClick у CaseEditor)
+            <div
               className="preview-empty"
-              onClick={openFilePicker}>
+              aria-hidden="true">
               <Icon
                 name="image"
                 size={34}
               />
-              Перетащи сюда картинку или нажми, чтобы выбрать
-            </button>
+              <p className="preview-empty-text">Перетащи сюда картинку или нажми, чтобы выбрать</p>
+              <p className="preview-empty-formats">JPG, PNG, WEBP · до 10 МБ</p>
+            </div>
+          )}
+        </div>
+        {/* Инструменты выбранной картинки — под чехлом; место под них занято всегда, чтобы холст не прыгал.
+            На телефоне они в нижнем меню */}
+        <div className="preview-context">
+          {selected && (
+            <div
+              className="image-tools"
+              role="toolbar"
+              aria-label="Инструменты картинки">
+              <button
+                type="button"
+                onClick={replaceSelected}>
+                <Icon name="upload" />
+                Заменить
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleSheet("scale")}
+                aria-pressed={layerTool === "scale"}>
+                <Icon name="resize" />
+                Масштаб
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleSheet("rotate")}
+                aria-pressed={layerTool === "rotate"}>
+                <Icon name="rotate" />
+                Поворот
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSelected(flipLayer)}
+                title="Отразить по горизонтали">
+                <Icon name="flip" />
+                Зеркало
+              </button>
+              <button
+                type="button"
+                className="image-tools-remove"
+                onClick={() => removeLayer(selected.id)}
+                title="Удалить картинку (Delete)">
+                <Icon name="trash" />
+                Удалить
+              </button>
+            </div>
           )}
         </div>
         {message && (
@@ -621,44 +663,57 @@ export default function Constructor({
         )}
       </section>
 
-      <aside className="constructor-aside">
-        <StepCard
-          title="Варианты"
-          className="variants">
-          {variantsContent}
-        </StepCard>
+      <aside className="constructor-panel">
+        <div className="constructor-settings">
+          <PanelSection
+            title="Вырез под камеру"
+            className="camera-settings"
+            open={section === "camera"}
+            onToggle={() => toggleSection("camera")}
+            summary={cameraSummary}>
+            {cameraShapePicker}
+            <div className="constructor-ranges">{cameraSizeFields}</div>
+            {cameraLock}
+          </PanelSection>
 
-        <StepCard
-          step={3}
-          title="Готово?"
-          className="ready">
-          <div className="ready-order">
-            <Button
-              color="ink"
-              fullWidth
-              iconEnd={<Icon name="arrowRight" />}
-              onClick={addToOrder}
-              disabled={!layers.length}>
-              Добавить в заказ
-            </Button>
-          </div>
+          <PanelSection
+            title="Варианты"
+            className="variants"
+            meta={`${variants.length} из ${MAX_VARIANTS}`}
+            open={section === "variants"}
+            onToggle={() => toggleSection("variants")}>
+            {variantsContent}
+          </PanelSection>
+        </div>
+
+        <div className="order-cta">
+          <Button
+            color="ink"
+            fullWidth
+            iconEnd={<Icon name="arrowRight" />}
+            onClick={addToOrder}
+            disabled={!canExport}>
+            Заказать с этим рисунком
+          </Button>
           <Button
             size="sm"
             fullWidth
             iconStart={<Icon name="download" />}
             onClick={() => void downloadPreview()}
-            disabled={!layers.length}>
+            disabled={!canExport}>
             Скачать превью
           </Button>
-          <p className="ready-note">
-            Понравился результат? Теперь можно оформить заказ и превратить идею в реальность!
+          <p className="order-cta-note">
+            {layers.length
+              ? "Дальше выберешь модель телефона и уровень росписи"
+              : "Сначала положи картинку на чехол"}
           </p>
-        </StepCard>
+        </div>
       </aside>
 
       {welcome && <ConstructorWelcome onFiles={(files) => void addFiles(files)} />}
 
-      {/* Телефон: вместо панелей слева и справа — нижнее меню и шторка */}
+      {/* Телефон: вместо панели справа — нижнее меню и шторка */}
       <div className="constructor-mobile">
         <BottomSheet
           title="Вырез под камеру"
