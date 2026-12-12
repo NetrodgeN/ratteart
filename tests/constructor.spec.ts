@@ -154,6 +154,51 @@ test("«Заменить» ставит новую картинку на мес�
   await expect(page.locator(".constructor-message")).toHaveCount(0);
 });
 
+test("картинку на холсте можно выбрать с клавиатуры", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне инструменты картинки в нижнем меню");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-preview input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const tools = page.getByRole("toolbar", { name: "Инструменты картинки" });
+  await expect(tools).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tools).toBeHidden();
+
+  await page.getByRole("button", { name: /Выбрать картинку/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(tools).toBeVisible();
+});
+
+test("картинка, дочитанная после правки выреза, не откатывает эту правку", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "настройки выреза в шторке");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  // Чтение картинки растягиваем: пока оно идёт, клиент меняет форму выреза
+  await page.evaluate(() => {
+    Object.defineProperty(HTMLImageElement.prototype, "onload", {
+      configurable: true,
+      set(handler: () => void) {
+        this.addEventListener("load", () => setTimeout(() => handler.call(this), 800));
+      },
+    });
+  });
+  await page
+    .locator(".constructor-preview input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await page.getByRole("button", { name: "Вырез под камеру" }).click();
+  await page.getByRole("radio", { name: "Круглый блок" }).click();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "Круглый блок" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
 test("клик по вырезу на холсте раскрывает его настройки в панели", async ({ page, isMobile }) => {
   test.skip(isMobile, "на телефоне настройки выреза в шторке");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));

@@ -220,8 +220,13 @@ export default function Constructor({
       if (images.length > free) errors.push(layersLimitHint);
       setMessage(errors.length ? errors.join(". ") : null);
       if (!added.length) return;
-      commit({ ...design, layers: [...kept, ...added] });
-      setSelectedId(added[added.length - 1].id);
+      // Пока картинка читалась, макет мог измениться (вырез, другая картинка) — кладём её в актуальный
+      const placed = added.slice(-1)[0].id;
+      commit((current) => {
+        const rest = current.layers.filter((layer) => layer.id !== replaceId);
+        return { ...current, layers: [...rest, ...added.slice(0, MAX_LAYERS - rest.length)] };
+      });
+      setSelectedId(placed);
     },
     [commit, design, loading],
   );
@@ -564,6 +569,21 @@ export default function Constructor({
         {/* Инструменты выбранной картинки — под чехлом; место под них занято всегда, чтобы холст не прыгал.
             На телефоне они в нижнем меню */}
         <div className="preview-context">
+          {/* Без выделения — кнопка выбора: картинку на холсте выделяют указателем, а это путь с клавиатуры */}
+          {!selected && layers.length > 0 && (
+            <div className="image-tools">
+              {layers.map((layer) => (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => setSelectedId(layer.id)}
+                  aria-label={`Выбрать картинку ${layer.name}`}>
+                  <Icon name="image" />
+                  {layers.length > 1 ? layer.name : "Выбрать картинку"}
+                </button>
+              ))}
+            </div>
+          )}
           {selected && (
             <div
               className="image-tools"

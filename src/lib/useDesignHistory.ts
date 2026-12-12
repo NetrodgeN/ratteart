@@ -1,7 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CaseDesign } from "@/lib/caseDesign";
 
 const HISTORY_LIMIT = 50;
+
+/** Новый макет или функция от текущего — для изменений, которые применяются после await
+    (чтение картинки): за это время макет мог поменяться, и снимок до await устарел */
+type DesignChange = CaseDesign | ((current: CaseDesign) => CaseDesign);
 
 /** Макет чехла с историей для «Отменить» / «Повторить».
     commit — изменение одним шагом; setDesign + remember — для перетаскивания и ползунков,
@@ -10,17 +14,25 @@ export function useDesignHistory(initial: () => CaseDesign) {
   const [design, setDesign] = useState<CaseDesign>(initial);
   const [past, setPast] = useState<CaseDesign[]>([]);
   const [future, setFuture] = useState<CaseDesign[]>([]);
+  /** Последний макет: commit и remember из старого замыкания (после await) берут его, а не снимок */
+  const latest = useRef(design);
+  useEffect(() => {
+    latest.current = design;
+  }, [design]);
 
   /** Запомнить текущее состояние для «Отменить» */
   const remember = useCallback(() => {
-    setPast((items) => [...items.slice(-HISTORY_LIMIT + 1), design]);
+    const current = latest.current;
+    setPast((items) => [...items.slice(-HISTORY_LIMIT + 1), current]);
     setFuture([]);
-  }, [design]);
+  }, []);
 
   /** Изменение, которое можно отменить */
   const commit = useCallback(
-    (next: CaseDesign) => {
+    (change: DesignChange) => {
+      const next = typeof change === "function" ? change(latest.current) : change;
       remember();
+      latest.current = next;
       setDesign(next);
     },
     [remember],
