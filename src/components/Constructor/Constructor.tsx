@@ -91,6 +91,8 @@ export default function Constructor({
   const fileRef = useRef<HTMLInputElement>(null);
   /** Картинка, которую заменит выбранный файл («Заменить»); null — файл добавляется */
   const replaceRef = useRef<string | null>(null);
+  /** Растёт при открытии варианта: «Заменить», начатое в прошлом варианте, к новому не применяется */
+  const variantEpoch = useRef(0);
 
   const { phone, camera, layers } = design;
   const selected = layers.find((layer) => layer.id === selectedId) ?? null;
@@ -203,6 +205,7 @@ export default function Constructor({
         setMessage(layersLimitHint);
         return;
       }
+      const epoch = variantEpoch.current;
       const errors: string[] = [];
       const added: Layer[] = [];
       for (const file of images.slice(0, free)) {
@@ -217,16 +220,25 @@ export default function Constructor({
           errors.push(`${file.name}: не удалось прочитать`);
         }
       }
-      if (images.length > free) errors.push(layersLimitHint);
-      setMessage(errors.length ? errors.join(". ") : null);
-      if (!added.length) return;
-      // Пока картинка читалась, макет мог измениться (вырез, другая картинка) — кладём её в актуальный
-      const placed = added.slice(-1)[0].id;
-      commit((current) => {
-        const rest = current.layers.filter((layer) => layer.id !== replaceId);
-        return { ...current, layers: [...rest, ...added.slice(0, MAX_LAYERS - rest.length)] };
+      // Пока картинка читалась, макет мог измениться (вырез, другая картинка, открытый вариант) —
+      // кладём её в актуальный. Ничего не поместилось — шага в истории нет (commit вернёт тот же макет)
+      const next = commit((current) => {
+        // Заменяемой картинки уже нет или открыт другой вариант (id картинок в вариантах совпадают)
+        if (
+          replaceId !== null
+          && (variantEpoch.current !== epoch || !current.layers.some(({ id }) => id === replaceId))
+        )
+          return current;
+        const rest = current.layers.filter(({ id }) => id !== replaceId);
+        const fits = added.slice(0, MAX_LAYERS - rest.length);
+        return fits.length ? { ...current, layers: [...rest, ...fits] } : current;
       });
-      setSelectedId(placed);
+      const placed = added.filter((layer) => next.layers.includes(layer));
+      // Не влезло сразу или место заняли, пока картинка читалась
+      if (images.length > free || (replaceId === null && placed.length < added.length))
+        errors.push(layersLimitHint);
+      setMessage(errors.length ? errors.join(". ") : null);
+      if (placed.length) setSelectedId(placed[placed.length - 1].id);
     },
     [commit, design, loading],
   );
@@ -316,6 +328,7 @@ export default function Constructor({
   };
 
   const loadVariant = (variant: Variant) => {
+    variantEpoch.current += 1;
     commit(variant.design);
     setSelectedId(null);
   };
@@ -569,21 +582,6 @@ export default function Constructor({
         {/* Инструменты выбранной картинки — под чехлом; место под них занято всегда, чтобы холст не прыгал.
             На телефоне они в нижнем меню */}
         <div className="preview-context">
-          {/* Без выделения — кнопка выбора: картинку на холсте выделяют указателем, а это путь с клавиатуры */}
-          {!selected && layers.length > 0 && (
-            <div className="image-tools">
-              {layers.map((layer) => (
-                <button
-                  key={layer.id}
-                  type="button"
-                  onClick={() => setSelectedId(layer.id)}
-                  aria-label={`Выбрать картинку ${layer.name}`}>
-                  <Icon name="image" />
-                  {layers.length > 1 ? layer.name : "Выбрать картинку"}
-                </button>
-              ))}
-            </div>
-          )}
           {selected && (
             <div
               className="image-tools"

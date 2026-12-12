@@ -27,13 +27,17 @@ export function useDesignHistory(initial: () => CaseDesign) {
     setFuture([]);
   }, []);
 
-  /** Изменение, которое можно отменить */
+  /** Изменение, которое можно отменить. Возвращает применённый макет;
+      функция, вернувшая текущий макет как есть, шага в истории не создаёт */
   const commit = useCallback(
     (change: DesignChange) => {
-      const next = typeof change === "function" ? change(latest.current) : change;
+      const current = latest.current;
+      const next = typeof change === "function" ? change(current) : change;
+      if (next === current) return current;
       remember();
       latest.current = next;
       setDesign(next);
+      return next;
     },
     [remember],
   );

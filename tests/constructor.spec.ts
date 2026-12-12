@@ -1,5 +1,30 @@
 import { expect, type Page, test } from "./fixtures";
 
+/** Задержать чтение картинок (onload у <img>), пока тест не отпустит их releaseImageLoads */
+const holdImageLoads = (page: Page) =>
+  page.evaluate(() => {
+    const held: (() => void)[] = [];
+    Object.assign(window, { releaseImages: () => held.splice(0).forEach((run) => run()) });
+    Object.defineProperty(HTMLImageElement.prototype, "onload", {
+      configurable: true,
+      set(handler: () => void) {
+        this.addEventListener("load", () => held.push(() => handler.call(this)));
+      },
+    });
+  });
+
+/** Отпускать задержанные картинки, пока на холсте не окажется layers картинок
+    (файл мог ещё не догрузиться в <img> к первому вызову) */
+const releaseImageLoads = (page: Page, layers: number) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => {
+        (window as unknown as { releaseImages: () => void }).releaseImages();
+        return document.querySelectorAll(".layer-hit").length;
+      }),
+    )
+    .toBe(layers);
+
 test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({
   page,
 }) => {
@@ -166,7 +191,17 @@ test("картинку на холсте можно выбрать с клави
   await page.keyboard.press("Escape");
   await expect(tools).toBeHidden();
 
-  await page.getByRole("button", { name: /Выбрать картинку/ }).focus();
+  // Tab с «Отменить» ведёт к картинке на холсте: фокус выделяет её, следующий Tab — её инструменты
+  await page.getByRole("button", { name: /^Отменить/ }).focus();
+  await page.keyboard.press("Tab");
+  await expect(tools).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(tools.getByRole("button", { name: "Заменить" })).toBeFocused();
+
+  // После Escape фокус остаётся на картинке — Enter выделяет её снова
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Escape");
+  await expect(tools).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(tools).toBeVisible();
 });
@@ -178,25 +213,41 @@ test("картинка, дочитанная после правки вырез�
   test.skip(isMobile, "настройки выреза в шторке");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
-  // Чтение картинки растягиваем: пока оно идёт, клиент меняет форму выреза
-  await page.evaluate(() => {
-    Object.defineProperty(HTMLImageElement.prototype, "onload", {
-      configurable: true,
-      set(handler: () => void) {
-        this.addEventListener("load", () => setTimeout(() => handler.call(this), 800));
-      },
-    });
-  });
+  // Чтение картинки задерживаем, пока тест его не отпустит: сначала клиент меняет форму выреза
+  await holdImageLoads(page);
   await page
     .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   await page.getByRole("button", { name: "Вырез под камеру" }).click();
   await page.getByRole("radio", { name: "Круглый блок" }).click();
-  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(page.locator(".layer-hit")).toHaveCount(0);
+  await releaseImageLoads(page, 1);
   await expect(page.getByRole("radio", { name: "Круглый блок" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
+});
+
+test("картинка, которой не хватило места после чтения, не создаёт шаг истории", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "кнопки «Отменить» на телефоне те же, но выделение — в нижнем меню");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await holdImageLoads(page);
+  const input = page.locator(".constructor-preview input[type=file]");
+  // Обе начинают читаться на пустом холсте, место одно
+  await input.setInputFiles("public/portfolio/work-01.jpg");
+  await input.setInputFiles("public/portfolio/work-02.jpg");
+  await releaseImageLoads(page, 1);
+  // Дочитанная последней вторая не поместилась — подсказка, а выделена первая
+  await expect(page.locator(".constructor-message")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Инструменты картинки" })).toBeVisible();
+  // Одна отмена убирает картинку: лишнего пустого шага нет
+  await page.getByRole("button", { name: /^Отменить/ }).click();
+  await expect(page.locator(".layer-hit")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Отменить/ })).toBeDisabled();
 });
 
 test("клик по вырезу на холсте раскрывает его настройки в панели", async ({ page, isMobile }) => {

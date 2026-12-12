@@ -23,6 +23,17 @@
   cursor: move;
 }
 
+/* Выбранную картинку и так обводит рамка выделения; невыбранной в фокусе (после Escape) нужна своя */
+.layer-hit:focus {
+  outline: none;
+}
+
+.layer-hit:focus-visible:not(.is-selected) {
+  stroke: var(--select);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.5;
+}
+
 .selection-box {
   fill: none;
   stroke: var(--select);

@@ -18,6 +18,8 @@ type EditorOverlayProps = {
   guides: Guides;
   pxPerMm: number;
   start: CanvasDragStart;
+  /** Выбор картинки с клавиатуры: Tab до неё (фокус) или Enter / пробел */
+  onSelect: (id: string) => void;
 };
 
 const CORNERS = [
@@ -38,6 +40,7 @@ export default function EditorOverlay({
   guides,
   pxPerMm,
   start,
+  onSelect,
 }: EditorOverlayProps) {
   // Ручки и обводки — постоянного размера на экране
   const handle = HANDLE_PX / pxPerMm;
@@ -67,11 +70,23 @@ export default function EditorOverlay({
         />
       )}
 
-      {/* Невидимые области для захвата картинок: верхняя картинка — последняя */}
+      {/* Невидимые области для захвата картинок: верхняя картинка — последняя.
+          Они же доступны по Tab: фокус выделяет картинку, следующий Tab ведёт к её инструментам */}
       {layers.map((layer) => (
         <rect
           key={layer.id}
-          className="layer-hit"
+          className={layer.id === selected?.id ? "layer-hit is-selected" : "layer-hit"}
+          tabIndex={0}
+          role="button"
+          aria-label={`Картинка ${layer.name}`}
+          aria-pressed={layer.id === selected?.id}
+          onFocus={() => onSelect(layer.id)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect(layer.id);
+            }
+          }}
           transform={layerTransform(layer)}
           x={-layer.width / 2}
           y={-layer.height / 2}
