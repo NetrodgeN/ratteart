@@ -90,6 +90,8 @@ export default function Constructor({
   const variants = useBrowserStore(variantsStore);
   const [message, setMessage] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  /** Сколько картинок сейчас читается: пока идёт чтение, в заказ и превью ушла бы старая картинка */
+  const [reading, setReading] = useState(0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [section, setSection] = useState<Section | null>("variants");
   /** Вырез под камеру закреплён: не двигается и не меняется, пока его не открепят */
@@ -224,17 +226,23 @@ export default function Constructor({
       const epoch = designEpoch.current;
       const errors: string[] = [];
       const added: Layer[] = [];
-      for (const file of images.slice(0, free)) {
-        const error = validateImageFile(file);
-        if (error) {
-          errors.push(`${file.name}: ${error}`);
-          continue;
+      setReading((count) => count + 1);
+      try {
+        for (const file of images.slice(0, free)) {
+          const error = validateImageFile(file);
+          if (error) {
+            errors.push(`${file.name}: ${error}`);
+            continue;
+          }
+          try {
+            added.push(await layerFromFile(file, design.phone));
+          } catch {
+            errors.push(`${file.name}: не удалось прочитать`);
+          }
         }
-        try {
-          added.push(await layerFromFile(file, design.phone));
-        } catch {
-          errors.push(`${file.name}: не удалось прочитать`);
-        }
+      } finally {
+        // Результат кладётся в макет синхронно ниже — кнопки откроются уже с новой картинкой
+        setReading((count) => count - 1);
       }
       // Пока картинка читалась, макет мог измениться (вырез, другая картинка, открытый вариант) —
       // кладём её в актуальный. Ничего не поместилось — шага в истории нет (commit вернёт тот же макет)
@@ -354,6 +362,9 @@ export default function Constructor({
     setSelectedId(null);
   };
 
+  /** Заказать и скачать: есть что и картинка не дочитывается */
+  const canExport = layers.length > 0 && !reading;
+
   const addToOrder = () => {
     if (saveOrderDesign(design)) router.push("/order");
     else
@@ -453,13 +464,13 @@ export default function Constructor({
           label: "Скачать",
           icon: "download",
           onClick: () => void downloadPreview(),
-          disabled: !layers.length,
+          disabled: !canExport,
         },
         {
           label: "Заказать",
           icon: "arrowRight",
           onClick: addToOrder,
-          disabled: !layers.length,
+          disabled: !canExport,
           accent: true,
         },
       ];
@@ -681,7 +692,7 @@ export default function Constructor({
             fullWidth
             iconEnd={<Icon name="arrowRight" />}
             onClick={addToOrder}
-            disabled={!layers.length}>
+            disabled={!canExport}>
             Заказать с этим рисунком
           </Button>
           <Button
@@ -689,7 +700,7 @@ export default function Constructor({
             fullWidth
             iconStart={<Icon name="download" />}
             onClick={() => void downloadPreview()}
-            disabled={!layers.length}>
+            disabled={!canExport}>
             Скачать превью
           </Button>
           <p className="order-cta-note">

@@ -5,11 +5,12 @@ const holdImageLoads = (page: Page) =>
   page.evaluate(() => {
     const held: (() => void)[] = [];
     let released = 0;
-    // Отпускает задержанные и возвращает, сколько отпущено за всё время
+    // Отпускает задержанные, пока всего не отпущено upTo, и возвращает, сколько отпущено за всё время
     Object.assign(window, {
-      releaseImages: () => {
-        released += held.length;
-        held.splice(0).forEach((run) => run());
+      releaseImages: (upTo: number) => {
+        const batch = held.splice(0, Math.max(0, upTo - released));
+        released += batch.length;
+        batch.forEach((run) => run());
         return released;
       },
     });
@@ -21,12 +22,16 @@ const holdImageLoads = (page: Page) =>
     });
   });
 
-/** Отпускать задержанные картинки, пока не будут отпущены все count
+/** Отпускать задержанные картинки, пока всего не будет отпущено count — по порядку загрузки
     (файл мог ещё не догрузиться в <img> к первому вызову) */
 const releaseImageLoads = (page: Page, count: number) =>
   expect
     .poll(() =>
-      page.evaluate(() => (window as unknown as { releaseImages: () => number }).releaseImages()),
+      page.evaluate(
+        (upTo) =>
+          (window as unknown as { releaseImages: (upTo: number) => number }).releaseImages(upTo),
+        count,
+      ),
     )
     .toBe(count);
 
@@ -283,6 +288,31 @@ test("«Отменить», пока читается картинка для з
   );
 });
 
+test("пока читается картинка для замены, заказать и скачать нельзя", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне при выбранной картинке в нижнем меню её инструменты");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-preview input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  const order = page.getByRole("button", { name: "Заказать с этим рисунком" });
+  const download = page.getByRole("button", { name: "Скачать превью" });
+  await expect(order).toBeEnabled();
+
+  // Иначе в заказ (и в превью) ушла бы старая картинка, а новая дочиталась бы впустую
+  await holdImageLoads(page);
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator(".image-tools").getByRole("button", { name: "Заменить" }).click();
+  await (await chooser).setFiles("public/portfolio/work-02.jpg");
+  await expect(order).toBeDisabled();
+  await expect(download).toBeDisabled();
+
+  await releaseImageLoads(page, 1);
+  await expect(order).toBeEnabled();
+  await expect(download).toBeEnabled();
+});
+
 test("картинка, которой не хватило места после чтения, не создаёт шаг истории", async ({
   page,
   isMobile,
@@ -304,6 +334,40 @@ test("картинка, которой не хватило места после
   await page.getByRole("button", { name: /^Отменить/ }).click();
   await expect(page.locator(".layer-hit")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Отменить/ })).toBeDisabled();
+});
+
+test("картинка, которой не хватило места после чтения, не сбрасывает «Повторить»", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "настройки выреза в шторке");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await holdImageLoads(page);
+  const input = page.locator(".constructor-preview input[type=file]");
+  // Обе начинают читаться на пустом холсте, место одно; первая встаёт сразу
+  await input.setInputFiles("public/portfolio/work-01.jpg");
+  await input.setInputFiles("public/portfolio/work-02.jpg");
+  await releaseImageLoads(page, 1);
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+
+  // Правка выреза и её отмена: появляется что повторить
+  await page.getByRole("button", { name: "Вырез под камеру" }).click();
+  await page.getByRole("radio", { name: "Круглый блок" }).click();
+  const redo = page.getByRole("button", { name: /^Повторить/ });
+  await page.getByRole("button", { name: /^Отменить/ }).click();
+  await expect(redo).toBeEnabled();
+
+  // Вторая дочиталась, но места нет — история не трогается
+  await releaseImageLoads(page, 2);
+  await expect(page.locator(".constructor-message")).toBeVisible();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(redo).toBeEnabled();
+  await redo.click();
+  await expect(page.getByRole("radio", { name: "Круглый блок" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
 });
 
 test("клик по вырезу на холсте раскрывает его настройки в панели", async ({ page, isMobile }) => {
