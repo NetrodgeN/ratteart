@@ -20,6 +20,8 @@ type EditorOverlayProps = {
   start: CanvasDragStart;
   /** Выбор картинки с клавиатуры: Tab до неё (фокус) или Enter / пробел */
   onSelect: (id: string) => void;
+  /** Нажатие на пустой чехол: вся его поверхность — кнопка */
+  onEmptyClick?: () => void;
 };
 
 const CORNERS = [
@@ -41,6 +43,7 @@ export default function EditorOverlay({
   pxPerMm,
   start,
   onSelect,
+  onEmptyClick,
 }: EditorOverlayProps) {
   // Ручки и обводки — постоянного размера на экране
   const handle = HANDLE_PX / pxPerMm;
@@ -67,6 +70,26 @@ export default function EditorOverlay({
           x1={0}
           x2={phone.width}
           strokeWidth={stroke}
+        />
+      )}
+
+      {/* Пустой чехол целиком — кнопка выбора файла; вырез лежит выше и нажимается сам по себе */}
+      {!layers.length && onEmptyClick && (
+        <rect
+          className="case-empty-hit"
+          width={phone.width}
+          height={phone.height}
+          rx={phone.radius}
+          tabIndex={0}
+          role="button"
+          aria-label="Выбрать картинку"
+          onClick={onEmptyClick}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onEmptyClick();
+            }
+          }}
         />
       )}
 

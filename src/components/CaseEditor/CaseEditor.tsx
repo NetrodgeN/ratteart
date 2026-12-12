@@ -34,6 +34,8 @@ type CaseEditorProps = {
   cameraLocked: boolean;
   /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
   onInteractionStart: () => void;
+  /** Нажатие на пустой чехол (картинок нет) — например, открыть выбор файла */
+  onEmptyClick?: () => void;
   svgRef?: React.Ref<SVGSVGElement>;
   className?: string;
 };
@@ -46,6 +48,7 @@ export default function CaseEditor({
   onCameraChange,
   cameraLocked,
   onInteractionStart,
+  onEmptyClick,
   svgRef,
   className,
 }: CaseEditorProps) {
@@ -108,6 +111,7 @@ export default function CaseEditor({
         pxPerMm={pxPerMm}
         start={start}
         onSelect={onSelect}
+        onEmptyClick={onEmptyClick}
       />
     </svg>
   );

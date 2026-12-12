@@ -133,17 +133,18 @@
   overflow: hidden;
 }
 
-/* Пустой чехол — место для картинки */
+/* Пустой чехол — подпись поверх; нажимают на сам чехол (.case-empty-hit), поэтому подпись прозрачна для нажатий */
 .preview-empty {
   position: absolute;
   left: 50%;
   top: 56%;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  width: min(210px, 70%);
+  gap: 8px;
+  width: min(190px, 60%);
   color: var(--muted);
   text-align: center;
+  pointer-events: none;
   transform: translate(-50%, -50%);
 }
 
@@ -151,13 +152,8 @@
   margin: 0;
 }
 
-.preview-empty-title {
-  color: var(--text);
-  font: 400 26px / 1.1 var(--sketch);
-}
-
 .preview-empty-text {
-  font: 500 13.5px / 1.4 var(--body);
+  font: 500 15px / 1.4 var(--body);
 }
 
 .preview-empty-formats {
@@ -393,8 +389,7 @@
 
   /* Инструменты картинки на телефоне — в нижнем меню, ползунки — в шторке */
   .preview-context,
-  .preview-panel,
-  .preview-empty-text {
+  .preview-panel {
     display: none;
   }
 

@@ -74,9 +74,16 @@ export default function Constructor({
   loading?: boolean;
 }) {
   const router = useRouter();
-  const { design, setDesign, remember, commit, undo, redo, canUndo, canRedo } = useDesignHistory(
-    () => initialDesign ?? defaultDesign(),
-  );
+  const {
+    design,
+    setDesign,
+    remember,
+    commit,
+    undo: undoStep,
+    redo: redoStep,
+    canUndo,
+    canRedo,
+  } = useDesignHistory(() => initialDesign ?? defaultDesign());
   /** Приветствие — только для пустого конструктора: с макетом из заказа или прошлого визита оно мешает */
   const [welcome] = useState(() => !loading && !initialDesign?.layers.length);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -91,8 +98,17 @@ export default function Constructor({
   const fileRef = useRef<HTMLInputElement>(null);
   /** Картинка, которую заменит выбранный файл («Заменить»); null — файл добавляется */
   const replaceRef = useRef<string | null>(null);
-  /** Растёт при открытии варианта: «Заменить», начатое в прошлом варианте, к новому не применяется */
-  const variantEpoch = useRef(0);
+  /** Растёт, когда макет подменяют целиком (открыт вариант, «Отменить», «Повторить»): «Заменить»,
+      начатое до этого, к подменённому макету не применяется — id картинок в вариантах совпадают */
+  const designEpoch = useRef(0);
+  const undo = useCallback(() => {
+    designEpoch.current += 1;
+    undoStep();
+  }, [undoStep]);
+  const redo = useCallback(() => {
+    designEpoch.current += 1;
+    redoStep();
+  }, [redoStep]);
 
   const { phone, camera, layers } = design;
   const selected = layers.find((layer) => layer.id === selectedId) ?? null;
@@ -205,7 +221,7 @@ export default function Constructor({
         setMessage(layersLimitHint);
         return;
       }
-      const epoch = variantEpoch.current;
+      const epoch = designEpoch.current;
       const errors: string[] = [];
       const added: Layer[] = [];
       for (const file of images.slice(0, free)) {
@@ -223,10 +239,10 @@ export default function Constructor({
       // Пока картинка читалась, макет мог измениться (вырез, другая картинка, открытый вариант) —
       // кладём её в актуальный. Ничего не поместилось — шага в истории нет (commit вернёт тот же макет)
       const next = commit((current) => {
-        // Заменяемой картинки уже нет или открыт другой вариант (id картинок в вариантах совпадают)
+        // Заменяемой картинки уже нет или макет подменили целиком (см. designEpoch)
         if (
           replaceId !== null
-          && (variantEpoch.current !== epoch || !current.layers.some(({ id }) => id === replaceId))
+          && (designEpoch.current !== epoch || !current.layers.some(({ id }) => id === replaceId))
         )
           return current;
         const rest = current.layers.filter(({ id }) => id !== replaceId);
@@ -234,6 +250,11 @@ export default function Constructor({
         return fits.length ? { ...current, layers: [...rest, ...fits] } : current;
       });
       const placed = added.filter((layer) => next.layers.includes(layer));
+      // При замене место есть всегда: ничего не встало — значит, замену отклонили
+      if (replaceId !== null && added.length && !placed.length)
+        errors.push(
+          "Макет изменился, пока картинка загружалась — выбери картинку и нажми «Заменить» ещё раз",
+        );
       // Не влезло сразу или место заняли, пока картинка читалась
       if (images.length > free || (replaceId === null && placed.length < added.length))
         errors.push(layersLimitHint);
@@ -328,7 +349,7 @@ export default function Constructor({
   };
 
   const loadVariant = (variant: Variant) => {
-    variantEpoch.current += 1;
+    designEpoch.current += 1;
     commit(variant.design);
     setSelectedId(null);
   };
@@ -559,22 +580,19 @@ export default function Constructor({
             onCameraChange={(next) => setDesign((current) => ({ ...current, camera: next }))}
             cameraLocked={cameraLocked}
             onInteractionStart={remember}
+            onEmptyClick={() => openFilePicker()}
             svgRef={svgRef}
           />
           {layers.length === 0 && (
-            <div className="preview-empty">
+            // Только подпись: нажимают на сам чехол (onEmptyClick у CaseEditor)
+            <div
+              className="preview-empty"
+              aria-hidden="true">
               <Icon
                 name="image"
                 size={34}
               />
-              <p className="preview-empty-title">Положи картинку на чехол</p>
-              <p className="preview-empty-text">Перетащи файл сюда, вставь Ctrl+V или</p>
-              <Button
-                size="sm"
-                iconStart={<Icon name="upload" />}
-                onClick={() => openFilePicker()}>
-                Выбрать файл
-              </Button>
+              <p className="preview-empty-text">Перетащи сюда картинку или нажми, чтобы выбрать</p>
               <p className="preview-empty-formats">JPG, PNG, WEBP · до 10 МБ</p>
             </div>
           )}

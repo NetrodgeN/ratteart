@@ -23,6 +23,21 @@
   cursor: move;
 }
 
+.case-empty-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.case-empty-hit:focus {
+  outline: none;
+}
+
+.case-empty-hit:focus-visible {
+  stroke: var(--select);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.5;
+}
+
 /* Выбранную картинку и так обводит рамка выделения; невыбранной в фокусе (после Escape) нужна своя */
 .layer-hit:focus {
   outline: none;

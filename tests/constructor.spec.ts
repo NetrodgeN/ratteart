@@ -4,7 +4,15 @@ import { expect, type Page, test } from "./fixtures";
 const holdImageLoads = (page: Page) =>
   page.evaluate(() => {
     const held: (() => void)[] = [];
-    Object.assign(window, { releaseImages: () => held.splice(0).forEach((run) => run()) });
+    let released = 0;
+    // Отпускает задержанные и возвращает, сколько отпущено за всё время
+    Object.assign(window, {
+      releaseImages: () => {
+        released += held.length;
+        held.splice(0).forEach((run) => run());
+        return released;
+      },
+    });
     Object.defineProperty(HTMLImageElement.prototype, "onload", {
       configurable: true,
       set(handler: () => void) {
@@ -13,17 +21,14 @@ const holdImageLoads = (page: Page) =>
     });
   });
 
-/** Отпускать задержанные картинки, пока на холсте не окажется layers картинок
+/** Отпускать задержанные картинки, пока не будут отпущены все count
     (файл мог ещё не догрузиться в <img> к первому вызову) */
-const releaseImageLoads = (page: Page, layers: number) =>
+const releaseImageLoads = (page: Page, count: number) =>
   expect
     .poll(() =>
-      page.evaluate(() => {
-        (window as unknown as { releaseImages: () => void }).releaseImages();
-        return document.querySelectorAll(".layer-hit").length;
-      }),
+      page.evaluate(() => (window as unknown as { releaseImages: () => number }).releaseImages()),
     )
-    .toBe(layers);
+    .toBe(count);
 
 test("приветствие при первом заходе: не закрывается мимо окна, второй раз не показывается", async ({
   page,
@@ -179,6 +184,23 @@ test("«Заменить» ставит новую картинку на мес�
   await expect(page.locator(".constructor-message")).toHaveCount(0);
 });
 
+test("пустой чехол целиком открывает выбор файла", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await expect(page.getByText("Перетащи сюда картинку или нажми, чтобы выбрать")).toBeVisible();
+  const surface = page.getByRole("button", { name: "Выбрать картинку" });
+  // Нажатие у нижнего края чехла, далеко от подписи и выреза. С повтором: до гидратации
+  // (и пока рабочий макет читается из браузера) нажатие ничего не открывает
+  await expect(async () => {
+    const box = (await surface.boundingBox())!;
+    const chooser = page.waitForEvent("filechooser", { timeout: 2000 });
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+    await (await chooser).setFiles("public/portfolio/work-01.jpg");
+  }).toPass();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(surface).toHaveCount(0);
+});
+
 test("картинку на холсте можно выбрать с клавиатуры", async ({ page, isMobile }) => {
   test.skip(isMobile, "на телефоне инструменты картинки в нижнем меню");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
@@ -222,9 +244,42 @@ test("картинка, дочитанная после правки вырез�
   await page.getByRole("radio", { name: "Круглый блок" }).click();
   await expect(page.locator(".layer-hit")).toHaveCount(0);
   await releaseImageLoads(page, 1);
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
   await expect(page.getByRole("radio", { name: "Круглый блок" })).toHaveAttribute(
     "aria-checked",
     "true",
+  );
+});
+
+test("«Отменить», пока читается картинка для замены, отменяет замену", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "настройки выреза в шторке");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-preview input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const image = page.locator(".preview-stage .case-canvas image").first();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  const before = await image.getAttribute("href");
+  // Шаг, который отменим: после отмены макет другой, хотя id картинки тот же
+  await page.getByRole("button", { name: "Вырез под камеру" }).click();
+  await page.getByRole("radio", { name: "Круглый блок" }).click();
+
+  await holdImageLoads(page);
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator(".image-tools").getByRole("button", { name: "Заменить" }).click();
+  await (await chooser).setFiles("public/portfolio/work-02.jpg");
+  await page.keyboard.press("Control+z");
+  await releaseImageLoads(page, 1);
+
+  await expect(page.locator(".constructor-message")).toContainText("«Заменить» ещё раз");
+  await expect(image).toHaveAttribute("href", before!);
+  await expect(page.getByRole("radio", { name: "Круглый блок" })).toHaveAttribute(
+    "aria-checked",
+    "false",
   );
 });
 
@@ -240,7 +295,8 @@ test("картинка, которой не хватило места после
   // Обе начинают читаться на пустом холсте, место одно
   await input.setInputFiles("public/portfolio/work-01.jpg");
   await input.setInputFiles("public/portfolio/work-02.jpg");
-  await releaseImageLoads(page, 1);
+  await releaseImageLoads(page, 2);
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
   // Дочитанная последней вторая не поместилась — подсказка, а выделена первая
   await expect(page.locator(".constructor-message")).toBeVisible();
   await expect(page.getByRole("toolbar", { name: "Инструменты картинки" })).toBeVisible();
