@@ -36,7 +36,7 @@ async function openWithDesign(page: Page, design: Design) {
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
   // Макет прочитан — значит, база и хранилище уже созданы приложением
-  await expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+  await expect(page.locator(".constructor-preview input[type=file]")).toBeAttached();
   await page.evaluate(
     (value) =>
       new Promise<void>((resolve, reject) => {
@@ -351,11 +351,11 @@ test("миниатюра варианта в конструкторе: без р
   });
   await page.locator(".preview-stage .layer-hit").click();
   await page
-    .locator(".constructor-aside")
+    .locator(".constructor-panel")
     .getByRole("button", { name: "Сохранить вариант" })
     .click();
 
-  const thumb = page.locator(".constructor-aside .variant svg.case-canvas");
+  const thumb = page.locator(".constructor-panel .variant svg.case-canvas");
   await expect(thumb).toHaveCount(1);
   await expect(thumb.locator("image")).toHaveCount(1);
   await expect(

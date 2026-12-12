@@ -40,7 +40,7 @@ test("щипок двумя пальцами масштабирует и вра�
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   const hit = page.locator(".layer-hit");
   await expect(hit).toHaveCount(1);
@@ -90,7 +90,7 @@ test("«Скачать превью» недоступна, пока на чех
   const download = page.getByRole("button", { name: "Скачать превью" });
   await expect(download).toBeDisabled();
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   await expect(download).toBeEnabled();
 });
@@ -102,7 +102,9 @@ test("вырез под камеру откреплён по умолчанию,
   test.skip(isMobile, "на телефоне настройки выреза в шторке");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
-  const controls = page.locator(".constructor-controls");
+  const controls = page.locator(".constructor-panel");
+  // Раздел выреза свёрнут, пока его не открыть
+  await controls.getByRole("button", { name: "Вырез под камеру" }).click();
   const pin = controls.getByRole("button", { name: "Закрепить" });
   await expect(pin).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".camera-hit")).toHaveCount(1);
@@ -122,12 +124,47 @@ test("вырез под камеру откреплён по умолчанию,
 test("на чехол можно положить только одну картинку", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
-  const input = page.locator(".constructor-controls input[type=file]");
+  const input = page.locator(".constructor-preview input[type=file]");
   await input.setInputFiles("public/portfolio/work-01.jpg");
   await expect(page.locator(".layer-hit")).toHaveCount(1);
   await input.setInputFiles("public/portfolio/work-01.jpg");
   await expect(page.locator(".constructor-message")).toContainText("только одну картинку");
   await expect(page.locator(".layer-hit")).toHaveCount(1);
+});
+
+test("«Заменить» ставит новую картинку на место выбранной", async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  await page
+    .locator(".constructor-preview input[type=file]")
+    .setInputFiles("public/portfolio/work-01.jpg");
+  const image = page.locator(".preview-stage .case-canvas image").first();
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  const before = await image.getAttribute("href");
+
+  const tools = isMobile
+    ? page.getByRole("toolbar", { name: "Инструменты конструктора" })
+    : page.locator(".image-tools");
+  const chooser = page.waitForEvent("filechooser");
+  await tools.getByRole("button", { name: "Заменить" }).click();
+  await (await chooser).setFiles("public/portfolio/work-02.jpg");
+
+  await expect(image).not.toHaveAttribute("href", before!);
+  await expect(page.locator(".layer-hit")).toHaveCount(1);
+  await expect(page.locator(".constructor-message")).toHaveCount(0);
+});
+
+test("клик по вырезу на холсте раскрывает его настройки в панели", async ({ page, isMobile }) => {
+  test.skip(isMobile, "на телефоне настройки выреза в шторке");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const toggle = page
+    .locator(".constructor-panel")
+    .getByRole("button", { name: "Вырез под камеру" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.locator(".camera-hit").click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("radiogroup", { name: "Форма выреза" })).toBeVisible();
 });
 
 test("варианты: сохранённый остаётся после перезагрузки и открывается, удалённый не возвращается", async ({
@@ -137,7 +174,7 @@ test("варианты: сохранённый остаётся после пе�
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
   // На десктопе варианты в карточке справа, на телефоне — в шторке из нижнего меню
-  const panel = isMobile ? page.locator(".variants-sheet") : page.locator(".constructor-aside");
+  const panel = isMobile ? page.locator(".variants-sheet") : page.locator(".constructor-panel");
   const openPanel = async () => {
     if (isMobile)
       await page
@@ -149,7 +186,7 @@ test("варианты: сохранённый остаётся после пе�
   const variants = panel.locator(".variant");
 
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   await expect(page.locator(".layer-hit")).toHaveCount(1);
   // На телефоне после загрузки картинка выбрана и в нижнем меню её инструменты — возвращаем общие
@@ -184,14 +221,14 @@ test("варианты: сохранённый остаётся после пе�
   await expect(variants).toHaveCount(0);
 });
 
-test("зеркало — кнопкой над превью", async ({ page, isMobile }) => {
+test("зеркало — кнопкой под чехлом", async ({ page, isMobile }) => {
   test.skip(isMobile, "на телефоне зеркало в нижнем меню");
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
-  const flip = page.locator(".preview-actions").getByRole("button", { name: "Зеркало" });
+  const flip = page.locator(".image-tools").getByRole("button", { name: "Зеркало" });
   await expect(flip).toBeEnabled();
   await flip.click();
   await expect(page.locator(".case-canvas image[transform='scale(-1 1)']").first()).toBeAttached();
@@ -205,14 +242,13 @@ test("масштаб и поворот выбранной картинки по�
   await page.goto("/constructor");
   const tools = isMobile
     ? page.getByRole("toolbar", { name: "Инструменты конструктора" })
-    : page.locator(".preview-bar");
+    : page.locator(".preview-context");
   const scaleButton = tools.getByRole("button", { name: "Масштаб" });
-  // На телефоне кнопка появляется в нижнем меню только при выбранной картинке
-  if (isMobile) await expect(scaleButton).toHaveCount(0);
-  else await expect(scaleButton).toBeDisabled();
+  // Кнопка появляется (под чехлом или в нижнем меню) только при выбранной картинке
+  await expect(scaleButton).toHaveCount(0);
 
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   const hit = page.locator(".layer-hit");
   await expect(hit).toHaveCount(1);
@@ -243,15 +279,22 @@ test("нижнее меню на телефоне: при выбранной к�
   const toolbar = page.getByRole("toolbar", { name: "Инструменты конструктора" });
   const labels = () => toolbar.getByRole("button").allInnerTexts();
   await expect(toolbar.getByRole("button", { name: "Скачать" })).toBeDisabled();
-  expect(await labels()).toEqual(["Вырез", "Фото", "Варианты", "Скачать", "Заказать"]);
+  expect(await labels()).toEqual(["Вырез", "Варианты", "Скачать", "Заказать"]);
 
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   await expect(toolbar.getByRole("button", { name: "Готово" })).toBeVisible();
-  expect(await labels()).toEqual(["Масштаб", "Поворот", "Зеркало", "Удалить", "Готово"]);
-  // Над холстом на телефоне — только «Отменить» и «Повторить»
-  await expect(page.locator(".preview-bar").getByRole("button", { name: "Зеркало" })).toBeHidden();
+  expect(await labels()).toEqual([
+    "Заменить",
+    "Масштаб",
+    "Поворот",
+    "Зеркало",
+    "Удалить",
+    "Готово",
+  ]);
+  // Под чехлом на телефоне инструментов нет — только в нижнем меню
+  await expect(page.locator(".image-tools").getByRole("button", { name: "Зеркало" })).toBeHidden();
 
   await toolbar.getByRole("button", { name: "Готово" }).click();
   await expect(toolbar.getByRole("button", { name: "Скачать" })).toBeEnabled();
@@ -289,7 +332,7 @@ const layerBox = (page: Page) =>
 
 /** Конструктор прочитал рабочий макет и доступен */
 const constructorReady = (page: Page) =>
-  expect(page.locator(".constructor-controls input[type=file]")).toBeAttached();
+  expect(page.locator(".constructor-preview input[type=file]")).toBeAttached();
 
 test("рабочий макет переживает обновление страницы, история отмены — нет", async ({
   page,
@@ -305,14 +348,14 @@ test("рабочий макет переживает обновление стр
   await expect(page.locator(".layer-hit")).toHaveCount(0);
 
   await page
-    .locator(".constructor-controls input[type=file]")
+    .locator(".constructor-preview input[type=file]")
     .setInputFiles("public/portfolio/work-01.jpg");
   await expect(page.locator(".layer-hit")).toHaveCount(1);
   // После загрузки картинка выбрана: двигаем стрелками и поворачиваем ползунком
   for (let step = 0; step < 3; step++) await page.keyboard.press("Shift+ArrowRight");
   const tools = isMobile
     ? page.getByRole("toolbar", { name: "Инструменты конструктора" })
-    : page.locator(".preview-bar");
+    : page.locator(".image-tools");
   await tools.getByRole("button", { name: "Поворот" }).click();
   await page.getByRole("slider", { name: "Поворот" }).fill("-90");
   await expect(page.locator(".layer-hit")).toHaveAttribute("transform", /rotate\(270\)/);
@@ -364,7 +407,7 @@ test("превью макета в заказе открывает его в к�
           .getByRole("toolbar", { name: "Инструменты конструктора" })
           .getByRole("button", { name: "Заказать" })
           .click()
-      : page.getByRole("button", { name: "Добавить в заказ" }).click();
+      : page.getByRole("button", { name: "Заказать с этим рисунком" }).click();
 
   // Флага constructor-welcome-seen нет: с макетом приветствие всё равно не показывается
   await page.goto("/order");
