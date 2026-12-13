@@ -266,7 +266,41 @@ test.describe("холст чехла мышью", () => {
     expect(clamped.y).toBeCloseTo(before.y - camera.y, 1);
   });
 
-  test("вспышка перетаскивается и не заходит на рамку чехла", async ({ page }) => {
+  test("вспышка, удалённая клавишей Delete посреди перетаскивания, не возвращается", async ({
+    page,
+  }) => {
+    await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
+    const { pxPerMm } = await screen(page);
+    const start = await center(page, ".flash-hit");
+    await drag(page, start, { x: start.x - 5 * pxPerMm, y: start.y + 5 * pxPerMm }, false);
+    await page.keyboard.press("Delete");
+    await expect(page.locator(".case-flash")).toHaveCount(0);
+    // Кнопка ещё зажата: движение не должно вернуть вспышку
+    await page.mouse.move(start.x - 10 * pxPerMm, start.y + 10 * pxPerMm, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator(".case-flash")).toHaveCount(0);
+  });
+
+  test("булавка посреди перетаскивания останавливает вспышку", async ({ page, isMobile }) => {
+    test.skip(isMobile, "на телефоне булавка в шторке");
+    await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
+    const { pxPerMm } = await screen(page);
+    const glass = page.locator(".flash-glass");
+    const readCx = () => glass.evaluate((circle) => Number(circle.getAttribute("cx")));
+    const start = await center(page, ".flash-hit");
+    // Нажатие на вспышку раскрывает раздел выреза с булавкой
+    await drag(page, start, { x: start.x - 5 * pxPerMm, y: start.y }, false);
+    await page.getByRole("button", { name: "Закрепить" }).dispatchEvent("click");
+    await expect(page.getByRole("button", { name: "Закреплён" })).toBeVisible();
+    const pinned = await readCx();
+    await page.mouse.move(start.x - 15 * pxPerMm, start.y, { steps: 4 });
+    await page.mouse.up();
+    expect(await readCx()).toBe(pinned);
+  });
+
+  test("вспышка перетаскивается и не заходит на рамку чехла, в том числе в углу", async ({
+    page,
+  }) => {
     await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
     const { pxPerMm } = await screen(page);
     const hit = page.locator(".flash-hit");
@@ -288,10 +322,12 @@ test.describe("холст чехла мышью", () => {
 
     const now = await center(page, ".flash-hit");
     await drag(page, now, { x: now.x - 400, y: now.y + 2000 });
-    // Рамка 3 мм + радиус 4 + бортик 1.2
+    // В угол: круг с бортиком (4 + 1.2) касается внутреннего скругления рамки (11 − 3 = 8 мм,
+    // центр дуги — 11 мм от краёв), то есть его центр в 8 − 5.2 = 2.8 мм от центра дуги
     const clamped = await readFlash();
-    expect(clamped.cx).toBeCloseTo(8.2, 1);
-    expect(clamped.cy).toBeCloseTo(phone.height - 8.2, 1);
+    expect(clamped.cx).toBeLessThan(11);
+    expect(clamped.cy).toBeGreaterThan(phone.height - 11);
+    expect(Math.hypot(clamped.cx - 11, clamped.cy - (phone.height - 11))).toBeCloseTo(2.8, 1);
   });
 });
 

@@ -10,37 +10,56 @@ const DEFAULT_DIAMETER = 7;
 const GAP = 3;
 
 const round = (value: number) => Math.round(value * 10) / 10;
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-/** Не даём вспышке выйти за пределы диаметра и на рамку чехла: отверстие в бортике бессмысленно */
+/** Не даём вспышке выйти за пределы диаметра и на рамку чехла: круг с бортиком остаётся внутри
+    скруглённого внутреннего контура рамки (как в CaseArt), в том числе в углах */
 export function clampFlash(flash: Flash, phone: PhoneSize): Flash {
-  const diameter = Math.min(Math.max(flash.diameter, FLASH_LIMITS.min), FLASH_LIMITS.max);
-  const edge = frameOf(phone) + diameter / 2 + CUTOUT_RIM;
-  return {
-    diameter,
-    cx: Math.min(Math.max(flash.cx, edge), phone.width - edge),
-    cy: Math.min(Math.max(flash.cy, edge), phone.height - edge),
+  const diameter = clamp(flash.diameter, FLASH_LIMITS.min, FLASH_LIMITS.max);
+  const frame = frameOf(phone);
+  const reach = diameter / 2 + CUTOUT_RIM;
+  // Допустимые центры — скруглённый прямоугольник: контур рамки, сжатый на reach.
+  // Если скругление контура меньше reach, углы допустимой области острые
+  const corner = Math.max(phone.radius - frame, reach);
+  const inset = frame + corner;
+  // Ближайшая точка «скелета» (контур, сжатый на радиус скругления) и расстояние от неё до центра
+  const anchor = {
+    x: clamp(flash.cx, inset, phone.width - inset),
+    y: clamp(flash.cy, inset, phone.height - inset),
   };
+  const dx = flash.cx - anchor.x;
+  const dy = flash.cy - anchor.y;
+  const distance = Math.hypot(dx, dy);
+  const allowed = corner - reach;
+  const k = distance > allowed ? allowed / distance : 1;
+  return { diameter, cx: anchor.x + dx * k, cy: anchor.y + dy * k };
 }
 
-/** Новая вспышка рядом с камерой, снаружи выреза (внутри него отверстие уже есть):
-    справа, если влезает в рамку, иначе слева, иначе под вырезом */
+/** Круг вспышки с бортиком не задевает вырез камеры с его бортиком (скругление выреза не учитываем:
+    так проверка только строже) */
+const clearOfCamera = (flash: Flash, camera: Camera) => {
+  const dx = Math.max(camera.x - flash.cx, 0, flash.cx - camera.x - camera.width);
+  const dy = Math.max(camera.y - flash.cy, 0, flash.cy - camera.y - camera.height);
+  return Math.hypot(dx, dy) >= flash.diameter / 2 + CUTOUT_RIM * 2;
+};
+
+/** Новая вспышка рядом с камерой, снаружи выреза (внутри него отверстие уже есть): справа, слева,
+    под вырезом или над ним — первое место, которое после ограничения рамкой не задевает вырез */
 export function flashPreset(camera: Camera, phone: PhoneSize): Flash {
   const r = DEFAULT_DIAMETER / 2;
   const offset = GAP + r;
   const top = camera.y + r;
-  const edge = frameOf(phone) + r + CUTOUT_RIM;
-  const inside = (cx: number) => cx >= edge && cx <= phone.width - edge;
-  const right = camera.x + camera.width + offset;
-  const left = camera.x - offset;
-  const place = inside(right)
-    ? { cx: right, cy: top }
-    : inside(left)
-      ? { cx: left, cy: top }
-      : { cx: camera.x + camera.width / 2, cy: camera.y + camera.height + offset };
-  return clampFlash(
-    { cx: round(place.cx), cy: round(place.cy), diameter: DEFAULT_DIAMETER },
-    phone,
+  const middle = camera.x + camera.width / 2;
+  const candidates = [
+    { cx: camera.x + camera.width + offset, cy: top },
+    { cx: camera.x - offset, cy: top },
+    { cx: middle, cy: camera.y + camera.height + offset },
+    { cx: middle, cy: camera.y - offset },
+  ].map(({ cx, cy }) =>
+    clampFlash({ cx: round(cx), cy: round(cy), diameter: DEFAULT_DIAMETER }, phone),
   );
+  // Места нет нигде (вырез почти во весь чехол) — вспышка ляжет на вырез, её можно сдвинуть
+  return candidates.find((flash) => clearOfCamera(flash, camera)) ?? candidates[2];
 }
 
 /** Новый диаметр с сохранением центра */

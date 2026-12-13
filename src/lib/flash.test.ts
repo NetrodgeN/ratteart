@@ -25,20 +25,25 @@ describe("flashPreset", () => {
     expect(flashPreset(camera({ x: 43 }), phone)).toEqual({ cx: 36.5, cy: 8.5, diameter: 7 });
   });
 
-  it("справа встаёт впритык к рамке, на миллиметр правее — уже слева", () => {
-    // рамка 3 + радиус 3.5 + бортик 1.2 = 7.7 мм от края до центра
-    expect(flashPreset(camera({ x: 33.8 }), phone).cx).toBe(70.3);
-    expect(flashPreset(camera({ x: 33.9 }), phone).cx).toBeCloseTo(27.4, 5);
+  it("справа, пока там помещается; у угла, где рамка сдвинула бы её на вырез, — слева", () => {
+    // 30 + 30 + зазор 3 + радиус 3.5
+    expect(flashPreset(camera({ x: 30 }), phone)).toEqual({ cx: 66.5, cy: 8.5, diameter: 7 });
+    // Справа угол рамки сдвинул бы круг вплотную к вырезу
+    expect(flashPreset(camera({ x: 33.8 }), phone)).toEqual({ cx: 27.3, cy: 8.5, diameter: 7 });
   });
 
-  it("слева встаёт впритык к рамке, иначе — под вырез", () => {
-    // Рамка 4 мм: от края до центра 8.7, вырез слева в 15.2 мм
-    const thick = { ...phone, frame: 4 };
-    expect(flashPreset(camera({ x: 15.2, width: 60 }), thick).cx).toBe(8.7);
-    expect(flashPreset(camera({ x: 15.1, width: 60 }), thick)).toMatchObject({
-      cx: 45.1,
-      cy: 41.5,
-    });
+  it("плато у нижнего края — вспышка над ним, а не внутри выреза", () => {
+    const plateau = { ...cameraPreset("plateau", phone), y: 124.4 };
+    // 124.4 − зазор 3 − радиус 3.5
+    expect(flashPreset(plateau, phone)).toEqual({ cx: 39, cy: 117.9, diameter: 7 });
+  });
+
+  it("места нет нигде — вспышка под вырезом, прижата к рамке", () => {
+    const whole = camera({ x: 0, y: 0, width: 78, height: 163.4 });
+    // Низ: 163.4 − рамка 3 − радиус 3.5 − бортик 1.2
+    const flash = flashPreset(whole, phone);
+    expect(flash.cx).toBe(39);
+    expect(flash.cy).toBeCloseTo(155.7, 5);
   });
 
   it("плато во всю ширину — вспышка под ним, по центру выреза", () => {
@@ -61,11 +66,34 @@ describe("clampFlash", () => {
     expect(clampFlash({ cx: 20, cy: 20, diameter: 99 }, phone).diameter).toBe(FLASH_LIMITS.max);
   });
 
-  it("не пускает круг с бортиком на рамку чехла", () => {
+  it("в углу держит круг с бортиком внутри скругления рамки", () => {
+    // Внутреннее скругление рамки: 11 − 3 = 8 мм, центр дуги (11, 152.4). Круг с бортиком 4 + 1.2
+    // касается дуги, когда его центр в 8 − 5.2 = 2.8 мм от центра дуги — по диагонали угла
+    const flash = clampFlash({ cx: 0, cy: phone.height, diameter: 8 }, phone);
+    expect(flash.cx).toBeCloseTo(11 - 2.8 / Math.SQRT2, 5);
+    expect(flash.cy).toBeCloseTo(152.4 + 2.8 / Math.SQRT2, 5);
+  });
+
+  it("мелкая вспышка в углу тоже не заходит на рамку", () => {
+    // Диаметр 4: центр не дальше 8 − (2 + 1.2) = 4.8 мм от центра дуги
+    const flash = clampFlash({ cx: 6.2, cy: 157.2, diameter: 4 }, phone);
+    expect(Math.hypot(flash.cx - 11, flash.cy - 152.4)).toBeCloseTo(4.8, 5);
+  });
+
+  it("скругление рамки меньше круга — угол допустимой области острый", () => {
+    const sharp = { ...phone, radius: 3 };
     // рамка 3 + радиус 4 + бортик 1.2
-    expect(clampFlash({ cx: -5, cy: 999, diameter: 8 }, phone)).toEqual({
+    expect(clampFlash({ cx: -5, cy: -5, diameter: 8 }, sharp)).toEqual({
       cx: 8.2,
-      cy: phone.height - 8.2,
+      cy: 8.2,
+      diameter: 8,
+    });
+  });
+
+  it("на прямой стороне круг упирается в рамку", () => {
+    expect(clampFlash({ cx: -5, cy: 80, diameter: 8 }, phone)).toEqual({
+      cx: 8.2,
+      cy: 80,
       diameter: 8,
     });
   });
@@ -106,9 +134,9 @@ describe("moveFlash", () => {
   });
 
   it("не выпускает за край чехла", () => {
-    expect(moveFlash(flash, { x: -100, y: -100 }, phone, 1).flash).toMatchObject({
-      cx: 8.2,
-      cy: 8.2,
-    });
+    // По диагонали в угол: 2.8 мм от центра дуги скругления (11, 11)
+    const { flash: moved } = moveFlash(flash, { x: -100, y: -100 }, phone, 1);
+    expect(moved.cx).toBeCloseTo(11 - 2.8 / Math.SQRT2, 5);
+    expect(moved.cy).toBeCloseTo(11 - 2.8 / Math.SQRT2, 5);
   });
 });

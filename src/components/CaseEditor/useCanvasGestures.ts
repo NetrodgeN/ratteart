@@ -27,6 +27,8 @@ type Options = {
   onLayersChange: (layers: Layer[]) => void;
   onCameraChange: (camera: Camera) => void;
   onFlashChange: (flash: Flash) => void;
+  /** Булавка: начатое перетаскивание выреза или вспышки обрывается */
+  cameraLocked: boolean;
   onInteractionStart: () => void;
 };
 
@@ -41,6 +43,7 @@ export function useCanvasGestures({
   onLayersChange,
   onCameraChange,
   onFlashChange,
+  cameraLocked,
   onInteractionStart,
 }: Options) {
   const { layers } = design;
@@ -160,6 +163,13 @@ export function useCanvasGestures({
       return;
     }
     if (dragPointer.current !== null && event.pointerId !== dragPointer.current) return;
+    // Пока указатель зажат, вырезы могли закрепить, а вспышку — удалить (Delete): жест устарел,
+    // иначе следующее движение вернуло бы их старое состояние
+    const cutout = current.mode === "camera" || current.mode === "flash";
+    if ((cutout && cameraLocked) || (current.mode === "flash" && !design.flash)) {
+      endDrag();
+      return;
+    }
     markMoved(current);
     const result = applyDrag(current, toSvgPoint(event), {
       phone: design.phone,

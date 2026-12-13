@@ -68,6 +68,7 @@ export default function CaseEditor({
     onLayersChange,
     onCameraChange,
     onFlashChange,
+    cameraLocked,
     onInteractionStart,
   });
 
