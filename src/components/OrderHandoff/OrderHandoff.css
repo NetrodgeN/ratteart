@@ -82,8 +82,9 @@
     animation: order-handoff-in 0.4s var(--ease-out) 1.1s both;
   }
 
-  /* Скопировали номер — он «вдавливается», как штамп под пальцем */
-  .order-handoff-number.is-copied b {
+  /* Скопировали номер — он «вдавливается», как штамп под пальцем. Анимация на обёртке,
+     а не на <b>: иначе снятие is-copied вернуло бы <b> анимацию письма и номер написался бы заново */
+  .order-handoff-number.is-copied {
     animation: order-handoff-press 0.3s var(--ease-out);
   }
 }
