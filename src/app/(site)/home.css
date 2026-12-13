@@ -342,10 +342,23 @@
     --rule: var(--on-ink-rule);
     color: var(--text);
   }
+  /* Кнопки на тёмном — как у .on-ink в globals.css */
+  .gl-hero:not(.gl-hero--solo) .btn,
+  .gl-end .btn {
+    --btn-lift: var(--btn-lift-on-ink);
+    --btn-press: var(--btn-press-on-ink);
+  }
   .gl-hero:not(.gl-hero--solo) .btn--ink,
   .gl-end .btn--ink {
     --btn-fg: var(--ink);
-    --btn-bg-hover: var(--mat);
+    --btn-hover-bg: var(--mat);
+    --btn-hover-fg: var(--ink);
+    --btn-line: var(--ink);
+    background-origin: padding-box;
+  }
+  .gl-hero:not(.gl-hero--solo) .btn--line,
+  .gl-end .btn--line {
+    --btn-hover-bg: rgba(241, 236, 227, 0.1);
   }
   .gl-hero:not(.gl-hero--solo) .gl-hero-copy a {
     pointer-events: auto;

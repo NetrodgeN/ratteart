@@ -1,6 +1,36 @@
 /* Кнопка зала: плоская, прямые углы, Nunito. Вид задаётся переменными в Button.colors.css,
    размеры — модификаторами ниже (DESIGN.md §5) */
+
+/* Длина линий, которые пробегают по тёмной кнопке при наведении (см. «Состояния») */
+@property --btn-line-top {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --btn-line-bottom {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
 .btn {
+  /* Кнопка при наведении «выдавливается» из стены: блик сверху слева, тень снизу справа.
+     При нажатии вдавливается обратно — остаётся только ближняя пара теней.
+     Блик не дальше ~14 px: иначе ложится дымкой на соседнюю кнопку */
+  --btn-lift:
+    -4px -4px 10px 0 rgba(255, 255, 255, 0.6), -2px -2px 4px 0 rgba(255, 255, 255, 0.6),
+    4px 4px 10px 0 rgba(35, 35, 43, 0.13), 2px 2px 4px 0 rgba(35, 35, 43, 0.07);
+  --btn-press: -2px -2px 4px 0 rgba(255, 255, 255, 0.6), 2px 2px 4px 0 rgba(35, 35, 43, 0.1);
+  /* На тёмном фоне белый блик смотрится грязно — там только падающая тень.
+     Тёмные блоки подключают их сами (.on-ink в globals.css, тёмные блоки главной) */
+  --btn-lift-on-ink: 4px 4px 12px 0 rgba(0, 0, 0, 0.45), 2px 2px 4px 0 rgba(0, 0, 0, 0.3);
+  --btn-press-on-ink: 1px 1px 3px 0 rgba(0, 0, 0, 0.4);
+  /* Скорость эффекта наведения: появляется за -in, уходит быстрее, за -out.
+     --btn-fx — текущая, её переключает :hover; на ней тень, контур и линии */
+  --btn-fx-in: 0.3s;
+  --btn-fx-out: 0.2s;
+  --btn-fx: var(--btn-fx-out);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -20,25 +50,82 @@
   user-select: none;
 }
 
+/* Тёмная кнопка: заливка сменяется на --btn-hover-bg (обычно прозрачная), а контур
+   перетекает в линии цвета --btn-line — по верху справа налево, по низу слева направо,
+   с той же скоростью, что и сам гаснет.
+   Отступ у иконки не меняется — иначе подпись в узкой колонке переносилась */
+.btn--ink {
+  --btn-fx-in: 0.8s;
+  --btn-fx-out: 0.4s;
+  background-image: linear-gradient(var(--btn-line) 0 0), linear-gradient(var(--btn-line) 0 0);
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-position:
+    right top,
+    left bottom;
+  background-size:
+    var(--btn-line-top) 2px,
+    var(--btn-line-bottom) 2px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .btn {
     transition:
-      background-color 0.2s var(--ease-out),
-      color 0.2s var(--ease-out),
-      gap 0.3s var(--ease-out),
-      transform 0.15s var(--ease-out);
+      /* Фон и текст меняются местами (тёмное ↔ светлое) и в середине совпадают по тону —
+         чем короче этот переход, тем меньше мгновение, когда подпись не видна */
+      background-color 0.15s var(--ease-out),
+      color 0.15s var(--ease-out),
+      border-color var(--btn-fx) ease,
+      box-shadow var(--btn-fx) ease,
+      transform 0.15s var(--ease-out),
+      --btn-line-top var(--btn-fx) ease,
+      --btn-line-bottom var(--btn-fx) ease;
   }
 }
 
-/* Состояния */
+/* Уменьшенное движение: линии не бегут, фон и текст переключаются сразу (плавная смена
+   прошла бы через тон, где подпись не видна); контур и тень гаснут коротко и мягко */
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition:
+      border-color 0.15s linear,
+      box-shadow 0.15s linear;
+  }
+}
+
+/* Состояния. Фокус с клавиатуры выглядит как наведение — плюс обычная рамка фокуса */
+.btn:focus-visible:not(:disabled) {
+  --btn-fx: var(--btn-fx-in);
+  background-color: var(--btn-hover-bg);
+  color: var(--btn-hover-fg);
+  box-shadow: var(--btn-lift);
+}
+
+.btn--ink:focus-visible:not(:disabled) {
+  --btn-line-top: 100%;
+  --btn-line-bottom: 100%;
+  border-color: transparent;
+}
+
 @media (hover: hover) {
-  .btn:hover {
-    gap: 0.85em;
-    background: var(--btn-bg-hover);
+  .btn:hover:not(:disabled) {
+    --btn-fx: var(--btn-fx-in);
+    background-color: var(--btn-hover-bg);
+    color: var(--btn-hover-fg);
+    box-shadow: var(--btn-lift);
+  }
+
+  .btn--ink:hover:not(:disabled) {
+    --btn-line-top: 100%;
+    --btn-line-bottom: 100%;
+    border-color: transparent;
   }
 }
 
-.btn:active {
+/* Нажатие откликается сразу, без медленной скорости наведения */
+.btn:active:not(:disabled) {
+  --btn-fx: 0.1s;
+  box-shadow: var(--btn-press);
   transform: translateY(1px);
 }
 
@@ -82,8 +169,4 @@
   --btn-px: 0px;
   --btn-font: 20px;
   width: var(--btn-height);
-}
-
-.btn--icon:hover {
-  gap: 0.6em;
 }

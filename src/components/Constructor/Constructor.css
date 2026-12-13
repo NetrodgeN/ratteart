@@ -248,12 +248,6 @@
   text-align: center;
 }
 
-.order-cta-note {
-  margin: 0;
-  color: var(--muted);
-  font: 500 13px / 1.4 var(--body);
-}
-
 /* --- Варианты --- */
 
 .variants-list {
@@ -335,22 +329,29 @@
   display: none;
 }
 
-/* Планшет: панель уходит под холст — слева настройки, справа заказ */
+/* Планшет: панель остаётся справа, но уже — холсту нужно место */
 @media (max-width: 1024px) {
   .constructor {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "preview" "panel";
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 20px;
   }
 
-  .constructor-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+  /* Инструменты картинки в строку с подписями шире холста — иконка над подписью,
+     как в нижнем меню на телефоне (ConstructorToolbar) */
+  .preview-context {
+    min-height: 56px;
   }
 
-  /* Кнопки заказа — вровень с первой линией раздела слева */
-  .order-cta {
-    padding-top: 15px;
+  .image-tools button {
+    flex-direction: column;
+    gap: 3px;
+    min-width: 56px;
+    padding: 5px 6px;
+    font: 600 12px / 1.1 var(--body);
+  }
+
+  .image-tools button svg {
+    font-size: 19px;
   }
 }
 
@@ -360,6 +361,7 @@
   .constructor {
     flex: 1;
     min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: "preview";
     align-items: stretch;

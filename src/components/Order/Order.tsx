@@ -63,7 +63,16 @@ const IDEA_MAX = 3000;
 /** С этой длины под идеей виден счётчик: иначе на лимите ввод обрывается молча */
 const IDEA_COUNTER_FROM = 2500;
 
-const initialState: OrderState = { status: "idle" };
+/** Ответ сервера плюс имя из формы: экран успеха обращается по имени, а черновик к тому времени очищен */
+type SentState = OrderState & { name?: string };
+
+const initialState: SentState = { status: "idle" };
+
+/** Как обратиться на экране успеха: первое слово имени, без фамилии */
+const firstName = (formData: FormData) => {
+  const name = formData.get("name");
+  return typeof name === "string" ? name.trim().split(/\s+/)[0].slice(0, 30) : "";
+};
 
 /** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем.
     productGone — по ссылке пришли за чехлом, которого на витрине уже нет:
@@ -110,7 +119,7 @@ export default function Order({
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
   const [state, formAction, pending] = useActionState(
-    async (prev: OrderState, formData: FormData): Promise<OrderState> => {
+    async (prev: SentState, formData: FormData): Promise<SentState> => {
       if (design) {
         try {
           await appendDesign(formData, design, svgRef.current);
@@ -149,6 +158,7 @@ export default function Order({
         clearOrderDraft();
         void referencesStore.clear();
         constructorDraftStore.clear();
+        return { ...result, name: firstName(formData) };
       }
       return result;
     },
@@ -195,8 +205,9 @@ export default function Order({
             ? "Макет готов!"
             : "Какой чехол нарисовать?";
 
+  const thanks = state.status === "success" && state.name ? `Спасибо, ${state.name}!` : "Спасибо!";
   const lead = sent ? (
-    `Спасибо! Я получила ${product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.`
+    `${thanks} Я получила ${product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.`
   ) : productGone ? (
     <>
       {productGone === "taken" ? "Его забронировали или купили." : "Возможно, ссылка устарела."}{" "}

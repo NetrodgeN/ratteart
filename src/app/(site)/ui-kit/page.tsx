@@ -50,6 +50,30 @@ export default function UiKit() {
         </section>
 
         <section>
+          <h2>Button · на тёмном</h2>
+          <div className="ui-kit-dark on-ink">
+            {buttonColors.map((color) => (
+              <div
+                className="ui-kit-row"
+                key={color}>
+                <Button
+                  color={color}
+                  size="sm">
+                  Лавка
+                </Button>
+                <Button color={color}>Лавка</Button>
+                <Button
+                  color={color}
+                  size="lg"
+                  iconEnd={<Icon name="arrowRight" />}>
+                  Лавка
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section>
           <h2>Button · размеры</h2>
           <div className="ui-kit-row">
             {buttonSizes
