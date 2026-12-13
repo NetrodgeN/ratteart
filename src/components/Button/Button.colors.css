@@ -1,16 +1,20 @@
 /* Виды кнопки зала (DESIGN.md §5).
    ink — тёмная, главное действие экрана (одна на экран); line — контурная, всё остальное.
-   --btn-bg — заливка, --btn-bg-hover — заливка при наведении, --btn-fg — текст, --btn-border — контур */
+   --btn-bg — заливка, --btn-fg — текст, --btn-border — контур;
+   при наведении: --btn-hover-bg — заливка, --btn-hover-fg — текст, --btn-line — бегущие линии */
 .btn--ink {
   --btn-bg: var(--text);
-  --btn-bg-hover: #3a3a46;
   --btn-fg: var(--wall);
   --btn-border: var(--text);
+  --btn-hover-bg: transparent;
+  --btn-hover-fg: var(--btn-border);
+  --btn-line: var(--btn-border);
 }
 
 .btn--line {
   --btn-bg: transparent;
-  --btn-bg-hover: rgba(35, 35, 43, 0.07);
   --btn-fg: var(--text);
   --btn-border: var(--text);
+  --btn-hover-bg: var(--btn-bg);
+  --btn-hover-fg: var(--btn-fg);
 }

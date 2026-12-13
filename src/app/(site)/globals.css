@@ -46,9 +46,22 @@
   background-color: var(--ink);
   color: var(--text);
 }
+/* Кнопки на тёмном: светлая не становится прозрачной — по светлой заливке бегут тёмные линии;
+   тень без белого блика; контурной — лёгкая подсветка, тень на тёмном почти не видна */
+.on-ink .btn {
+  --btn-lift: var(--btn-lift-on-ink);
+  --btn-press: var(--btn-press-on-ink);
+}
 .on-ink .btn--ink {
   --btn-fg: var(--ink);
-  --btn-bg-hover: var(--mat);
+  --btn-hover-bg: var(--mat);
+  --btn-hover-fg: var(--ink);
+  --btn-line: var(--ink);
+  /* Линии внутри заливки, а не по краю: по краю тёмная линия сливается с тёмным фоном */
+  background-origin: padding-box;
+}
+.on-ink .btn--line {
+  --btn-hover-bg: rgba(241, 236, 227, 0.1);
 }
 
 * {
