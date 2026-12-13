@@ -703,11 +703,6 @@ export default function Constructor({
             disabled={!canExport}>
             Скачать превью
           </Button>
-          <p className="order-cta-note">
-            {layers.length
-              ? "Дальше выберешь модель телефона и уровень росписи"
-              : "Сначала положи картинку на чехол"}
-          </p>
         </div>
       </aside>
 
