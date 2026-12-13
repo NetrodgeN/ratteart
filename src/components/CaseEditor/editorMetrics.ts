@@ -10,3 +10,5 @@ export const PAD_TOP_PX = ROTATE_OFFSET_PX + HANDLE_PX + 6;
 export const PAD_PX = HANDLE_PX + 10;
 /** Примагничивание к осям чехла */
 export const SNAP_PX = 6;
+/** Радиус области захвата вспышки на экране не меньше, px: сама вспышка мельче пальца */
+export const FLASH_HIT_PX = 16;

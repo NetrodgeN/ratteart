@@ -9,12 +9,14 @@ import {
   type Point,
   resizeAnchor,
 } from "@/lib/canvasGeometry";
-import type { Camera, CaseDesign, Layer } from "@/lib/caseDesign";
+import type { Camera, CaseDesign, Flash, Layer } from "@/lib/caseDesign";
 import { applyDrag, type Drag, type PointerDrag } from "./dragModes";
 import { SNAP_PX } from "./editorMetrics";
 
 /** selectedId для выделенного выреза под камеру */
 export const CAMERA_ID = "camera";
+/** selectedId для выделенной вспышки */
+export const FLASH_ID = "flash";
 
 type Options = {
   svgRef: RefObject<SVGSVGElement | null>;
@@ -24,6 +26,7 @@ type Options = {
   onSelect: (id: string | null) => void;
   onLayersChange: (layers: Layer[]) => void;
   onCameraChange: (camera: Camera) => void;
+  onFlashChange: (flash: Flash) => void;
   onInteractionStart: () => void;
 };
 
@@ -37,6 +40,7 @@ export function useCanvasGestures({
   onSelect,
   onLayersChange,
   onCameraChange,
+  onFlashChange,
   onInteractionStart,
 }: Options) {
   const { layers } = design;
@@ -106,6 +110,8 @@ export function useCanvasGestures({
         camera: design.camera,
         moved: false,
       })),
+    flash: (event: React.PointerEvent, flash: Flash) =>
+      begin(event, FLASH_ID, (point) => ({ mode: "flash", start: point, flash, moved: false })),
   };
 
   /** Начать (или продолжить с другой парой пальцев) щипок от текущего положения первых двух пальцев */
@@ -133,7 +139,7 @@ export function useCanvasGestures({
     event.stopPropagation();
     if (pointers.current.size > 2) return;
     const current = drag.current;
-    const id = current && current.mode !== "camera" ? current.layer.id : selectedId;
+    const id = current && "layer" in current ? current.layer.id : selectedId;
     const layer = layers.find((item) => item.id === id);
     if (!layer) return;
     svgRef.current?.setPointerCapture(event.pointerId);
@@ -162,6 +168,7 @@ export function useCanvasGestures({
     });
     setGuides(result.guides);
     if ("camera" in result) onCameraChange(result.camera);
+    else if ("flash" in result) onFlashChange(result.flash);
     else changeLayer(result.layer);
   };
 
@@ -189,7 +196,7 @@ export function useCanvasGestures({
 
   const svgHandlers = {
     onPointerDownCapture,
-    // Нажатие мимо картинок и выреза снимает выделение
+    // Нажатие мимо картинок и вырезов снимает выделение
     onPointerDown: () => onSelect(null),
     onPointerMove,
     onPointerUp: onPointerEnd,

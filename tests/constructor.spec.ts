@@ -156,6 +156,46 @@ test("вырез под камеру откреплён по умолчанию,
   await expect(controls.locator("input[type=range]").first()).toBeDisabled();
 });
 
+test("вспышка: добавляется рядом с вырезом, убирается Delete, возвращается отменой, закрепляется булавкой", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  // На десктопе — раздел выреза в панели, на телефоне — шторка «Вырез» из нижнего меню
+  const controls = isMobile
+    ? page.locator(".bottom-sheet.is-open")
+    : page.locator(".constructor-panel");
+  if (isMobile)
+    await page
+      .getByRole("toolbar", { name: "Инструменты конструктора" })
+      .getByRole("button", { name: "Вырез" })
+      .click();
+  else await controls.getByRole("button", { name: "Вырез под камеру" }).click();
+
+  const toggle = controls.getByRole("button", { name: "Вспышка", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".flash-hit")).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".flash-hit")).toHaveCount(1);
+  // Новая вспышка сразу выделена
+  await expect(page.locator(".selection-box")).toHaveCount(1);
+  if (!isMobile) await expect(controls.getByText("Диаметр вспышки")).toBeVisible();
+
+  await page.keyboard.press("Delete");
+  await expect(page.locator(".flash-hit")).toHaveCount(0);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.locator(".flash-hit")).toHaveCount(1);
+
+  await controls.getByRole("button", { name: "Закрепить" }).click();
+  await expect(page.locator(".flash-hit")).toHaveCount(0);
+  await expect(toggle).toBeDisabled();
+});
+
 test("на чехол можно положить только одну картинку", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
   await page.goto("/constructor");
