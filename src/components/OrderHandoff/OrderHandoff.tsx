@@ -8,13 +8,13 @@ import { useBrowserValue } from "@/lib/useBrowserValue";
 import "./OrderHandoff.css";
 
 /** Через сколько после заявки сами открываем Telegram: успеть увидеть, что заявка ушла, и номер */
-const TELEGRAM_REDIRECT_MS = 2000;
+const TELEGRAM_REDIRECT_MS = 4000;
 
 /** Буфер обмена есть только в secure context */
 const hasClipboard = () => Boolean(navigator.clipboard);
 
 /**
- * После заявки клиент сразу пишет Соне в Telegram: через 2 секунды открываем личку с номером заказа в новой вкладке —
+ * После заявки клиент сразу пишет Соне в Telegram: через 4 секунд открываем личку с номером заказа в новой вкладке —
  * сайт с номером заявки остаётся открытым. Вкладку без клика браузер может заблокировать (клик по «Отправить»
  * к этому времени уже «остыл»): тогда просим нажать кнопку. Общий для формы заказа и будущей корзины.
  * Номер с «скопировать» и кнопка остаются на случай, если Telegram не открылся или не подставил текст
@@ -59,11 +59,20 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
 
   return (
     <div className="order-handoff">
-      {/* Стикер с номером, приклеенный на лист */}
+      {/* Этикетка с номером: Соня выводит его от руки, подчёркивает мазком и подписывает записку */}
       <div className="order-handoff-tag">
         <span>Номер заявки</span>
         <div>
-          <b>№{orderId}</b>
+          <span className={copied ? "order-handoff-number is-copied" : "order-handoff-number"}>
+            <b>№{orderId}</b>
+            {/* Мазок кисти, как в шкале сложности на «Ценах»: с нажимом слева и сходом на нет справа */}
+            <svg
+              viewBox="0 0 22 10"
+              preserveAspectRatio="none"
+              aria-hidden="true">
+              <path d="M1.4 6.9C3.6 4.2 9.4 2.4 20 2.2c.9 0 1.2 1.1.4 1.4C15.6 5.3 9.4 7.4 3 8.6 1.6 8.9.7 7.8 1.4 6.9z" />
+            </svg>
+          </span>
           {canCopy && (
             <Button
               color="line"
@@ -78,6 +87,9 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
           role="status">
           {copied ? "Номер скопирован" : ""}
         </span>
+        <p className="order-handoff-note">
+          Уже не терпится взяться за кисть! <span>— Соня</span>
+        </p>
       </div>
 
       <h3>{blocked ? "Открой Telegram" : "Открываю Telegram…"}</h3>
