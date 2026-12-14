@@ -27,7 +27,11 @@ export default async function PricesPage() {
         total={<PriceFormula />}
       />
       <WallNote action={<UnsureLevelOrderButton />}>
-        <p>Не знаешь, какой уровень твой? Пришли референс в&nbsp;заявке — я&nbsp;оценю сама.</p>
+        {/* По предложению на строку: на широком экране две строки, а не три */}
+        <p className="wall-note-line">Затрудняешься с&nbsp;определением уровня сложности?</p>
+        <p className="wall-note-line">
+          Пришли референс в&nbsp;заявке&nbsp;— я&nbsp;оценю и&nbsp;отвечу.
+        </p>
       </WallNote>
     </>
   );

@@ -15,8 +15,18 @@
   text-wrap: balance;
 }
 
+/* Абзац-строка: предложение целиком в строку, пока помещается рядом с кнопкой.
+   Абзацы вплотную — читаются как одна реплика в две строки */
+.wall-note-text p.wall-note-line {
+  max-width: none;
+}
+
 .wall-note-text p + p {
   margin-top: 8px;
+}
+
+.wall-note-text p.wall-note-line + p.wall-note-line {
+  margin-top: 0;
 }
 
 @media (max-width: 680px) {
