@@ -40,8 +40,10 @@ type PendingMove = { point: Point; shift: boolean };
 /* Указатель на холсте: перетаскивание одним пальцем или мышью (режимы — dragModes.ts) и щипок двумя пальцами.
    Возвращает обработчики для <svg>, функции начала перетаскивания для ручек и направляющие примагничивания.
    Движения копятся и применяются не чаще кадра экрана (requestAnimationFrame): мышь присылает pointermove
-   чаще, а каждое изменение перерисовывает конструктор. Перед отпусканием, новым пальцем и концом жеста
-   отложенное движение применяется сразу — иначе «Отменить» и щипок взяли бы не ту позицию. */
+   чаще, а каждое изменение перерисовывает конструктор. Первое движение жеста применяется сразу: оно
+   запоминает шаг для «Отменить», и Ctrl+Z или Delete до кадра видят этот шаг. Перед отпусканием, новым
+   пальцем и концом жеста отложенное движение тоже применяется сразу — иначе «Отменить» и щипок взяли бы
+   не ту позицию. */
 export function useCanvasGestures({
   svgRef,
   design,
@@ -207,6 +209,11 @@ export function useCanvasGestures({
       endDrag();
       return;
     }
+    // Картинку удалили (Delete), пока указатель зажат: шаг истории для неё не нужен
+    if ("layer" in current && !now.design.layers.some((layer) => layer.id === current.layer.id)) {
+      endDrag();
+      return;
+    }
     if (current.mode === "pinch") {
       const [a, b] = [...pointers.current.values()];
       if (!b) return;
@@ -266,6 +273,10 @@ export function useCanvasGestures({
     )
       return;
     pending.current = { point: toSvgPoint(event), shift: event.shiftKey };
+    if (!current.moved) {
+      applyPending();
+      return;
+    }
     frame.current ??= requestAnimationFrame(() => {
       frame.current = null;
       applyPending();

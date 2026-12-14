@@ -205,6 +205,40 @@ test.describe("холст чехла мышью", () => {
     expect(await readLayer(page)).toEqual(before);
   });
 
+  test("Ctrl+Z до первого кадра перетаскивания отменяет само перетаскивание, а не прошлый шаг", async ({
+    page,
+  }) => {
+    await openWithDesign(page, small);
+    await page.locator(".layer-hit").click();
+    await page.keyboard.press("ArrowRight");
+    const nudged = await readLayer(page);
+    const start = await center(page, ".layer-hit");
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+
+    await drag(page, start, { x: start.x + 40, y: start.y - 30 }, false);
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => readLayer(page)).toEqual(nudged);
+    await page.mouse.up();
+    expect(await readLayer(page)).toEqual(nudged);
+  });
+
+  test("Delete до первого кадра перетаскивания отменяется одним Ctrl+Z", async ({ page }) => {
+    await openWithDesign(page, small);
+    const start = await center(page, ".layer-hit");
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+
+    await drag(page, start, { x: start.x + 40, y: start.y - 30 }, false);
+    await page.keyboard.press("Delete");
+    await page.mouse.up();
+    await expect(page.locator(".layer-hit")).toHaveCount(0);
+    await page.keyboard.press("Control+z");
+    await expect(page.locator(".layer-hit")).toHaveCount(1);
+  });
+
   test("центр картинки примагничивается к центру чехла, направляющие видны только во время перетаскивания", async ({
     page,
   }) => {
