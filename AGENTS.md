@@ -56,6 +56,7 @@ Component styles live in plain CSS next to the component. Global CSS and variabl
 - Unit tests: `pnpm test:unit` (Vitest) next to the code; Playwright specs stay in `tests/`. Pure logic: `src/**/*.test.ts` (node). Canvas and image encoding: `src/**/*.browser.test.ts` (Browser Mode, Chromium + WebKit; needs `pnpm exec playwright install webkit`). Playwright's WebKit on Windows encodes WebP, unlike Safari: tests emulate the no-WebP path themselves. `pnpm test:coverage`; `pnpm test:mutation` (Stryker) mutates only files listed in `mutate` in `stryker.config.mjs`. Add a module there together with its tests. Report: `reports/mutation/index.html`.
 - Specs import `test`/`expect` from `./fixtures`, not `@playwright/test`: it hides the Next dev overlay indicator, which covers the mobile constructor toolbar and intercepts clicks.
 - Locally run with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). Otherwise `HTTP_PROXY` makes Playwright miss the running dev server, start a second one and fail with `EADDRINUSE :::8443`.
+- Second worktree in parallel: set `DEV_PORT=8444` in its `.env` (Playwright reads it) and run `pnpm exec next dev -p 8444`; make its `media/` a junction to the main checkout's `media/`. The DB stays shared: the `E2E ` cleanup deletes the other run's orders, so never run e2e in both at once.
 - If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.
 
 <!-- BEGIN:nextjs-agent-rules -->
