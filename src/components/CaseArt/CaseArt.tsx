@@ -1,6 +1,8 @@
-import { type CaseDesign, frameOf } from "@/lib/caseDesign";
+import { type CaseDesign, CUTOUT_RIM, frameOf } from "@/lib/caseDesign";
 import CameraBlock from "./CameraBlock";
 import CameraRect, { CAMERA_RIM } from "./CameraRect";
+import FlashBlock from "./FlashBlock";
+import FlashCircle from "./FlashCircle";
 import LayerImage, { layerTransform } from "./LayerImage";
 import "./CaseArt.css";
 
@@ -12,9 +14,9 @@ type CaseArtProps = {
   outlineWidth: number;
 };
 
-/** Сам чехол, как он попадёт в PNG: основа, картинки внутри рамки, бортик, вырез под камеру и контур */
+/** Сам чехол, как он попадёт в PNG: основа, картинки внутри рамки, бортик, вырезы под камеру и вспышку, контур */
 export default function CaseArt({
-  design: { phone, camera, layers },
+  design: { phone, camera, layers, flash },
   maskId,
   outlineWidth,
 }: CaseArtProps) {
@@ -22,7 +24,7 @@ export default function CaseArt({
   return (
     <>
       <defs>
-        {/* Белое — где картинку видно: чехол минус вырез под камеру с бортиком */}
+        {/* Белое — где картинку видно: чехол минус вырезы под камеру и вспышку с бортиком */}
         <mask
           id={maskId}
           maskUnits="userSpaceOnUse"
@@ -43,6 +45,13 @@ export default function CaseArt({
             grow={CAMERA_RIM}
             className="mask-hole"
           />
+          {flash && (
+            <FlashCircle
+              flash={flash}
+              grow={CUTOUT_RIM}
+              className="mask-hole"
+            />
+          )}
         </mask>
       </defs>
 
@@ -77,6 +86,8 @@ export default function CaseArt({
       )}
 
       <CameraBlock camera={camera} />
+      {/* После камеры: вспышка, сдвинутая на блок камеры, видна поверх него */}
+      {flash && <FlashBlock flash={flash} />}
 
       <rect
         className="case-outline"

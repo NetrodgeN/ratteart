@@ -1,19 +1,23 @@
 "use client";
 
 import type { Guides } from "@/lib/canvasGeometry";
-import type { Camera, Layer, PhoneSize } from "@/lib/caseDesign";
+import type { Camera, Flash, Layer, PhoneSize } from "@/lib/caseDesign";
 import { NO_EXPORT } from "@/lib/exportCasePng";
 import CameraRect, { CAMERA_RIM } from "@/components/CaseArt/CameraRect";
-import { HANDLE_PX, ROTATE_OFFSET_PX } from "./editorMetrics";
+import FlashCircle from "@/components/CaseArt/FlashCircle";
+import { FLASH_HIT_PX, HANDLE_PX, ROTATE_OFFSET_PX } from "./editorMetrics";
 import { layerTransform } from "@/components/CaseArt/LayerImage";
 import type { CanvasDragStart } from "./useCanvasGestures";
 
 type EditorOverlayProps = {
   phone: PhoneSize;
   camera: Camera;
+  flash: Flash | undefined;
   layers: Layer[];
   selected: Layer | undefined;
   cameraSelected: boolean;
+  flashSelected: boolean;
+  /** Булавка: вырезы под камеру и вспышку не схватить */
   cameraLocked: boolean;
   guides: Guides;
   pxPerMm: number;
@@ -35,9 +39,11 @@ const CORNERS = [
 export default function EditorOverlay({
   phone,
   camera,
+  flash,
   layers,
   selected,
   cameraSelected,
+  flashSelected,
   cameraLocked,
   guides,
   pxPerMm,
@@ -126,6 +132,25 @@ export default function EditorOverlay({
           grow={CAMERA_RIM}
           className="camera-hit"
           onPointerDown={start.camera}
+        />
+      )}
+      {/* Вспышка над вырезом камеры: она мелкая, и её можно схватить, даже когда она внутри выреза.
+          Область захвата не меньше FLASH_HIT_PX — под палец */}
+      {flash && !cameraLocked && (
+        <FlashCircle
+          flash={flash}
+          grow={Math.max(CAMERA_RIM, FLASH_HIT_PX / pxPerMm - flash.diameter / 2)}
+          className="flash-hit"
+          onPointerDown={(event) => start.flash(event, flash)}
+        />
+      )}
+      {flash && flashSelected && !cameraLocked && (
+        <FlashCircle
+          flash={flash}
+          grow={CAMERA_RIM + 4 / pxPerMm}
+          className="selection-box"
+          strokeWidth={stroke}
+          strokeDasharray={dash}
         />
       )}
       {cameraSelected && !cameraLocked && (

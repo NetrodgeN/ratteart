@@ -29,7 +29,12 @@ const layer = (place: {
   ...place,
 });
 
-type Design = { phone: typeof phone; camera: typeof camera; layers: ReturnType<typeof layer>[] };
+type Design = {
+  phone: typeof phone;
+  camera: typeof camera;
+  layers: ReturnType<typeof layer>[];
+  flash?: { cx: number; cy: number; diameter: number };
+};
 
 /** Конструктор с заданным рабочим макетом: пишем его в IndexedDB (как автосохранение) и перезагружаем страницу */
 async function openWithDesign(page: Page, design: Design) {
@@ -260,6 +265,70 @@ test.describe("холст чехла мышью", () => {
     expect(clamped.x).toBeCloseTo(before.x - camera.x, 1);
     expect(clamped.y).toBeCloseTo(before.y - camera.y, 1);
   });
+
+  test("вспышка, удалённая клавишей Delete посреди перетаскивания, не возвращается", async ({
+    page,
+  }) => {
+    await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
+    const { pxPerMm } = await screen(page);
+    const start = await center(page, ".flash-hit");
+    await drag(page, start, { x: start.x - 5 * pxPerMm, y: start.y + 5 * pxPerMm }, false);
+    await page.keyboard.press("Delete");
+    await expect(page.locator(".case-flash")).toHaveCount(0);
+    // Кнопка ещё зажата: движение не должно вернуть вспышку
+    await page.mouse.move(start.x - 10 * pxPerMm, start.y + 10 * pxPerMm, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator(".case-flash")).toHaveCount(0);
+  });
+
+  test("булавка посреди перетаскивания останавливает вспышку", async ({ page, isMobile }) => {
+    test.skip(isMobile, "на телефоне булавка в шторке");
+    await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
+    const { pxPerMm } = await screen(page);
+    const glass = page.locator(".flash-glass");
+    const readCx = () => glass.evaluate((circle) => Number(circle.getAttribute("cx")));
+    const start = await center(page, ".flash-hit");
+    // Нажатие на вспышку раскрывает раздел выреза с булавкой
+    await drag(page, start, { x: start.x - 5 * pxPerMm, y: start.y }, false);
+    await page.getByRole("button", { name: "Закрепить" }).dispatchEvent("click");
+    await expect(page.getByRole("button", { name: "Закреплён" })).toBeVisible();
+    const pinned = await readCx();
+    await page.mouse.move(start.x - 15 * pxPerMm, start.y, { steps: 4 });
+    await page.mouse.up();
+    expect(await readCx()).toBe(pinned);
+  });
+
+  test("вспышка перетаскивается и не заходит на рамку чехла, в том числе в углу", async ({
+    page,
+  }) => {
+    await openWithDesign(page, { ...small, flash: { cx: 60, cy: 60, diameter: 8 } });
+    const { pxPerMm } = await screen(page);
+    const hit = page.locator(".flash-hit");
+    const readFlash = () =>
+      hit.evaluate((circle) => ({
+        cx: Number(circle.getAttribute("cx")),
+        cy: Number(circle.getAttribute("cy")),
+      }));
+    const start = await center(page, ".flash-hit");
+
+    // Не к оси чехла: там вспышка примагничивается
+    await drag(page, start, { x: start.x - 6 * pxPerMm, y: start.y + 10 * pxPerMm });
+    // Выделена вспышка, а не картинка: рамка без ручек
+    await expect(page.locator(".selection-box")).toHaveCount(1);
+    await expect(page.locator(".handle")).toHaveCount(0);
+    const moved = await readFlash();
+    expect(moved.cx).toBeCloseTo(54, 0);
+    expect(moved.cy).toBeCloseTo(70, 0);
+
+    const now = await center(page, ".flash-hit");
+    await drag(page, now, { x: now.x - 400, y: now.y + 2000 });
+    // В угол: круг с бортиком (4 + 1.2) касается внутреннего скругления рамки (11 − 3 = 8 мм,
+    // центр дуги — 11 мм от краёв), то есть его центр в 8 − 5.2 = 2.8 мм от центра дуги
+    const clamped = await readFlash();
+    expect(clamped.cx).toBeLessThan(11);
+    expect(clamped.cy).toBeGreaterThan(phone.height - 11);
+    expect(Math.hypot(clamped.cx - 11, clamped.cy - (phone.height - 11))).toBeCloseTo(2.8, 1);
+  });
 });
 
 test("превью в PNG: картинка внутри чехла, вырез под камеру не закрашен, фон чехла на месте", async ({
@@ -317,6 +386,48 @@ test("превью в PNG: картинка внутри чехла, вырез 
   // Низ чехла без картинки: светлый непрозрачный фон (.case-base), а не прозрачность
   expect(result.empty[3]).toBe(255);
   expect(Math.min(...result.empty.slice(0, 3))).toBeGreaterThan(200);
+});
+
+test("превью в PNG: вспышка вырезает картинку под собой", async ({ page, isMobile }) => {
+  const flash = { cx: 60, cy: 20, diameter: 8 };
+  // Картинка закрывает весь верх чехла вместе со вспышкой
+  await openWithDesign(page, {
+    phone,
+    camera,
+    flash,
+    layers: [layer({ cx: 39, cy: 50, width: 78, height: 100 })],
+  });
+
+  const downloading = page.waitForEvent("download");
+  if (isMobile)
+    await page
+      .getByRole("toolbar", { name: "Инструменты конструктора" })
+      .getByRole("button", { name: "Скачать" })
+      .click();
+  else await page.getByRole("button", { name: "Скачать превью" }).click();
+  const png = await readFile(await (await downloading).path());
+
+  // Экспорт — 10 px на мм: центр вспышки и картинка рядом с ней
+  const result = await page.evaluate(
+    async ({ base64, points }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixel = ([x, y]: number[]) => [...context.getImageData(x, y, 1, 1).data];
+      return { flash: pixel(points.flash), image: pixel(points.image) };
+    },
+    { base64: png.toString("base64"), points: { flash: [600, 200], image: [600, 500] } },
+  );
+
+  expect(result.image).toEqual([255, 0, 0, 255]);
+  // Вспышка светлая и не красная: картинка под ней вырезана
+  expect(result.flash[1]).toBeGreaterThan(200);
+  expect(result.flash[3]).toBe(255);
 });
 
 test("миниатюра макета в заказе: без ручек и областей захвата, картинка на месте", async ({

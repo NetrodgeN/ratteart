@@ -40,10 +40,19 @@ export type Layer = {
   flipX: boolean;
 };
 
+/** Круглый вырез под вспышку: центр и диаметр */
+export type Flash = {
+  cx: number;
+  cy: number;
+  diameter: number;
+};
+
 export type CaseDesign = {
   phone: PhoneSize;
   camera: Camera;
   layers: Layer[];
+  /** Нет поля — вспышки нет (так же читаются макеты, сохранённые до её появления) */
+  flash?: Flash;
 };
 
 export type PhonePreset = {
@@ -78,6 +87,9 @@ export const cameraShapes: { shape: CameraShape; label: string }[] = [
   { shape: "bar", label: "Горизонтальная полоса" },
   { shape: "circle", label: "Круглый блок" },
 ];
+
+/** Бортик вокруг вырезов под камеру и вспышку, мм */
+export const CUTOUT_RIM = 1.2;
 
 /** Рамка чехла не тоньше 3 мм для всех размеров телефона */
 export const FRAME_LIMITS = { min: 3, max: 8 };

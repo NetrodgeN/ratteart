@@ -3,11 +3,11 @@
 import { useId, useImperativeHandle, useRef } from "react";
 import CaseArt from "@/components/CaseArt/CaseArt";
 import LayerImage, { layerTransform } from "@/components/CaseArt/LayerImage";
-import type { Camera, CaseDesign, Layer } from "@/lib/caseDesign";
+import type { Camera, CaseDesign, Flash, Layer } from "@/lib/caseDesign";
 import { NO_EXPORT } from "@/lib/exportCasePng";
 import EditorOverlay from "./EditorOverlay";
 import { PAD_PX, PAD_TOP_PX } from "./editorMetrics";
-import { CAMERA_ID, useCanvasGestures } from "./useCanvasGestures";
+import { CAMERA_ID, FLASH_ID, useCanvasGestures } from "./useCanvasGestures";
 import { usePxPerMm } from "./usePxPerMm";
 import "./CaseEditor.css";
 
@@ -15,22 +15,24 @@ import "./CaseEditor.css";
    - CaseArt — сам чехол (то, что попадёт в PNG, см. src/lib/exportCasePng.ts);
    - EditorOverlay — ручки, рамки и области захвата;
    - useCanvasGestures — мышь и пальцы: картинки таскают, масштабируют за углы (Shift — без пропорций),
-     вращают за верхнюю ручку (Shift — шаг 15°), двумя пальцами щипком; вырез под камеру тоже таскают.
+     вращают за верхнюю ручку (Shift — шаг 15°), двумя пальцами щипком; вырезы под камеру и вспышку тоже таскают.
      Режимы перетаскивания — dragModes.ts, геометрия — src/lib/canvasGeometry.ts.
    Миниатюра без редактора — CasePreview. */
 
-export { CAMERA_ID };
+export { CAMERA_ID, FLASH_ID };
 
 type CaseEditorProps = {
   design: CaseDesign;
-  /** id выделенной картинки или CAMERA_ID */
+  /** id выделенной картинки, CAMERA_ID или FLASH_ID */
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Живое изменение слоёв во время перетаскивания */
   onLayersChange: (layers: Layer[]) => void;
   /** Живое перемещение выреза под камеру */
   onCameraChange: (camera: Camera) => void;
-  /** Закреплённый вырез нельзя схватить: клик проходит к картинкам под ним */
+  /** Живое перемещение вспышки */
+  onFlashChange: (flash: Flash) => void;
+  /** Закреплённые вырез и вспышку нельзя схватить: клик проходит к картинкам под ними */
   cameraLocked: boolean;
   /** Вызывается один раз в начале каждого изменения мышью — чтобы сохранить шаг для «Отменить» */
   onInteractionStart: () => void;
@@ -46,13 +48,14 @@ export default function CaseEditor({
   onSelect,
   onLayersChange,
   onCameraChange,
+  onFlashChange,
   cameraLocked,
   onInteractionStart,
   onEmptyClick,
   svgRef,
   className,
 }: CaseEditorProps) {
-  const { phone, camera, layers } = design;
+  const { phone, camera, layers, flash } = design;
   const maskId = `case-mask-${useId().replace(/:/g, "")}`;
   const ownRef = useRef<SVGSVGElement>(null);
   const pxPerMm = usePxPerMm(ownRef, phone);
@@ -64,6 +67,8 @@ export default function CaseEditor({
     onSelect,
     onLayersChange,
     onCameraChange,
+    onFlashChange,
+    cameraLocked,
     onInteractionStart,
   });
 
@@ -103,9 +108,11 @@ export default function CaseEditor({
       <EditorOverlay
         phone={phone}
         camera={camera}
+        flash={flash}
         layers={layers}
         selected={selected}
         cameraSelected={selectedId === CAMERA_ID}
+        flashSelected={selectedId === FLASH_ID}
         cameraLocked={cameraLocked}
         guides={guides}
         pxPerMm={pxPerMm}

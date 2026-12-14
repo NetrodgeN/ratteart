@@ -7,12 +7,14 @@ import Button from "@/components/Button/Button";
 import CameraLock from "@/components/CameraLock/CameraLock";
 import CameraShapePicker from "@/components/CameraShapePicker/CameraShapePicker";
 import CameraSizeFields from "@/components/CameraSizeFields/CameraSizeFields";
-import CaseEditor, { CAMERA_ID } from "@/components/CaseEditor/CaseEditor";
+import CaseEditor, { CAMERA_ID, FLASH_ID } from "@/components/CaseEditor/CaseEditor";
 import CasePreview from "@/components/CasePreview/CasePreview";
 import ConstructorToolbar, {
   type ToolbarTool,
 } from "@/components/ConstructorToolbar/ConstructorToolbar";
 import ConstructorWelcome from "@/components/ConstructorWelcome/ConstructorWelcome";
+import FlashSizeField from "@/components/FlashSizeField/FlashSizeField";
+import FlashToggle from "@/components/FlashToggle/FlashToggle";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
 import PanelSection from "@/components/PanelSection/PanelSection";
@@ -26,6 +28,7 @@ import {
   clampCamera,
   createId,
   defaultDesign,
+  type Flash,
   flipLayer,
   type Layer,
   type LayerTransform,
@@ -40,6 +43,7 @@ import {
 } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
 import { exportCasePng } from "@/lib/exportCasePng";
+import { clampFlash, flashPreset } from "@/lib/flash";
 import { useBrowserStore } from "@/lib/useBrowserStore";
 import { useDesignHistory } from "@/lib/useDesignHistory";
 import "./Constructor.css";
@@ -112,7 +116,7 @@ export default function Constructor({
     redoStep();
   }, [redoStep]);
 
-  const { phone, camera, layers } = design;
+  const { phone, camera, layers, flash } = design;
   const selected = layers.find((layer) => layer.id === selectedId) ?? null;
   /** Масштаб и поворот открыты, только пока выбрана картинка */
   const layerTool = selected && (sheet === "scale" || sheet === "rotate") ? sheet : null;
@@ -189,9 +193,22 @@ export default function Constructor({
     setDesign({ ...design, camera: clampCamera(next, phone) });
   };
 
+  /** Булавка закрепляет и вырез, и вспышку */
   const toggleCameraLock = (locked: boolean) => {
     setCameraLocked(locked);
-    if (locked) setSelectedId((current) => (current === CAMERA_ID ? null : current));
+    if (locked)
+      setSelectedId((current) => (current === CAMERA_ID || current === FLASH_ID ? null : current));
+  };
+
+  /** Новая вспышка встаёт рядом с вырезом и сразу выделена: её видно и можно двигать стрелками */
+  const toggleFlash = (on: boolean) => {
+    commit({ ...design, flash: on ? flashPreset(camera, phone) : undefined });
+    setSelectedId(on ? FLASH_ID : null);
+  };
+
+  /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
+  const changeFlash = (next: Flash) => {
+    setDesign({ ...design, flash: next });
   };
 
   const openFilePicker = (replaceId: string | null = null) => {
@@ -202,10 +219,10 @@ export default function Constructor({
   const toggleSection = (name: Section) =>
     setSection((current) => (current === name ? null : name));
 
-  /** Клик по вырезу на холсте раскрывает его настройки в панели */
+  /** Клик по вырезу или вспышке на холсте раскрывает их настройки в панели */
   const select = (id: string | null) => {
     setSelectedId(id);
-    if (id === CAMERA_ID) setSection("camera");
+    if (id === CAMERA_ID || id === FLASH_ID) setSection("camera");
   };
 
   /* --- Картинки: файл, перетаскивание на холст, вставка из буфера --- */
@@ -291,6 +308,11 @@ export default function Constructor({
       } else if (ctrl && (key === "y" || (key === "z" && event.shiftKey))) {
         event.preventDefault();
         redo();
+      } else if (selectedId === FLASH_ID && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        if (cameraLocked || !design.flash) return;
+        commit({ ...design, flash: undefined });
+        setSelectedId(null);
       } else if (
         selectedId
         && selectedId !== CAMERA_ID
@@ -311,6 +333,15 @@ export default function Constructor({
           commit({
             ...design,
             camera: clampCamera({ ...camera, x: camera.x + dx, y: camera.y + dy }, design.phone),
+          });
+          return;
+        }
+        if (selectedId === FLASH_ID) {
+          const { flash } = design;
+          if (cameraLocked || !flash) return;
+          commit({
+            ...design,
+            flash: clampFlash({ ...flash, cx: flash.cx + dx, cy: flash.cy + dy }, design.phone),
           });
           return;
         }
@@ -408,6 +439,22 @@ export default function Constructor({
       disabled={cameraLocked}
       onStart={remember}
       onChange={changeCamera}
+    />
+  );
+  const flashToggle = (
+    <FlashToggle
+      on={Boolean(flash)}
+      disabled={cameraLocked}
+      onChange={toggleFlash}
+    />
+  );
+  const flashSizeField = flash && (
+    <FlashSizeField
+      flash={flash}
+      phone={phone}
+      disabled={cameraLocked}
+      onStart={remember}
+      onChange={changeFlash}
     />
   );
   const toggleSheet = (name: Sheet) => setSheet((current) => (current === name ? null : name));
@@ -528,9 +575,14 @@ export default function Constructor({
   );
 
   const shapeLabel = cameraShapes.find(({ shape }) => shape === camera.shape)?.label;
-  const cameraSummary = `${shapeLabel} · ${mm(camera.width)} × ${mm(camera.height)} мм · ${
-    cameraLocked ? "закреплён" : "не закреплён"
-  }`;
+  const cameraSummary = [
+    shapeLabel,
+    `${mm(camera.width)} × ${mm(camera.height)} мм`,
+    flash && `вспышка ${mm(flash.diameter)} мм`,
+    cameraLocked ? "закреплён" : "не закреплён",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div
@@ -589,6 +641,7 @@ export default function Constructor({
             onSelect={select}
             onLayersChange={(next) => setDesign((current) => ({ ...current, layers: next }))}
             onCameraChange={(next) => setDesign((current) => ({ ...current, camera: next }))}
+            onFlashChange={(next) => setDesign((current) => ({ ...current, flash: next }))}
             cameraLocked={cameraLocked}
             onInteractionStart={remember}
             onEmptyClick={() => openFilePicker()}
@@ -674,6 +727,8 @@ export default function Constructor({
             {cameraShapePicker}
             <div className="constructor-ranges">{cameraSizeFields}</div>
             {cameraLock}
+            {flashToggle}
+            {flashSizeField && <div className="constructor-ranges">{flashSizeField}</div>}
           </PanelSection>
 
           <PanelSection
@@ -714,9 +769,15 @@ export default function Constructor({
           title="Вырез под камеру"
           open={sheet === "camera"}
           onClose={() => setSheet(null)}
-          more={cameraSizeFields}>
+          more={
+            <>
+              {cameraSizeFields}
+              {flashSizeField}
+            </>
+          }>
           {cameraLock}
           {cameraShapePicker}
+          {flashToggle}
         </BottomSheet>
         <BottomSheet
           title="Масштаб"

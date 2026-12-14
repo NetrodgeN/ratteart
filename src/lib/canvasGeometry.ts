@@ -2,7 +2,8 @@
    Единицы — миллиметры холста, углы — градусы по часовой. Ничего не знают про DOM и React,
    поэтому их же можно звать из кнопок и клавиатуры. */
 
-import { type Camera, clampCamera, type Layer, type PhoneSize } from "@/lib/caseDesign";
+import { type Camera, clampCamera, type Flash, type Layer, type PhoneSize } from "@/lib/caseDesign";
+import { clampFlash } from "@/lib/flash";
 
 export type Point = { x: number; y: number };
 /** Какие направляющие показать: x — вертикальная ось чехла, y — горизонтальная */
@@ -57,6 +58,22 @@ export function moveCamera(
   const snapX = Math.abs(x + base.width / 2 - phone.width / 2) < snap;
   if (snapX) x = phone.width / 2 - base.width / 2;
   return { camera: clampCamera({ ...base, x, y }, phone), guides: { x: snapX, y: false } };
+}
+
+/** Сдвиг выреза под вспышку; центр примагничивается к вертикальной оси чехла, вырез не выходит за край */
+export function moveFlash(
+  base: Flash,
+  delta: Point,
+  phone: PhoneSize,
+  snap: number,
+): { flash: Flash; guides: Guides } {
+  let cx = base.cx + delta.x;
+  const snapX = Math.abs(cx - phone.width / 2) < snap;
+  if (snapX) cx = phone.width / 2;
+  return {
+    flash: clampFlash({ ...base, cx, cy: base.cy + delta.y }, phone),
+    guides: { x: snapX, y: false },
+  };
 }
 
 /** Поворот за ручку над картинкой: ручка смотрит на point. step — шаг 15° (Shift) */

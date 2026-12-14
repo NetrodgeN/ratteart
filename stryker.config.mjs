@@ -21,6 +21,7 @@ export default {
     "src/lib/zoomView.ts",
     "src/lib/mosaic.ts",
     "src/lib/swipe.ts",
+    "src/lib/flash.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],

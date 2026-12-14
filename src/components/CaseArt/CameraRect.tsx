@@ -1,7 +1,7 @@
-import type { Camera } from "@/lib/caseDesign";
+import { type Camera, CUTOUT_RIM } from "@/lib/caseDesign";
 
 /** Бортик вокруг выреза под камеру, мм */
-export const CAMERA_RIM = 1.2;
+export const CAMERA_RIM = CUTOUT_RIM;
 
 /** Прямоугольник выреза под камеру, расширенный на grow мм: для маски, бортика, захвата и рамки выделения */
 export default function CameraRect({
