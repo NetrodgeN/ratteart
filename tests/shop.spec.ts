@@ -34,6 +34,10 @@ test("покупка готового чехла: заявка с чехлом, 
     await card.getByRole("button", { name: `Рассмотреть «${title}»` }).click();
     const preview = page.getByRole("dialog", { name: title });
     await expect(preview).toContainText("iPhone E2E · 1 234 ₽");
+    // Только этот экземпляр: листать к другим чехлам нельзя
+    await expect(preview.getByRole("button", { name: "Следующее фото" })).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await expect(preview).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(preview).toHaveCount(0);
 

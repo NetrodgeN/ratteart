@@ -22,6 +22,7 @@ export default {
     "src/lib/mosaic.ts",
     "src/lib/swipe.ts",
     "src/lib/flash.ts",
+    "src/lib/productOrder.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],
