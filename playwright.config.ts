@@ -2,11 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Браузер открывает localhost: dev-сервер Next отдаёт JS только своему origin, на 127.0.0.1 страница не гидрируется.
 // Проверка запуска сервера идёт из Node, а он резолвит localhost в ::1, где dev-сервер не слушает, — поэтому 127.0.0.1
-const baseURL = "http://localhost:8443";
-const serverURL = "http://127.0.0.1:8443";
-
-// TEST_ADMIN_* для проверки заказов через API Payload
+// TEST_ADMIN_* для проверки заказов через API Payload; DEV_PORT — свой порт для второго worktree
 process.loadEnvFile(".env");
+const port = process.env.DEV_PORT ?? "8443";
+const baseURL = `http://localhost:${port}`;
+const serverURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests",
@@ -27,7 +27,7 @@ export default defineConfig({
   ],
   // Если dev-сервер уже запущен (pnpm dev) — тесты используют его
   webServer: {
-    command: "pnpm dev",
+    command: `pnpm exec next dev -p ${port}`,
     url: serverURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
