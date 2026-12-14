@@ -42,6 +42,9 @@ const namedFile = (blob: Blob, name: string) => {
 
 /** Добавляет к форме макет: JSON без картинок, сами картинки файлами и PNG-превью */
 async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGElement | null) {
+  // PNG запускаем первым: exportCasePng клонирует SVG синхронно, пока предпросмотр ещё показывает
+  // этот же design. После await другая вкладка может приложить другой макет, и PNG разошёлся бы с JSON
+  const preview = svg ? exportCasePng(svg, design) : null;
   const sources = [...new Set(design.layers.map((layer) => layer.src))];
   for (const [index, src] of sources.entries()) {
     formData.append("sources", namedFile(await (await fetch(src)).blob(), `source-${index + 1}`));
@@ -51,11 +54,8 @@ async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGE
     src: `source:${sources.indexOf(src)}`,
   }));
   formData.set("design", JSON.stringify({ ...design, layers }));
-  if (svg) {
-    formData.set(
-      "preview",
-      new File([await exportCasePng(svg, design)], "preview.png", { type: "image/png" }),
-    );
+  if (preview) {
+    formData.set("preview", new File([await preview], "preview.png", { type: "image/png" }));
   }
 }
 
