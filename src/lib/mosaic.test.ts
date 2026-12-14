@@ -26,14 +26,14 @@ describe("numberCells", () => {
 });
 
 describe("mosaicSlots", () => {
-  it("по 6 ячеек на блок, имена с единицы", () => {
-    expect(mosaicSlots(["a"])).toEqual(["slot1", "slot2", "slot3", "slot4", "slot5", "slot6"]);
-    expect(mosaicSlots(["a", "b"])).toHaveLength(12);
+  it("по 5 ячеек на блок, имена с единицы", () => {
+    expect(mosaicSlots(["a"])).toEqual(["slot1", "slot2", "slot3", "slot4", "slot5"]);
+    expect(mosaicSlots(["a", "a"])).toHaveLength(10);
   });
 });
 
 describe("MOSAIC_LAYOUTS", () => {
-  /** Ячейки сетки 7×8, которые занимает grid-area «r1 / c1 / r2 / c2» */
+  /** Ячейки сетки 3×4, которые занимает grid-area «r1 / c1 / r2 / c2» */
   const cellsOf = (area: string) => {
     const [r1, c1, r2, c2] = area.split("/").map(Number);
     const cells: string[] = [];
@@ -43,11 +43,11 @@ describe("MOSAIC_LAYOUTS", () => {
   };
 
   it.each(Object.entries(MOSAIC_LAYOUTS))(
-    "раскладка %s покрывает сетку 7×8 без наложений",
+    "раскладка %s покрывает сетку 3×4 без наложений",
     (_, areas) => {
       const cells = areas.flatMap(cellsOf);
       expect(new Set(cells).size).toBe(cells.length);
-      expect(cells).toHaveLength(7 * 8);
+      expect(cells).toHaveLength(3 * 4);
     },
   );
 });
