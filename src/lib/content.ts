@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
 import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
+import { byShopStatus } from "@/lib/productOrder";
 import type { Media, Portfolio } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
@@ -220,7 +221,8 @@ const toProduct = (doc: {
   };
 };
 
-/** Готовые чехлы для витрины — только отмеченные «Показывать на сайте» */
+/** Готовые чехлы для витрины — только отмеченные «Показывать на сайте».
+    Сначала в наличии, потом забронированные, в конце проданные (src/lib/productOrder.ts) */
 export const getProducts = cache(async (): Promise<Product[]> => {
   const { docs } = await (
     await payload()
@@ -231,7 +233,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
     limit: 200,
     depth: 1,
   });
-  return docs.map(toProduct);
+  return byShopStatus(docs.map(toProduct));
 });
 
 /** Один чехол для формы заказа (/order?product=id). Скрытый или несуществующий — undefined */
