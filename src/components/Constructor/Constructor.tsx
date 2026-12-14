@@ -107,14 +107,21 @@ export default function Constructor({
   /** Растёт, когда макет подменяют целиком (открыт вариант, «Отменить», «Повторить»): «Заменить»,
       начатое до этого, к подменённому макету не применяется — id картинок в вариантах совпадают */
   const designEpoch = useRef(0);
+  /** То же поколение для холста: жест, начатый до подмены макета, обрывается (useCanvasGestures) —
+      иначе отложенное движение вернуло бы картинку туда, откуда её только что откатили */
+  const [designGeneration, setDesignGeneration] = useState(0);
+  const replaceDesign = useCallback(() => {
+    designEpoch.current += 1;
+    setDesignGeneration((value) => value + 1);
+  }, []);
   const undo = useCallback(() => {
-    designEpoch.current += 1;
+    replaceDesign();
     undoStep();
-  }, [undoStep]);
+  }, [replaceDesign, undoStep]);
   const redo = useCallback(() => {
-    designEpoch.current += 1;
+    replaceDesign();
     redoStep();
-  }, [redoStep]);
+  }, [replaceDesign, redoStep]);
 
   const { phone, camera, layers, flash } = design;
   const selected = layers.find((layer) => layer.id === selectedId) ?? null;
@@ -391,7 +398,7 @@ export default function Constructor({
   };
 
   const loadVariant = (variant: Variant) => {
-    designEpoch.current += 1;
+    replaceDesign();
     commit(variant.design);
     setSelectedId(null);
   };
@@ -637,6 +644,7 @@ export default function Constructor({
         <div className="preview-stage">
           <CaseEditor
             design={design}
+            designGeneration={designGeneration}
             selectedId={selectedId}
             onSelect={select}
             onLayersChange={(next) => setDesign((current) => ({ ...current, layers: next }))}

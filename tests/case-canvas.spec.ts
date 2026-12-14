@@ -160,6 +160,51 @@ test.describe("холст чехла мышью", () => {
     expect(await readLayer(page)).toEqual(before);
   });
 
+  test("движение перед отпусканием не теряется, даже если кадр экрана ещё не наступил", async ({
+    page,
+  }) => {
+    await openWithDesign(page, small);
+    const before = await readLayer(page);
+    const { pxPerMm } = await screen(page);
+    const start = await center(page, ".layer-hit");
+    // Движения применяются раз в кадр: без кадров до отпускания доживает только отложенное движение
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+
+    await drag(page, start, { x: start.x + 40, y: start.y - 30 });
+    const after = await readLayer(page);
+    expect(after.cx - before.cx).toBeCloseTo(40 / pxPerMm, 1);
+    expect(after.cy - before.cy).toBeCloseTo(-30 / pxPerMm, 1);
+
+    await undo(page);
+    expect(await readLayer(page)).toEqual(before);
+    await page.getByRole("button", { name: "Повторить (Ctrl+Y)" }).click();
+    expect(await readLayer(page)).toEqual(after);
+  });
+
+  test("«Отменить» во время перетаскивания обрывает его: отложенное и следующие движения картинку не двигают", async ({
+    page,
+  }) => {
+    await openWithDesign(page, small);
+    const before = await readLayer(page);
+    const start = await center(page, ".layer-hit");
+
+    await drag(page, start, { x: start.x + 40, y: start.y - 30 }, false);
+    await expect.poll(async () => (await readLayer(page)).cx).not.toBe(before.cx);
+    // Следующее движение остаётся отложенным: кадров больше нет
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+    await page.mouse.move(start.x + 60, start.y - 50, { steps: 2 });
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => readLayer(page)).toEqual(before);
+
+    await page.mouse.move(start.x + 80, start.y - 70, { steps: 2 });
+    await page.mouse.up();
+    expect(await readLayer(page)).toEqual(before);
+  });
+
   test("центр картинки примагничивается к центру чехла, направляющие видны только во время перетаскивания", async ({
     page,
   }) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   type Guides,
   NO_GUIDES,
@@ -21,6 +21,8 @@ export const FLASH_ID = "flash";
 type Options = {
   svgRef: RefObject<SVGSVGElement | null>;
   design: CaseDesign;
+  /** Растёт, когда макет подменяют целиком: жест, начатый раньше, обрывается */
+  designGeneration: number;
   selectedId: string | null;
   pxPerMm: number;
   onSelect: (id: string | null) => void;
@@ -32,11 +34,18 @@ type Options = {
   onInteractionStart: () => void;
 };
 
+/** Последнее движение, ещё не применённое к макету (применяется раз в кадр экрана) */
+type PendingMove = { point: Point; shift: boolean };
+
 /* Указатель на холсте: перетаскивание одним пальцем или мышью (режимы — dragModes.ts) и щипок двумя пальцами.
-   Возвращает обработчики для <svg>, функции начала перетаскивания для ручек и направляющие примагничивания. */
+   Возвращает обработчики для <svg>, функции начала перетаскивания для ручек и направляющие примагничивания.
+   Движения копятся и применяются не чаще кадра экрана (requestAnimationFrame): мышь присылает pointermove
+   чаще, а каждое изменение перерисовывает конструктор. Перед отпусканием, новым пальцем и концом жеста
+   отложенное движение применяется сразу — иначе «Отменить» и щипок взяли бы не ту позицию. */
 export function useCanvasGestures({
   svgRef,
   design,
+  designGeneration,
   selectedId,
   pxPerMm,
   onSelect,
@@ -46,13 +55,46 @@ export function useCanvasGestures({
   cameraLocked,
   onInteractionStart,
 }: Options) {
-  const { layers } = design;
   const drag = useRef<Drag | null>(null);
   /** Пальцы (и мышь), нажатые на холсте: pointerId → точка в мм */
   const pointers = useRef(new Map<number, Point>());
   /** Палец, который ведёт обычное перетаскивание, — движения других пальцев его не сбивают */
   const dragPointer = useRef<number | null>(null);
   const [guides, setGuides] = useState<Guides>(NO_GUIDES);
+  const pending = useRef<PendingMove | null>(null);
+  /** Поколение макета, в котором начат жест */
+  const gestureGeneration = useRef(designGeneration);
+  const frame = useRef<number | null>(null);
+  /* Свежие пропсы для кадра, который применяет движение. design ещё и сразу обновляется своими
+     изменениями: следующий шаг в том же обработчике (щипок после отложенного движения) видит их до рендера */
+  const live = useRef({
+    design,
+    designGeneration,
+    pxPerMm,
+    cameraLocked,
+    onLayersChange,
+    onCameraChange,
+    onFlashChange,
+    onInteractionStart,
+  });
+  useLayoutEffect(() => {
+    live.current = {
+      design,
+      designGeneration,
+      pxPerMm,
+      cameraLocked,
+      onLayersChange,
+      onCameraChange,
+      onFlashChange,
+      onInteractionStart,
+    };
+  });
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   // iOS Safari: щипок по холсту не должен масштабировать страницу. touch-action: none (CaseEditor.css)
   // Safari соблюдает не всегда, поэтому гасим и его собственные gesture-события
@@ -71,14 +113,28 @@ export function useCanvasGestures({
     return { x: point.x, y: point.y };
   };
 
-  const changeLayer = (next: Layer) =>
-    onLayersChange(layers.map((layer) => (layer.id === next.id ? next : layer)));
+  const changeLayer = (next: Layer) => {
+    const current = live.current;
+    const layers = current.design.layers.map((layer) => (layer.id === next.id ? next : layer));
+    current.design = { ...current.design, layers };
+    current.onLayersChange(layers);
+  };
+
+  const changeCamera = (camera: Camera) => {
+    live.current.design = { ...live.current.design, camera };
+    live.current.onCameraChange(camera);
+  };
+
+  const changeFlash = (flash: Flash) => {
+    live.current.design = { ...live.current.design, flash };
+    live.current.onFlashChange(flash);
+  };
 
   /** Первое движение перетаскивания запоминает шаг для «Отменить» */
   const markMoved = (current: Drag) => {
     if (current.moved) return;
     current.moved = true;
-    onInteractionStart();
+    live.current.onInteractionStart();
   };
 
   /** Нажатие на картинку, ручку или вырез: выделяем его и ведём перетаскивание этим указателем */
@@ -87,6 +143,7 @@ export function useCanvasGestures({
     event.stopPropagation();
     onSelect(id);
     svgRef.current?.setPointerCapture(event.pointerId);
+    gestureGeneration.current = live.current.designGeneration;
     dragPointer.current = event.pointerId;
     drag.current = make(toSvgPoint(event));
   };
@@ -129,11 +186,56 @@ export function useCanvasGestures({
   const endDrag = () => {
     drag.current = null;
     dragPointer.current = null;
+    pending.current = null;
     setGuides(NO_GUIDES);
+  };
+
+  /** Применить отложенное движение сейчас (из кадра или перед сменой жеста). Читает только ref'ы:
+      кадр вызывает функцию из прошлого рендера */
+  const applyPending = () => {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
+    const move = pending.current;
+    pending.current = null;
+    const current = drag.current;
+    if (!move || !current) return;
+    const now = live.current;
+    // Пока указатель зажат, макет подменили («Отменить», «Повторить», вариант): жест устарел
+    if (now.designGeneration !== gestureGeneration.current) {
+      endDrag();
+      return;
+    }
+    if (current.mode === "pinch") {
+      const [a, b] = [...pointers.current.values()];
+      if (!b) return;
+      markMoved(current);
+      changeLayer(pinchLayer(current.layer, current.pinch, a, b));
+      return;
+    }
+    // Пока указатель зажат, вырезы могли закрепить, а вспышку — удалить (Delete): жест устарел,
+    // иначе следующее движение вернуло бы их старое состояние
+    const cutout = current.mode === "camera" || current.mode === "flash";
+    if ((cutout && now.cameraLocked) || (current.mode === "flash" && !now.design.flash)) {
+      endDrag();
+      return;
+    }
+    markMoved(current);
+    const result = applyDrag(current, move.point, {
+      phone: now.design.phone,
+      snap: SNAP_PX / now.pxPerMm,
+      shift: move.shift,
+    });
+    setGuides(result.guides);
+    if ("camera" in result) changeCamera(result.camera);
+    else if ("flash" in result) changeFlash(result.flash);
+    else changeLayer(result.layer);
   };
 
   // Захват на всём холсте раньше обработчиков картинок и ручек: второй палец начинает щипок
   const onPointerDownCapture = (event: React.PointerEvent) => {
+    applyPending();
     // Первое касание новой серии: забываем пальцы, чей pointerup потерялся (iOS при системных жестах)
     if (event.isPrimary) pointers.current.clear();
     pointers.current.set(event.pointerId, toSvgPoint(event));
@@ -143,10 +245,11 @@ export function useCanvasGestures({
     if (pointers.current.size > 2) return;
     const current = drag.current;
     const id = current && "layer" in current ? current.layer.id : selectedId;
-    const layer = layers.find((item) => item.id === id);
+    const layer = live.current.design.layers.find((item) => item.id === id);
     if (!layer) return;
     svgRef.current?.setPointerCapture(event.pointerId);
     onSelect(layer.id);
+    if (!current) gestureGeneration.current = live.current.designGeneration;
     startPinch(layer, current?.moved ?? false);
   };
 
@@ -155,42 +258,31 @@ export function useCanvasGestures({
       pointers.current.set(event.pointerId, toSvgPoint(event));
     const current = drag.current;
     if (!current) return;
-    if (current.mode === "pinch") {
-      const [a, b] = [...pointers.current.values()];
-      if (!b) return;
-      markMoved(current);
-      changeLayer(pinchLayer(current.layer, current.pinch, a, b));
+    // Щипок берёт точки пальцев из pointers, обычное перетаскивание — только свой указатель
+    if (
+      current.mode !== "pinch"
+      && dragPointer.current !== null
+      && event.pointerId !== dragPointer.current
+    )
       return;
-    }
-    if (dragPointer.current !== null && event.pointerId !== dragPointer.current) return;
-    // Пока указатель зажат, вырезы могли закрепить, а вспышку — удалить (Delete): жест устарел,
-    // иначе следующее движение вернуло бы их старое состояние
-    const cutout = current.mode === "camera" || current.mode === "flash";
-    if ((cutout && cameraLocked) || (current.mode === "flash" && !design.flash)) {
-      endDrag();
-      return;
-    }
-    markMoved(current);
-    const result = applyDrag(current, toSvgPoint(event), {
-      phone: design.phone,
-      snap: SNAP_PX / pxPerMm,
-      shift: event.shiftKey,
+    pending.current = { point: toSvgPoint(event), shift: event.shiftKey };
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      applyPending();
     });
-    setGuides(result.guides);
-    if ("camera" in result) onCameraChange(result.camera);
-    else if ("flash" in result) onFlashChange(result.flash);
-    else changeLayer(result.layer);
   };
 
   // pointerup и pointercancel (iOS присылает cancel, когда жест забирает система)
   const onPointerEnd = (event: React.PointerEvent) => {
+    // Последнее движение перед отпусканием не теряем: от него зависят шаг «Повторить» и продолжение щипка
+    applyPending();
     pointers.current.delete(event.pointerId);
     const current = drag.current;
     if (current?.mode !== "pinch") {
       if (dragPointer.current === null || event.pointerId === dragPointer.current) endDrag();
       return;
     }
-    const layer = layers.find((item) => item.id === current.layer.id);
+    const layer = live.current.design.layers.find((item) => item.id === current.layer.id);
     const rest = [...pointers.current.entries()];
     if (layer && rest.length >= 2) {
       startPinch(layer, current.moved);

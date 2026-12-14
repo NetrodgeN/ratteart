@@ -23,6 +23,8 @@ export { CAMERA_ID, FLASH_ID };
 
 type CaseEditorProps = {
   design: CaseDesign;
+  /** Растёт, когда макет подменяют целиком («Отменить», «Повторить», вариант): начатый жест обрывается */
+  designGeneration: number;
   /** id выделенной картинки, CAMERA_ID или FLASH_ID */
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -44,6 +46,7 @@ type CaseEditorProps = {
 
 export default function CaseEditor({
   design,
+  designGeneration,
   selectedId,
   onSelect,
   onLayersChange,
@@ -62,6 +65,7 @@ export default function CaseEditor({
   const { guides, start, svgHandlers } = useCanvasGestures({
     svgRef: ownRef,
     design,
+    designGeneration,
     selectedId,
     pxPerMm,
     onSelect,
