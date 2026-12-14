@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import CaseArt from "@/components/CaseArt/CaseArt";
 import type { CaseDesign } from "@/lib/caseDesign";
 
@@ -13,7 +13,7 @@ type CasePreviewProps = {
 };
 
 /** Миниатюра чехла: только картинка, без ручек и обработчиков. Редактор — CaseEditor */
-export default function CasePreview({ design, svgRef, className }: CasePreviewProps) {
+function CasePreview({ design, svgRef, className }: CasePreviewProps) {
   const { phone } = design;
   const maskId = `case-mask-${useId().replace(/:/g, "")}`;
   return (
@@ -31,3 +31,7 @@ export default function CasePreview({ design, svgRef, className }: CasePreviewPr
     </svg>
   );
 }
+
+/* memo: перетаскивание на холсте перерисовывает конструктор каждый кадр, а макеты вариантов при этом
+   те же объекты — миниатюры (на слабых телефонах заметно) не перерисовываются */
+export default memo(CasePreview);
