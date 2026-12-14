@@ -1,9 +1,11 @@
 /* Пять строк карточки (работа, название, цена, признаки, заказ) — общие для всех трёх через subgrid:
    цены и «Заказать» стоят на одной линии, даже если название переносится или признаков больше */
+/* margin-top — место для ярлыка «Популярный выбор» над «Средним», чтобы не прилипал к заголовку */
 .levels-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: clamp(24px, 4vw, 56px);
+  margin-top: 24px;
 }
 
 .level {
@@ -30,6 +32,26 @@
   padding: 20px;
   background-color: var(--ink);
   color: var(--text);
+}
+
+/* Ярлык «Популярный выбор» — язычок той же туши над карточкой «Среднего», у левого края.
+   Висит над карточкой, а не внутри: не сдвигает строки subgrid, всё остаётся на одних линиях.
+   До 900px вместо него ярлык над кнопкой ряда LevelJump */
+.level {
+  position: relative;
+}
+
+.level-popular {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin: 0;
+  padding: 7px 20px 5px;
+  background-color: var(--ink);
+  color: var(--wall);
+  font: 400 19px / 1 var(--sketch);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 /* Работа без паспарту и рамки: фото висит на стене само, только с тенью */
@@ -106,6 +128,8 @@
   .levels-grid {
     grid-template-columns: 1fr;
     gap: 64px;
+    /* Ярлык здесь над кнопкой LevelJump, а не над карточкой */
+    margin-top: 0;
   }
 }
 
@@ -142,7 +166,8 @@
    на карточке их не повторяем. Заголовок остаётся в разметке: им названа карточка (aria-labelledby) */
 @media (max-width: 900px) {
   .level-label,
-  .level-price {
+  .level-price,
+  .level-popular {
     display: none;
   }
 

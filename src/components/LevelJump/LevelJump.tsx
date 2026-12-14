@@ -9,10 +9,13 @@ import "./LevelJump.css";
     Подпись над рядом видна всем: без неё «3 000 ₽» читается как итоговая цена, а не роспись */
 export default function LevelJump({
   levels,
+  popular,
   selected,
   onSelect,
 }: {
   levels: Level[];
+  /** Уровень с ярлыком «популярный» над кнопкой — виден, какой бы уровень ни был выбран */
+  popular: LevelId;
   selected: LevelId;
   onSelect: (id: LevelId) => void;
 }) {
@@ -33,6 +36,7 @@ export default function LevelJump({
               aria-pressed={level.id === selected}
               aria-controls={`level-${level.id}`}
               onClick={() => onSelect(level.id)}>
+              {level.id === popular && <em className="level-jump-popular">популярный</em>}
               <span>{level.title}</span>
               <b>
                 {isRealPrice(level.paintingPrice)

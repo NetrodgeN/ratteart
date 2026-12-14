@@ -10,7 +10,7 @@ test("на этикетке уровня цены из админки", async ({
   await expect(price("easy")).toContainText(/3\s000 ₽/);
   await expect(price("medium")).toContainText(/6\s000 ₽/);
   await expect(price("hard")).toContainText(/9\s000 ₽/);
-  await expect(price("medium")).toContainText(/эскиз \+ 2\s000 ₽/);
+  await expect(price("medium")).toContainText(/эскиз \+\s2\s000 ₽/);
 });
 
 test("три уровня сложности со шкалой", async ({ page }) => {
@@ -28,7 +28,7 @@ test("«Заказать» на карточке уровня открывает
   await expect(page.locator('select[name="level"]')).toHaveValue("medium");
 });
 
-test("кнопка под «Не знаешь, какой уровень» сбрасывает выбранный раньше уровень", async ({
+test("кнопка под «Затрудняешься с определением уровня» сбрасывает выбранный раньше уровень", async ({
   page,
 }) => {
   await page

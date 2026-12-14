@@ -7,6 +7,9 @@ import { slideCards } from "@/lib/slideCards";
 import { swipeStep } from "@/lib/swipe";
 import "./LevelsSwitch.css";
 
+/** Самый популярный уровень: открыт по умолчанию до 900px и помечен ярлыком «Популярный выбор» */
+const POPULAR: LevelId = "medium";
+
 /** Ряд LevelJump и карточки уровней под ним. До 900px видна только выбранная карточка
     (по умолчанию «Средний»): её переключают ряд и свайп по карточке — влево к сложнее,
     вправо к проще, без перехода по кругу. На широком экране все три рядом, ряд скрыт */
@@ -18,7 +21,7 @@ export default function LevelsSwitch({
   /** Содержимое карточки каждого уровня, в порядке levels */
   cards: ReactNode[];
 }) {
-  const [selected, setSelected] = useState<LevelId>("medium");
+  const [selected, setSelected] = useState<LevelId>(POPULAR);
   const selectedIndex = levels.findIndex((level) => level.id === selected);
   // Точка касания; null — касаний несколько (масштаб пальцами) или жест уже отменён
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -62,6 +65,7 @@ export default function LevelsSwitch({
     <>
       <LevelJump
         levels={levels}
+        popular={POPULAR}
         selected={selected}
         onSelect={select}
       />
@@ -79,6 +83,7 @@ export default function LevelsSwitch({
             id={`level-${level.id}`}
             className={`level level--${level.id}${index === selectedIndex ? " is-selected" : ""}`}
             aria-labelledby={`level-${level.id}-title`}>
+            {level.id === POPULAR && <p className="level-popular">Популярный выбор</p>}
             {cards[index]}
           </article>
         ))}
