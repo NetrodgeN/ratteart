@@ -5,7 +5,7 @@ import { formatPrice, isRealPrice, sketchNote } from "@/lib/formatPrice";
 import "./LevelJump.css";
 
 /** До 900px карточки уровней не помещаются рядом, и видна только одна.
-    Ряд «уровень · цена · с эскизом» отвечает на «сколько» и переключает карточку под собой.
+    Ряд «уровень · цена · эскиз + надбавка» отвечает на «сколько» и переключает карточку под собой.
     Подпись над рядом видна всем: без неё «3 000 ₽» читается как итоговая цена, а не роспись */
 export default function LevelJump({
   levels,
@@ -39,7 +39,7 @@ export default function LevelJump({
                   ? formatPrice(level.paintingPrice)
                   : "по договорённости"}
               </b>
-              <small>{sketchNote(level.paintingPrice, level.sketchPrice)}</small>
+              <small>{sketchNote(level.sketchPrice)}</small>
             </button>
           </li>
         ))}
