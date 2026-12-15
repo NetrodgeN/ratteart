@@ -83,6 +83,92 @@ test("страницу нельзя снять с публикации", async (
   expect(published._status).toBe("published");
 });
 
+test("восстановить можно только опубликованную версию", async ({ request, isMobile }) => {
+  test.skip(isMobile, "достаточно одного прогона");
+  const original = await publishedCaseNote(request);
+  const versions = async (status: string) =>
+    (
+      await (
+        await request.get(
+          `/api/globals/prices/versions?depth=0&limit=1&sort=-updatedAt&where[version._status][equals]=${status}`,
+          auth(),
+        )
+      ).json()
+    ).docs[0] as { id: string };
+
+  try {
+    const saved = await request.post("/api/globals/prices?draft=true", {
+      ...auth(),
+      data: { caseNote: `E2E версия ${Date.now()}` },
+    });
+    expect(saved.ok()).toBe(true);
+    const draft = await versions("draft");
+
+    // Черновая версия записалась бы прямо в опубликованную страницу
+    for (const query of ["", "?draft=true"]) {
+      const response = await request.post(
+        `/api/globals/prices/versions/${draft.id}${query}`,
+        auth(),
+      );
+      expect(response.status()).toBe(400);
+      expect(JSON.stringify(await response.json())).toContain("только опубликованную версию");
+    }
+    expect((await (await request.get("/api/globals/prices?depth=0")).json()).caseNote).toBe(
+      original,
+    );
+
+    const published = await versions("published");
+    expect((await request.post(`/api/globals/prices/versions/${published.id}`, auth())).ok()).toBe(
+      true,
+    );
+  } finally {
+    await publishCaseNote(request, original);
+  }
+});
+
+test("превью портфолио после удаления страницы показывает оставшуюся", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  test.skip(isMobile, "достаточно одного прогона");
+  const url = "/api/globals/portfolio-page?depth=0";
+  const original = (await (await request.get(url, auth())).json()) as Record<string, unknown>;
+  const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
+  const saveDraft = (pages: unknown[]) =>
+    request.post("/api/globals/portfolio-page?draft=true", { ...auth(), data: { pages } });
+
+  try {
+    expect((await saveDraft([{ works: { slot1: work } }, { works: { slot1: work } }])).ok()).toBe(
+      true,
+    );
+    await page.context().addCookies([
+      {
+        name: "payload-token",
+        value: process.env.TEST_ADMIN_TOKEN ?? "",
+        url: "http://localhost:8443",
+      },
+    ]);
+    await page.goto("/portfolio?preview");
+    await page.getByRole("button", { name: "Страница 2" }).click();
+    await expect(page.getByRole("button", { name: "Страница 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    // Соня удалила вторую страницу; админка сообщает превью об изменении формы
+    expect((await saveDraft([{ works: { slot1: work } }])).ok()).toBe(true);
+    await page.evaluate(() =>
+      window.postMessage({ type: "payload-live-preview" }, window.location.origin),
+    );
+    await expect(page.getByRole("button", { name: "Страница 2" })).toHaveCount(0);
+    await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(1);
+  } finally {
+    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, _status, ...data } = original;
+    await request.post("/api/globals/portfolio-page", { ...auth(), data });
+  }
+});
+
 /* «Главная» и «Портфолио»: черновик мозаики из одной работы виден только в превью админки.
    После теста публикуем исходные данные — это же убирает черновик */
 const mosaicPages = [
