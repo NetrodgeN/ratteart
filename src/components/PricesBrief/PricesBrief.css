@@ -1,0 +1,80 @@
+/* Короткий прейскурант: строки на тонких линиях, как этикетки зала. Популярная строка — тёмная (.on-ink) */
+.prices-brief {
+  display: grid;
+  justify-items: start;
+  gap: 32px;
+}
+.prices-brief-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--text);
+  list-style: none;
+}
+/* Строки на subgrid: цены всех уровней стоят в одних колонках */
+.prices-brief-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: clamp(20px, 4vw, 56px);
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.prices-brief-row.is-popular {
+  border-bottom-color: transparent;
+}
+.prices-brief-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font: 400 clamp(26px, 2.6vw, 34px) / 1.1 var(--sketch);
+}
+.prices-brief-tag {
+  padding: 3px 8px;
+  background: var(--wall);
+  color: var(--ink);
+  font: 700 11px / 1.4 var(--body);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.prices-brief-painting {
+  font: 700 clamp(20px, 2vw, 24px) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prices-brief-sketch {
+  color: var(--muted);
+  font: 500 16px / 1.4 var(--body);
+  white-space: nowrap;
+}
+/* Телефон: название слева, цены справа — роспись над эскизом */
+@media (max-width: 680px) {
+  .prices-brief-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prices-brief-row {
+    align-items: center;
+    row-gap: 2px;
+    column-gap: 16px;
+    padding: 16px 18px;
+  }
+  .prices-brief-title {
+    grid-row: span 2;
+  }
+  .prices-brief-painting,
+  .prices-brief-sketch {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .prices-brief-sketch {
+    font-size: 14px;
+  }
+  .prices-brief > .btn {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
