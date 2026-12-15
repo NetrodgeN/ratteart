@@ -70,7 +70,9 @@ export const refuseStatuslessOverDraft: GlobalBeforeValidateHook = ({
   const key = statuslessSave(global.slug);
   if (!req.context[key]) return;
   delete req.context[key];
-  if ((originalDoc as { _status?: string } | undefined)?._status === "draft") {
+  // Записи ещё нет (пустая база, seed): статус в originalDoc — значение по умолчанию «draft»
+  const base = originalDoc as { _status?: string; updatedAt?: string } | undefined;
+  if (base?.updatedAt && base._status === "draft") {
     throw refuse(
       "Есть неопубликованный черновик: правка без статуса опубликовала бы и его. Опубликуй изменения или вернись к опубликованному.",
     );
