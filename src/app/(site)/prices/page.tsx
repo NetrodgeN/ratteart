@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Hero from "@/components/Hero/Hero";
 import Levels from "@/components/Levels/Levels";
+import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PriceExtras from "@/components/PriceExtras/PriceExtras";
 import PriceFormula from "@/components/PriceFormula/PriceFormula";
 import UnsureLevelOrderButton from "@/components/UnsureLevelOrderButton/UnsureLevelOrderButton";
 import WallNote from "@/components/WallNote/WallNote";
-import { getPrices } from "@/lib/content";
+import { getPrices, isPreview } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Цены · Кастомные чехлы",
@@ -14,10 +15,12 @@ export const metadata: Metadata = {
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-export default async function PricesPage() {
-  const { levels, extras } = await getPrices();
+export default async function PricesPage({ searchParams }: PageProps<"/prices">) {
+  const preview = await isPreview(searchParams);
+  const { levels, extras } = await getPrices(preview);
   return (
     <>
+      {preview && <LivePreviewRefresh />}
       {/* Только заголовок: цены видны сразу в ряду уровней и на карточках */}
       <Hero title="Прайс-лист" />
       {/* Эскиз и роспись на этикетках работ → чехол и доставка → итог: из чего складывается цена */}

@@ -737,6 +737,7 @@ export interface Price {
   };
   caseNote: string;
   deliveryNote: string;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -846,6 +847,7 @@ export interface PricesSelect<T extends boolean = true> {
       };
   caseNote?: T;
   deliveryNote?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

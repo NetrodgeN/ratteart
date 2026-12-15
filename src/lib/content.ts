@@ -1,4 +1,5 @@
 import config from "@payload-config";
+import { headers } from "next/headers";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
@@ -158,24 +159,35 @@ export const getFaq = cache(async (): Promise<FaqTopic[]> => {
   }));
 });
 
-export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
-  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1 });
-  const levels = LEVEL_IDS.map((id, index): Level => ({
-    id,
-    title: prices[id].title,
-    paintingPrice: prices.painting[id],
-    sketchPrice: prices.sketch[id],
-    difficulty: index + 1,
-    photo: mediaUrl(prices[id].photo),
-    lead: prices[id].lead,
-    points: (prices[id].points ?? []).map((point) => point.text),
-  }));
-  const extras: PriceExtra[] = [
-    { icon: "phone", title: "Чехол", text: prices.caseNote },
-    { icon: "truck", title: "Доставка", text: prices.deliveryNote },
-  ];
-  return { levels, extras };
-});
+/** Страница открыта в Live Preview админки: ?preview в адресе и запрос от вошедшего пользователя.
+    Тогда страница показывает черновик, посетителю с ?preview — как обычно опубликованное */
+export async function isPreview(searchParams: Promise<{ preview?: string | string[] }>) {
+  if ((await searchParams).preview === undefined) return false;
+  const { user } = await (await payload()).auth({ headers: await headers() });
+  return Boolean(user);
+}
+
+/** draft — черновик из админки вместо опубликованного (только для превью, см. isPreview) */
+export const getPrices = cache(
+  async (draft = false): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
+    const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1, draft });
+    const levels = LEVEL_IDS.map((id, index): Level => ({
+      id,
+      title: prices[id].title,
+      paintingPrice: prices.painting[id],
+      sketchPrice: prices.sketch[id],
+      difficulty: index + 1,
+      photo: mediaUrl(prices[id].photo),
+      lead: prices[id].lead,
+      points: (prices[id].points ?? []).map((point) => point.text),
+    }));
+    const extras: PriceExtra[] = [
+      { icon: "phone", title: "Чехол", text: prices.caseNote },
+      { icon: "truck", title: "Доставка", text: prices.deliveryNote },
+    ];
+    return { levels, extras };
+  },
+);
 
 export type LevelOption = { id: LevelId; title: string };
 

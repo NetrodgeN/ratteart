@@ -1,5 +1,6 @@
 import type { Field, GlobalConfig } from "payload";
-import { isLoggedIn } from "../access";
+import { isLoggedIn, publishedOrLoggedIn } from "../access";
+import { publishByDefault } from "./publishByDefault";
 
 const levels = [
   { name: "easy", label: "Лёгкий" },
@@ -31,9 +32,16 @@ const priceRow = (name: string, label: string): Field => ({
 export const Prices: GlobalConfig = {
   slug: "prices",
   label: "Цены",
-  admin: { group: "Страницы" },
+  admin: {
+    group: "Страницы",
+    // Справа от полей — страница сайта с черновиком; обновляется после каждого автосохранения
+    livePreview: { url: "/prices?preview" },
+  },
+  // Правки копятся в черновике и попадают на сайт только по «Опубликовать»
+  versions: { max: 20, drafts: { autosave: true } },
+  hooks: { beforeOperation: [publishByDefault] },
   access: {
-    read: () => true,
+    read: publishedOrLoggedIn,
     update: isLoggedIn,
   },
   fields: [
