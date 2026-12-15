@@ -9,7 +9,7 @@ const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TO
 const publishedCaseNote = async (request: APIRequestContext) =>
   (await (await request.get("/api/globals/prices", auth())).json()).caseNote as string;
 
-/** Публикация без _status — так же, как правка через API (publishByDefault в src/globals/livePreview.ts).
+/** Публикация без _status — так же, как правка через API (keepPublished в src/globals/livePreview.ts).
     Заодно убирает черновик, оставленный тестом */
 const publishCaseNote = (request: APIRequestContext, caseNote: string) =>
   request.post("/api/globals/prices", { ...auth(), data: { caseNote } });
@@ -68,6 +68,19 @@ test("черновик «Цен» виден только в превью адм
     await publishCaseNote(request, original);
   }
   expect(await publishedCaseNote(request)).toBe(original);
+});
+
+test("страницу нельзя снять с публикации", async ({ request, isMobile }) => {
+  test.skip(isMobile, "достаточно одного прогона");
+  // Так отправляет запрос кнопка «Отменить публикацию» в админке
+  const response = await request.post("/api/globals/prices", {
+    ...auth(),
+    data: { _status: "draft" },
+  });
+  expect(response.status()).toBe(400);
+  expect(JSON.stringify(await response.json())).toContain("нельзя снять с публикации");
+  const published = await (await request.get("/api/globals/prices?depth=0")).json();
+  expect(published._status).toBe("published");
 });
 
 /* «Главная» и «Портфолио»: черновик мозаики из одной работы виден только в превью админки.
