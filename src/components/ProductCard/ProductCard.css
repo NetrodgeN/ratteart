@@ -14,7 +14,8 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  /* Высота вдвое больше ширины — по форме чехла */
+  aspect-ratio: 1 / 2;
   overflow: hidden;
   padding: 0;
   border: 0;
