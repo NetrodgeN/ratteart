@@ -112,9 +112,16 @@ test("без согласия заявка не отправляется", async
   const name = `E2E no-consent ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
+  const consent = page.getByLabel(/Я согласен\(на\) на обработку/);
+  // До отправки поле не объявляется неверным, хотя оно required и пустое
+  await expect(consent).toHaveAttribute("aria-invalid", "false");
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
   await expect(page.getByRole("heading", { name: "Какой чехол нарисовать?" })).toBeVisible();
+  // Ошибка видна текстом, а не только цветом обводки
+  await expect(page.getByText("Поставь галочку согласия")).toBeVisible();
+  await expect(consent).toHaveAttribute("aria-invalid", "true");
+  await expect(consent).toBeFocused();
   expect(await findOrder(request, adminToken(), name)).toBeUndefined();
 });
 

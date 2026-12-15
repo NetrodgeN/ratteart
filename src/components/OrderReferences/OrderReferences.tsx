@@ -63,7 +63,9 @@ export default function OrderReferences({
 
   return (
     <div className="order-references">
-      <b>Референсы</b>
+      <b>
+        Референсы <span className="order-references-optional">- необязательно</span>
+      </b>
       <span className="order-references-note">
         Арты, скриншоты, фото — всё, на что мне ориентироваться: до {MAX_REFERENCES} шт., JPG, PNG
         или WEBP
