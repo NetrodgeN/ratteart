@@ -9,6 +9,7 @@ import { getFaq } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Вопросы · Кастомные чехлы",
+  description: "Ответы на частые вопросы о том, как я расписываю чехлы и как сделать заказ.",
 };
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)

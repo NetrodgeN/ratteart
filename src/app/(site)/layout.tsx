@@ -5,6 +5,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Кастомные чехлы",
+  description:
+    "Расписываю чехлы для телефонов вручную: по твоей идее, по эскизу или по макету из конструктора. Обсудим всё в Telegram.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
