@@ -21,7 +21,7 @@ export default function Levels({ levels }: { levels: Level[] }) {
       aria-label="Уровни сложности">
       <LevelsSwitch
         levels={levels}
-        cards={levels.map((level) => (
+        cards={levels.map((level, index) => (
           <Fragment key={level.id}>
             {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
@@ -31,6 +31,9 @@ export default function Levels({ levels }: { levels: Level[] }) {
                   alt={`Пример уровня «${level.title}»`}
                   fill
                   sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 340px"
+                  // Фото первого уровня — самое крупное в первом экране цен (LCP): грузим сразу и раньше прочих
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : undefined}
                 />
               </span>
             </div>

@@ -131,7 +131,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     style={{ aspectRatio: portfolio[0].ratio }}>
                     <PortfolioPhoto
                       item={portfolio[0]}
-                      eager
+                      priority
                       sizes="(max-width: 900px) 100vw, 380px"
                     />
                   </span>

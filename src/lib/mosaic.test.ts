@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOSAIC_LAYOUTS, mosaicSlots, numberCells } from "./mosaic";
+import { MOSAIC_LAYOUTS, mosaicSlots, mosaicTileSizes, numberCells } from "./mosaic";
 
 describe("numberCells", () => {
   it("нумерует только заполненные ячейки, пустые остаются null", () => {
@@ -50,4 +50,24 @@ describe("MOSAIC_LAYOUTS", () => {
       expect(cells).toHaveLength(3 * 4);
     },
   );
+});
+
+describe("mosaicTileSizes", () => {
+  it("широкая ячейка на две колонки — 12/17 ширины мозаики", () => {
+    expect(mosaicTileSizes("1 / 1 / 2 / 3")).toBe("(max-width: 1180px) 71vw, 791px");
+  });
+
+  it("ячейки первых двух колонок — 6/17, третьей — 5/17", () => {
+    expect(mosaicTileSizes("2 / 1 / 5 / 2")).toBe("(max-width: 1180px) 36vw, 396px");
+    expect(mosaicTileSizes("2 / 2 / 5 / 3")).toBe("(max-width: 1180px) 36vw, 396px");
+    expect(mosaicTileSizes("1 / 3 / 3 / 4")).toBe("(max-width: 1180px) 30vw, 330px");
+  });
+
+  it("у каждой ячейки раскладки свой размер, не больше ширины мозаики", () => {
+    for (const area of MOSAIC_LAYOUTS.a) {
+      const px = Number(/(\d+)px$/.exec(mosaicTileSizes(area))?.[1]);
+      expect(px).toBeGreaterThan(0);
+      expect(px).toBeLessThanOrEqual(1120);
+    }
+  });
 });

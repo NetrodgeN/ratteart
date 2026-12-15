@@ -10,6 +10,23 @@ export const MOSAIC_LAYOUTS = {
 
 export type MosaicLayout = keyof typeof MOSAIC_LAYOUTS;
 
+/** Колонки сетки в fr — те же, что grid-template-columns в WorksMosaic.css */
+const MOSAIC_COLUMNS = [6, 6, 5];
+const MOSAIC_COLUMNS_TOTAL = MOSAIC_COLUMNS.reduce((sum, fr) => sum + fr, 0);
+/** Ширина мозаики: 100vw минус поля страницы, на широком экране — не больше 1120px */
+const MOSAIC_MAX_WIDTH = 1120;
+
+/** sizes для фото в ячейке: её доля ширины мозаики (по колонкам из grid-area «ряд / колонка / ряд / колонка»).
+    Иначе браузер качает каждое фото под самую широкую ячейку — на телефоне в 3–8 раз больше нужного.
+    Округление вверх: не меньше настоящей ширины */
+export function mosaicTileSizes(area: string): string {
+  const [, columnStart, , columnEnd] = area.split("/").map(Number);
+  const share =
+    MOSAIC_COLUMNS.slice(columnStart - 1, columnEnd - 1).reduce((sum, fr) => sum + fr, 0)
+    / MOSAIC_COLUMNS_TOTAL;
+  return `(max-width: 1180px) ${Math.ceil(share * 100)}vw, ${Math.ceil(share * MOSAIC_MAX_WIDTH)}px`;
+}
+
 /** Ячеек в одном блоке */
 export const MOSAIC_BLOCK_SIZE = 5;
 

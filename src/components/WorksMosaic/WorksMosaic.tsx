@@ -7,6 +7,7 @@ import {
   MOSAIC_LAYOUTS,
   type MosaicCell,
   type MosaicLayout,
+  mosaicTileSizes,
 } from "@/lib/mosaic";
 import "./WorksMosaic.css";
 
@@ -44,7 +45,9 @@ export default function WorksMosaic({
               <PortfolioPhoto
                 item={cell.item}
                 eager={eager}
-                sizes="(max-width: 680px) 70vw, 760px"
+                // Широкая ячейка первого блока — самое крупное фото первого экрана (LCP)
+                priority={eager && block === 0 && position === 0}
+                sizes={mosaicTileSizes(area)}
               />
             </PortfolioViewerOpen>
           ) : (
