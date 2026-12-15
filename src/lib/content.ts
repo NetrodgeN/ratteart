@@ -1,4 +1,5 @@
 import config from "@payload-config";
+import { headers } from "next/headers";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
@@ -106,27 +107,32 @@ const readMosaic = (
     return work && typeof work === "object" ? toPortfolioItem(work) : null;
   });
 
-/** Ячейки мозаики на главной из админки («Главная») */
-export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => {
+/** Ячейки мозаики на главной из админки («Главная»). draft — черновик для превью (isPreview) */
+export const getShowcase = cache(async (draft = false): Promise<(PortfolioItem | null)[]> => {
   // depth 2: работа из связи и фото внутри неё
-  const home = await (await payload()).findGlobal({ slug: "home", depth: 2 });
+  const home = await (await payload()).findGlobal({ slug: "home", depth: 2, draft });
   return readMosaic(home.showcase, HOME_MOSAIC);
 });
 
-/** Страницы мозаики портфолио из админки («Страница портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
-    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
-export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
-  const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });
-  const pages = (settings.pages ?? [])
-    .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
-    .filter((cells) => cells.some(Boolean));
-  if (pages.length > 0) return pages;
-  const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
-  const portfolio = await getPortfolio();
-  return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
-    portfolio.slice(page * perPage, (page + 1) * perPage),
-  );
-});
+/** Страницы мозаики портфолио из админки («Страницы → Портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
+    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку.
+    draft — черновик для превью (isPreview) */
+export const getPortfolioPages = cache(
+  async (draft = false): Promise<(PortfolioItem | null)[][]> => {
+    const settings = await (
+      await payload()
+    ).findGlobal({ slug: "portfolio-page", depth: 2, draft });
+    const pages = (settings.pages ?? [])
+      .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
+      .filter((cells) => cells.some(Boolean));
+    if (pages.length > 0) return pages;
+    const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
+    const portfolio = await getPortfolio();
+    return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
+      portfolio.slice(page * perPage, (page + 1) * perPage),
+    );
+  },
+);
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (
@@ -158,24 +164,35 @@ export const getFaq = cache(async (): Promise<FaqTopic[]> => {
   }));
 });
 
-export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
-  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1 });
-  const levels = LEVEL_IDS.map((id, index): Level => ({
-    id,
-    title: prices[id].title,
-    paintingPrice: prices.painting[id],
-    sketchPrice: prices.sketch[id],
-    difficulty: index + 1,
-    photo: mediaUrl(prices[id].photo),
-    lead: prices[id].lead,
-    points: (prices[id].points ?? []).map((point) => point.text),
-  }));
-  const extras: PriceExtra[] = [
-    { icon: "phone", title: "Чехол", text: prices.caseNote },
-    { icon: "truck", title: "Доставка", text: prices.deliveryNote },
-  ];
-  return { levels, extras };
-});
+/** Страница открыта в Live Preview админки: ?preview в адресе и запрос от вошедшего пользователя.
+    Тогда страница показывает черновик, посетителю с ?preview — как обычно опубликованное */
+export async function isPreview(searchParams: Promise<{ preview?: string | string[] }>) {
+  if ((await searchParams).preview === undefined) return false;
+  const { user } = await (await payload()).auth({ headers: await headers() });
+  return Boolean(user);
+}
+
+/** draft — черновик из админки вместо опубликованного (только для превью, см. isPreview) */
+export const getPrices = cache(
+  async (draft = false): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
+    const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1, draft });
+    const levels = LEVEL_IDS.map((id, index): Level => ({
+      id,
+      title: prices[id].title,
+      paintingPrice: prices.painting[id],
+      sketchPrice: prices.sketch[id],
+      difficulty: index + 1,
+      photo: mediaUrl(prices[id].photo),
+      lead: prices[id].lead,
+      points: (prices[id].points ?? []).map((point) => point.text),
+    }));
+    const extras: PriceExtra[] = [
+      { icon: "phone", title: "Чехол", text: prices.caseNote },
+      { icon: "truck", title: "Доставка", text: prices.deliveryNote },
+    ];
+    return { levels, extras };
+  },
+);
 
 export type LevelOption = { id: LevelId; title: string };
 

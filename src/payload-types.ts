@@ -633,6 +633,7 @@ export interface Home {
     slot4?: (number | null) | Portfolio;
     slot5?: (number | null) | Portfolio;
   };
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -665,6 +666,7 @@ export interface PortfolioPage {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -737,6 +739,7 @@ export interface Price {
   };
   caseNote: string;
   deliveryNote: string;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -754,6 +757,7 @@ export interface HomeSelect<T extends boolean = true> {
         slot4?: T;
         slot5?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -782,6 +786,7 @@ export interface PortfolioPageSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -846,6 +851,7 @@ export interface PricesSelect<T extends boolean = true> {
       };
   caseNote?: T;
   deliveryNote?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
