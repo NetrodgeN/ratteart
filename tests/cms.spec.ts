@@ -9,10 +9,9 @@ const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TO
 const publishedCaseNote = async (request: APIRequestContext) =>
   (await (await request.get("/api/globals/prices", auth())).json()).caseNote as string;
 
-/** Публикация без _status — так же, как правка через API (keepPublished в src/globals/livePreview.ts).
-    Заодно убирает черновик, оставленный тестом */
+/** Публикация, как «Опубликовать изменения» в админке: заодно убирает черновик, оставленный тестом */
 const publishCaseNote = (request: APIRequestContext, caseNote: string) =>
-  request.post("/api/globals/prices", { ...auth(), data: { caseNote } });
+  request.post("/api/globals/prices", { ...auth(), data: { caseNote, _status: "published" } });
 
 test("правка в админке сразу видна на сайте", async ({ page, request, isMobile }) => {
   // Меняет общие данные (global «Цены») — запускаем в одном проекте, чтобы desktop и mobile не мешали друг другу
@@ -68,6 +67,48 @@ test("черновик «Цен» виден только в превью адм
     await publishCaseNote(request, original);
   }
   expect(await publishedCaseNote(request)).toBe(original);
+});
+
+test("правка без статуса не публикует чужой черновик", async ({ request, isMobile }) => {
+  test.skip(isMobile, "достаточно одного прогона");
+  const original = await publishedCaseNote(request);
+  const prices = async () => await (await request.get("/api/globals/prices?depth=0")).json();
+  const before = await prices();
+
+  try {
+    // Без черновика правка через API публикуется как раньше
+    const changed = `E2E правка ${Date.now()}`;
+    const direct = await request.post("/api/globals/prices", {
+      ...auth(),
+      data: { caseNote: changed },
+    });
+    expect(direct.ok()).toBe(true);
+    expect(await publishedCaseNote(request)).toBe(changed);
+
+    // Соня правит другое поле, и оно висит черновиком
+    const drafted = await request.post("/api/globals/prices?draft=true", {
+      ...auth(),
+      data: { deliveryNote: `E2E черновик ${Date.now()}` },
+    });
+    expect(drafted.ok()).toBe(true);
+
+    const partial = await request.post("/api/globals/prices", {
+      ...auth(),
+      data: { caseNote: original },
+    });
+    expect(partial.status()).toBe(400);
+    expect(JSON.stringify(await partial.json())).toContain("неопубликованный черновик");
+    // На сайте ни черновика, ни отклонённой правки
+    const after = await prices();
+    expect(after.deliveryNote).toBe(before.deliveryNote);
+    expect(after.caseNote).toBe(changed);
+  } finally {
+    await request.post("/api/globals/prices", {
+      ...auth(),
+      data: { caseNote: original, deliveryNote: before.deliveryNote, _status: "published" },
+    });
+  }
+  expect(await prices()).toMatchObject({ caseNote: original, deliveryNote: before.deliveryNote });
 });
 
 test("страницу нельзя снять с публикации", async ({ request, isMobile }) => {
@@ -164,7 +205,7 @@ test("превью портфолио после удаления страниц
     await expect(page.getByRole("button", { name: "Страница 2" })).toHaveCount(0);
     await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(1);
   } finally {
-    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, _status, ...data } = original;
+    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
     await request.post("/api/globals/portfolio-page", { ...auth(), data });
   }
 });
@@ -221,7 +262,7 @@ for (const { slug, path, cards, draft } of mosaicPages) {
       await page.goto(path);
       await expect(page.locator(cards)).toHaveCount(published);
     } finally {
-      const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, _status, ...data } = original;
+      const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
       await request.post(`/api/globals/${slug}`, { ...auth(), data });
     }
   });
