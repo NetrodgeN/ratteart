@@ -113,7 +113,7 @@ export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => 
   return readMosaic(home.showcase, HOME_MOSAIC);
 });
 
-/** Страницы мозаики портфолио из админки («Страница портфолио»), в каждой по 12 ячеек.
+/** Страницы мозаики портфолио из админки («Страница портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
     Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
 export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
   const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });

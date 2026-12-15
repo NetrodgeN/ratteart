@@ -101,7 +101,7 @@ test("работа с главной открывается в просмотр�
   await expect(dialog).toBeHidden();
 });
 
-test("отзывы листаются стрелками и свайпом, фото работы открывает просмотр", async ({
+test("отзывы листаются стрелками и свайпом по кругу, фото работы открывает просмотр", async ({
   page,
   request,
 }) => {
@@ -116,10 +116,17 @@ test("отзывы листаются стрелками и свайпом, фо
   const count = reviews.locator(".reviews-count");
   const shown = reviews.locator(".review.is-selected");
   await expect(count).toHaveText(`1 / ${total}`);
-  await expect(reviews.getByRole("button", { name: "Предыдущий отзыв" })).toBeDisabled();
   await expect(shown.getByRole("img", { name: /^Оценка [1-5] из 5$/ })).toBeVisible();
 
-  await reviews.getByRole("button", { name: "Следующий отзыв" }).click();
+  // По кругу: от первого назад — к последнему, от последнего вперёд — снова к первому
+  const prev = reviews.getByRole("button", { name: "Предыдущий отзыв" });
+  const next = reviews.getByRole("button", { name: "Следующий отзыв" });
+  await prev.click();
+  await expect(count).toHaveText(`${total} / ${total}`);
+  await next.click();
+  await expect(count).toHaveText(`1 / ${total}`);
+
+  await next.click();
   await expect(count).toHaveText(`2 / ${total}`);
 
   // Свайп вправо по отзыву — к предыдущему

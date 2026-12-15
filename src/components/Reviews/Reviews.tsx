@@ -16,21 +16,24 @@ function starCount(score: number) {
   return Math.min(5, Math.max(1, Math.round(score)));
 }
 
-/** Отзывы по одному: листаются стрелками и свайпом, без перехода по кругу.
+/** Отзывы по одному: листаются стрелками и свайпом по кругу — за последним снова первый.
     Карточки лежат друг на друге в одной ячейке — высота по самой высокой, вёрстка не прыгает.
-    Фото работы и её название открывают в просмотре только эту работу, без листания к другим */
+    Фото работы открывает в просмотре только эту работу, без листания к другим */
 export default function Reviews({ reviews }: { reviews: Review[] }) {
   const [selected, setSelected] = useState(0);
   // Точка касания; null — касаний несколько (масштаб пальцами) или жест уже отменён
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const slidesRef = useRef<HTMLDivElement>(null);
 
-  const select = (next: number) => {
-    if (next === selected || next < 0 || next >= reviews.length) return;
+  /** Шаг к соседнему отзыву по кругу. Направление перехода — по шагу, а не по номерам:
+      от последнего к первому карточка тоже уходит влево */
+  const step = (direction: 1 | -1) => {
+    if (reviews.length < 2) return;
+    const next = (selected + direction + reviews.length) % reviews.length;
     const slides = slidesRef.current;
     if (slides) {
       const cards = [...slides.children] as HTMLElement[];
-      slideCards(slides, cards[selected], cards[next], next > selected ? 1 : -1);
+      slideCards(slides, cards[selected], cards[next], direction);
     }
     setSelected(next);
   };
@@ -51,8 +54,8 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
     const touch = event.changedTouches[0];
     touchStart.current = null;
     if (!start || !touch) return;
-    const step = swipeStep(touch.clientX - start.x, touch.clientY - start.y);
-    if (step !== 0) select(selected + step);
+    const direction = swipeStep(touch.clientX - start.x, touch.clientY - start.y);
+    if (direction !== 0) step(direction);
   };
 
   return (
@@ -63,8 +66,7 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
           <Button
             size="icon"
             aria-label="Предыдущий отзыв"
-            disabled={selected === 0}
-            onClick={() => select(selected - 1)}>
+            onClick={() => step(-1)}>
             <Icon name="arrowLeft" />
           </Button>
           <span
@@ -75,8 +77,7 @@ export default function Reviews({ reviews }: { reviews: Review[] }) {
           <Button
             size="icon"
             aria-label="Следующий отзыв"
-            disabled={selected === reviews.length - 1}
-            onClick={() => select(selected + 1)}>
+            onClick={() => step(1)}>
             <Icon name="arrowRight" />
           </Button>
         </div>
@@ -132,13 +133,8 @@ function ReviewContent({ review, work }: { review: Review; work?: PortfolioItem 
         <blockquote>«{review.text}»</blockquote>
         <figcaption>
           <span>{review.name}</span>
-          {work && (
-            <PortfolioViewerOpen
-              index={0}
-              className="review-work-link">
-              {work.title} →
-            </PortfolioViewerOpen>
-          )}
+          {/* Название — просто подпись: работу открывает фото рядом */}
+          {work && <span className="review-work">{work.title}</span>}
         </figcaption>
       </figure>
       {work && (
