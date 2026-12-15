@@ -1,13 +1,15 @@
 import Link from "next/link";
 import Button, { type ButtonColor } from "@/components/Button/Button";
+import FaqPreview from "@/components/FaqPreview/FaqPreview";
 import Icon from "@/components/Icon/Icon";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
+import PricesBrief from "@/components/PricesBrief/PricesBrief";
 import Reviews from "@/components/Reviews/Reviews";
 import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
-import { getPortfolio, getReviews, getShowcase } from "@/lib/content";
+import { getFaq, getPortfolio, getPrices, getReviews, getShowcase } from "@/lib/content";
 import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
 import "./home.css";
 
@@ -75,10 +77,12 @@ const WAYS = [
 
 /* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
 export default async function Home() {
-  const [portfolio, showcaseSlots, reviews] = await Promise.all([
+  const [portfolio, showcaseSlots, reviews, { levels }, faq] = await Promise.all([
     getPortfolio(1),
     getShowcase(),
     getReviews(),
+    getPrices(),
+    getFaq(),
   ]);
   const showcase = numberCells(showcaseSlots);
   return (
@@ -204,7 +208,7 @@ export default async function Home() {
               <h2 className="gl-h2">Как получить чехол</h2>
             </div>
             {/* Роспись на заказ — два пути: своя картинка (сначала примерить в конструкторе)
-                или только идея (эскиз — дополнительная услуга). Готовые чехлы — тихой ссылкой ниже */}
+                или только идея (эскиз — дополнительная услуга). Готовые чехлы — строкой ниже */}
             <div className="gl-ways">
               {WAYS.map((way) => (
                 <div
@@ -229,50 +233,59 @@ export default async function Home() {
                 </div>
               ))}
             </div>
-            <p className="gl-ways-alt">
-              А если чехол нужен сейчас —{" "}
-              <Link
-                className="gl-go"
-                href="/shop">
-                Готовые чехлы <Icon name="arrowRight" />
-              </Link>
-            </p>
+            {/* Ссылка — кнопкой того же вида и размера, что у путей выше: тихую ссылку взгляд пропускал */}
+            <div className="gl-ways-alt">
+              <p>
+                А ещё у меня есть готовые чехлы, которые я сделала для контента. Зайди сюда
+                и&nbsp;посмотри, вдруг там есть чехол именно для тебя
+              </p>
+              <Button
+                color="line"
+                size="lg"
+                href="/shop"
+                iconEnd={<Icon name="arrowRight" />}>
+                Готовые чехлы
+              </Button>
+            </div>
           </section>
+
+          <section aria-label="Цены">
+            <div className="gl-row">
+              <h2 className="gl-h2">Цены</h2>
+            </div>
+            <PricesBrief levels={levels} />
+          </section>
+
+          {/* Перед финалом — частые вопросы: снимают последние сомнения до разговора */}
+          {faq.some((topic) => topic.questions.length > 0) && (
+            <section aria-label="Вопросы">
+              <div className="gl-row">
+                <h2 className="gl-h2">Вопросы</h2>
+              </div>
+              <FaqPreview topics={faq} />
+            </section>
+          )}
 
           <section
             className="gl-end"
-            aria-label="Заказать роспись">
-            {/* Финал страницы ведёт к заказу; Telegram — тихая ссылка для тех, кто сначала хочет спросить */}
+            aria-label="Написать мне">
+            {/* Финал страницы ведёт в Telegram: обсудить детали и идею до заказа */}
             <div>
-              <h2>Расскажи, что нарисовать</h2>
+              <h2>Готов порадовать себя красивым и&nbsp;необычным подарком?</h2>
               <p>
-                Опиши идею и приложи картинки — я напишу тебе в Telegram, и мы обсудим детали до
-                начала работы.
+                Напиши мне в Telegram&nbsp;— обсудим детали, помогу с идеей и отвечу на интересующие
+                вопросы. Всегда на связи и&nbsp;готова к&nbsp;общению! :)
               </p>
               <div className="gl-actions">
                 <Button
                   color="ink"
                   size="lg"
-                  href="/order"
-                  iconEnd={<Icon name="arrowRight" />}>
-                  Заказать роспись
-                </Button>
-                <Link
-                  className="gl-go"
-                  href="/prices">
-                  Сколько стоит <Icon name="arrowRight" />
-                </Link>
-              </div>
-              <p className="gl-alt">
-                Остались вопросы?{" "}
-                <a
-                  className="gl-link"
                   href={`https://t.me/${TELEGRAM_USERNAME}`}
                   target="_blank"
-                  rel="noreferrer">
-                  Напиши мне в Telegram
-                </a>
-              </p>
+                  iconStart={<Icon name="send" />}>
+                  Написать в Telegram
+                </Button>
+              </div>
             </div>
           </section>
         </div>

@@ -89,6 +89,20 @@ test("блок «Как получить чехол» ведёт к трём п�
   await expect(menu.getByRole("link", { name: "Готовые чехлы" })).toHaveAttribute("href", "/shop");
 });
 
+test("на главной три уровня цен и три вопроса со ссылками на подробности", async ({ page }) => {
+  await page.goto("/");
+  const prices = page.getByRole("region", { name: "Цены" });
+  await expect(prices.locator(".prices-brief-row")).toHaveCount(3);
+  await expect(prices.locator(".is-popular")).toContainText("Популярный выбор");
+  await expect(prices.getByRole("link", { name: "Подробнее о ценах" })).toHaveAttribute(
+    "href",
+    "/prices",
+  );
+  const faq = page.getByRole("region", { name: "Вопросы" });
+  await expect(faq.locator(".faq-item")).toHaveCount(3);
+  await expect(faq.getByRole("link", { name: "Все вопросы" })).toHaveAttribute("href", "/faq");
+});
+
 test("работа с главной открывается в просмотре прямо на главной", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".portfolio-card").first();

@@ -1,0 +1,14 @@
+.faq-preview {
+  display: grid;
+  justify-items: start;
+  gap: 32px;
+}
+.faq-preview > div {
+  width: 100%;
+}
+@media (max-width: 680px) {
+  .faq-preview > .btn {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
