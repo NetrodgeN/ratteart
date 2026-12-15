@@ -9,8 +9,9 @@
     margin-bottom: 40px;
   }
 
+  /* Отступ снизу — место для ярлыка «популярный» над кнопкой «Среднего» */
   .level-jump-title {
-    margin: 0 0 8px;
+    margin: 0 0 30px;
     color: var(--muted);
     font: 600 13.5px / 1.3 var(--body);
   }
@@ -25,6 +26,7 @@
   }
 
   .level-jump button {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -39,6 +41,20 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  /* Ярлык «популярный» — язычок туши над кнопкой, как над карточкой на широком экране.
+     Не зависит от выбора: популярный уровень виден, даже когда смотришь другой */
+  .level-jump-popular {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    padding: 4px 12px 2px;
+    background: var(--ink);
+    color: var(--wall);
+    font: 400 15px / 1 var(--sketch);
+    font-style: normal;
+    white-space: nowrap;
   }
 
   /* Выбранный уровень — табличка в цвет туши */
