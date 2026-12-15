@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
-import Icon from "@/components/Icon/Icon";
 import PortfolioMosaic from "@/components/PortfolioMosaic/PortfolioMosaic";
-import WallNote from "@/components/WallNote/WallNote";
 import { getPortfolio, getPortfolioPages } from "@/lib/content";
 import "./portfolio.css";
 
@@ -26,12 +23,7 @@ export default async function PortfolioPage({
     typeof work === "string" ? (await getPortfolio()).find((item) => item.id === work) : undefined;
   return (
     <>
-      <Hero title="Портфолио">
-        <p>
-          Здесь собраны все работы, которые я нарисовала. Выбери своего героя или вдохновись для
-          заказа!
-        </p>
-      </Hero>
+      <Hero title="Портфолио" />
       <section
         className="portfolio-page"
         aria-label="Работы">
@@ -40,18 +32,6 @@ export default async function PortfolioPage({
           openWork={openWork}
         />
       </section>
-      <WallNote
-        action={
-          <Button
-            color="ink"
-            size="lg"
-            href="/order"
-            iconEnd={<Icon name="arrowRight" />}>
-            Заказать роспись
-          </Button>
-        }>
-        <p>Хочешь своего героя на чехле? Опиши идею — я нарисую.</p>
-      </WallNote>
     </>
   );
 }
