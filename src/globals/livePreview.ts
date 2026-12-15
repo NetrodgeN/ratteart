@@ -1,6 +1,7 @@
 import {
   APIError,
   type GlobalBeforeOperationHook,
+  type GlobalBeforeValidateHook,
   type GlobalConfig,
   type GlobalSlug,
   type Payload,
@@ -14,7 +15,7 @@ const refuse = (message: string) => new APIError(message, 400, undefined, true);
     с _status: "published". Запрос без того и другого (API, тесты, seed) Payload сливает с последней
     версией и берёт её статус: после черновика документ так и оставался черновиком и пропадал из
     публичного API. Поэтому сохранение не-черновика без статуса — публикация, но только если
-    неопубликованного черновика нет.
+    неопубликованного черновика нет (refuseStatuslessOverDraft).
     Опубликованную запись нельзя сделать черновиком: сайт читает её в обход прав и показывал бы
     черновое содержимое, а публичный API и админка — «нет страницы»/«Черновик». Так делают
     «Отменить публикацию» (update с _status: "draft") и восстановление черновой версии
@@ -49,23 +50,31 @@ export const keepPublished: GlobalBeforeOperationHook = async ({
     );
   }
   if (args.data._status) return args;
-  // Основа сохранения — последняя версия: при неопубликованном черновике запрос выпустил бы на сайт
-  // и все его поля, а не только переданные. Опубликованное как основа тоже не годится: черновик
-  // пропал бы из админки. Пусть отправитель решит сам: _status: "published" публикует черновик
-  // с правкой, «Вернуться к опубликованному» выбрасывает его
-  const { docs } = await req.payload.findGlobalVersions({
-    slug: global.slug as GlobalSlug,
-    depth: 0,
-    limit: 1,
-    req,
-    sort: "-updatedAt",
-  });
-  if (docs[0]?.version._status === "draft") {
+  req.context[statuslessSave(global.slug)] = true;
+  return { ...args, data: { ...args.data, _status: "published" } };
+};
+
+const statuslessSave = (slug: string) => `keepPublished:statusless:${slug}`;
+
+/** Основа сохранения — последняя версия: при неопубликованном черновике правка без статуса выпустила
+    бы на сайт и все его поля, а не только переданные. Опубликованное как основа тоже не годится:
+    черновик пропал бы из админки. Пусть отправитель решит сам: _status: "published" публикует
+    черновик с правкой, «Вернуться к опубликованному» выбрасывает его.
+    Проверяем здесь, а не в keepPublished: originalDoc — та самая основа, которую Payload уже прочитал
+    для слияния, так что черновик, сохранённый между проверкой и чтением, не проскочит */
+export const refuseStatuslessOverDraft: GlobalBeforeValidateHook = ({
+  global,
+  originalDoc,
+  req,
+}) => {
+  const key = statuslessSave(global.slug);
+  if (!req.context[key]) return;
+  delete req.context[key];
+  if ((originalDoc as { _status?: string } | undefined)?._status === "draft") {
     throw refuse(
       "Есть неопубликованный черновик: правка без статуса опубликовала бы и его. Опубликуй изменения или вернись к опубликованному.",
     );
   }
-  return { ...args, data: { ...args.data, _status: "published" } };
 };
 
 /** Записи глобалов-страниц, созданные до включения черновиков, получают статус «Черновик» (значение
@@ -102,6 +111,7 @@ export const withLivePreview = (path: `/${string}`, config: GlobalConfig): Globa
   hooks: {
     ...config.hooks,
     beforeOperation: [...(config.hooks?.beforeOperation ?? []), keepPublished],
+    beforeValidate: [...(config.hooks?.beforeValidate ?? []), refuseStatuslessOverDraft],
   },
   access: { ...config.access, read: publishedOrLoggedIn },
 });
