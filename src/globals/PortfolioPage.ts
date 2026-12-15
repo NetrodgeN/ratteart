@@ -10,8 +10,8 @@ const PAGE_SIZE = mosaicSlots(PORTFOLIO_MOSAIC).length;
     Нет ни одной страницы — сайт раскладывает все работы портфолио по порядку */
 export const PortfolioPage: GlobalConfig = {
   slug: "portfolio-page",
-  label: "Страница портфолио",
-  admin: { group: "Контент" },
+  label: "Портфолио",
+  admin: { group: "Страницы" },
   access: {
     read: () => true,
     update: isLoggedIn,

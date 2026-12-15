@@ -7,7 +7,7 @@ import { HOME_MOSAIC } from "../lib/mosaic";
 export const Home: GlobalConfig = {
   slug: "home",
   label: "Главная",
-  admin: { group: "Контент" },
+  admin: { group: "Страницы" },
   access: {
     read: () => true,
     update: isLoggedIn,

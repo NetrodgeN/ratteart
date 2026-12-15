@@ -31,7 +31,7 @@ const priceRow = (name: string, label: string): Field => ({
 export const Prices: GlobalConfig = {
   slug: "prices",
   label: "Цены",
-  admin: { group: "Контент" },
+  admin: { group: "Страницы" },
   access: {
     read: () => true,
     update: isLoggedIn,
