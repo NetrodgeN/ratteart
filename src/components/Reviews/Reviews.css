@@ -1,4 +1,4 @@
-/* Заголовок и листание в одну строку, под ними отзыв. На телефоне листание уходит под отзыв */
+/* Заголовок и листание в одну строку, под ними отзыв — и на телефоне тоже */
 .reviews {
   display: grid;
   grid-template-areas:
@@ -79,24 +79,16 @@
   font: 600 15px / 1.4 var(--body);
 }
 /* inline-block — чтобы подчёркивание ссылки не тянулось под точку */
-.review figcaption > span + .review-work-link::before {
+.review figcaption > span + .review-work::before {
   content: "·";
   display: inline-block;
   margin-right: 10px;
   color: var(--muted);
   font-weight: 400;
 }
-.review-work-link {
-  padding: 0;
-  border: 0;
-  background: none;
+.review-work {
   color: var(--text);
-  font: inherit;
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  cursor: zoom-in;
 }
 /* Фото работы — вертикальное, в пропорции снимка (задаётся в style): чехол виден целиком */
 .review-photo {
@@ -126,18 +118,10 @@
 
 @media (max-width: 680px) {
   .reviews {
-    grid-template-areas:
-      "title"
-      "slides"
-      "nav";
-    grid-template-columns: minmax(0, 1fr);
     row-gap: 28px;
   }
-  /* Листание под отзывом на тонкой линии: стрелки по краям, номер посередине */
   .reviews-nav {
-    justify-content: space-between;
-    padding-top: 14px;
-    border-top: 1px solid var(--rule);
+    gap: 8px;
   }
   .review {
     align-items: flex-start;
@@ -158,7 +142,7 @@
     gap: 6px;
     font-size: 14px;
   }
-  .review figcaption > span + .review-work-link::before {
+  .review figcaption > span + .review-work::before {
     content: none;
   }
   .review-photo {

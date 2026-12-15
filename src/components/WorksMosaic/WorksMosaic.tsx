@@ -10,7 +10,7 @@ import {
 } from "@/lib/mosaic";
 import "./WorksMosaic.css";
 
-/** Мозаика работ: блоки по 6 ячеек в раскладках layouts (как в админке). Пустая ячейка остаётся
+/** Мозаика работ: блоки по 5 ячеек в раскладках layouts (как в админке). Пустая ячейка остаётся
     прозрачной, блок без единой работы не выводится. Клик открывает работу в ближайшем
     <PortfolioViewer> — его ставит страница, cells нумерует numberCells */
 export default function WorksMosaic({
@@ -44,7 +44,7 @@ export default function WorksMosaic({
               <PortfolioPhoto
                 item={cell.item}
                 eager={eager}
-                sizes="(max-width: 680px) 100vw, 480px"
+                sizes="(max-width: 680px) 70vw, 760px"
               />
             </PortfolioViewerOpen>
           ) : (

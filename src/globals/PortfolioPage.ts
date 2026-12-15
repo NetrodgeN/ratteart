@@ -1,9 +1,12 @@
 import type { GlobalConfig } from "payload";
 import { isLoggedIn } from "../access";
 import { mosaicField } from "../fields/mosaicField";
-import { PORTFOLIO_MOSAIC } from "../lib/mosaic";
+import { PORTFOLIO_MOSAIC, mosaicSlots } from "../lib/mosaic";
 
-/** Страница «Портфолио»: страницы мозаики по 12 работ, листаются точками под мозаикой.
+/** Работ на одной странице мозаики */
+const PAGE_SIZE = mosaicSlots(PORTFOLIO_MOSAIC).length;
+
+/** Страница «Портфолио»: страницы мозаики по PAGE_SIZE работ, листаются точками под мозаикой.
     Нет ни одной страницы — сайт раскладывает все работы портфолио по порядку */
 export const PortfolioPage: GlobalConfig = {
   slug: "portfolio-page",
@@ -21,7 +24,7 @@ export const PortfolioPage: GlobalConfig = {
       type: "array",
       admin: {
         description:
-          "Каждая страница — мозаика из 12 работ. Порядок страниц меняется перетаскиванием. "
+          `Каждая страница — мозаика из ${PAGE_SIZE} работ. Порядок страниц меняется перетаскиванием. `
           + "Пока страниц нет, на сайте все работы портфолио по порядку.",
       },
       fields: [mosaicField({ name: "works", label: "Работы", layouts: PORTFOLIO_MOSAIC })],

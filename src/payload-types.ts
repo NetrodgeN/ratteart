@@ -632,7 +632,6 @@ export interface Home {
     slot3?: (number | null) | Portfolio;
     slot4?: (number | null) | Portfolio;
     slot5?: (number | null) | Portfolio;
-    slot6?: (number | null) | Portfolio;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -662,8 +661,6 @@ export interface PortfolioPage {
           slot8?: (number | null) | Portfolio;
           slot9?: (number | null) | Portfolio;
           slot10?: (number | null) | Portfolio;
-          slot11?: (number | null) | Portfolio;
-          slot12?: (number | null) | Portfolio;
         };
         id?: string | null;
       }[]
@@ -756,7 +753,6 @@ export interface HomeSelect<T extends boolean = true> {
         slot3?: T;
         slot4?: T;
         slot5?: T;
-        slot6?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -783,8 +779,6 @@ export interface PortfolioPageSelect<T extends boolean = true> {
               slot8?: T;
               slot9?: T;
               slot10?: T;
-              slot11?: T;
-              slot12?: T;
             };
         id?: T;
       };
