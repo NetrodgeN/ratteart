@@ -1,6 +1,8 @@
 #!/bin/sh
 # Перед пушем: 1) запрет пуша в master — изменения попадают туда только через PR (squash merge на GitHub);
-# 2) линтер (pnpm lint); 3) юнит-тесты (pnpm test:unit); 4) e2e-тесты (pnpm test) — в CI их нет, это единственное место, где они обязательны.
+# 2) линтер (pnpm lint); 3) юнит-тесты, затронутые изменениями ветки (pnpm test:unit:changed, vitest --changed).
+# Только быстрые проверки без базы и dev-сервера: параллельные агенты не мешают друг другу.
+# Все юнит- и e2e-тесты запускает CI на каждый PR (.github/workflows/ci.yml).
 # Ловит любой способ: git push, git push origin HEAD:master, удаление master. Обойти: git push --no-verify
 # Git передаёт на stdin строки: <локальная ссылка> <локальный sha> <удалённая ссылка> <удалённый sha>
 protected="refs/heads/master"
@@ -29,14 +31,8 @@ if ! pnpm lint; then
   exit 1
 fi
 
-echo "▶ юнит-тесты перед пушем…" >&2
-if ! pnpm test:unit; then
-  echo "✖ Юнит-тесты не прошли — пуш отменён. Повторить: pnpm test:unit" >&2
-  exit 1
-fi
-
-echo "▶ e2e-тесты перед пушем (нужна база: docker compose up -d)…" >&2
-if ! pnpm test; then
-  echo "✖ Тесты не прошли — пуш отменён. Отчёт: pnpm exec playwright show-report" >&2
+echo "▶ юнит-тесты по изменениям ветки…" >&2
+if ! pnpm test:unit:changed; then
+  echo "✖ Юнит-тесты не прошли — пуш отменён. Повторить: pnpm test:unit:changed" >&2
   exit 1
 fi

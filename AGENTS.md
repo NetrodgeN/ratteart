@@ -44,15 +44,15 @@ Component styles live in plain CSS next to the component. Global CSS and variabl
 ## Git workflow
 
 - `dev` is the integration branch, `master` is release. Branch off `dev`, open PRs into `dev`; never into `master` (the owner merges `dev` → `master`). Dependabot PRs also target `dev`.
-- No direct pushes to `master`, only PRs with squash merge. `.githooks/pre-push` runs the linter (`pnpm lint`) and the e2e tests (`pnpm test`, needs the DB) before every branch push; don't bypass with `--no-verify`.
+- No direct pushes to `master`, only PRs, merged with a merge commit; required checks live in `.github/rulesets/` (applied in GitHub settings). `.githooks/pre-push` runs the linter (`pnpm lint`) and the unit tests affected by the branch (`pnpm test:unit:changed`) before every branch push; don't bypass with `--no-verify`.
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`; Checked by commitlint in `.githooks/commit-msg` and CI.
 - Header and every body line: at most 100 characters (commitlint rejects longer ones). Write the body as a list of short points.
-- CI is temporarily disabled: `.github/workflows/ci.yml` is fully commented out. When on: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`) and `commitlint`. E2E is not in CI, only in the `pre-push` hook.
+- CI (`.github/workflows/ci.yml`) runs on PRs into `dev` and `master`: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`), `commitlint`, `unit` (all Vitest) and `e2e` (all Playwright specs on a fresh Postgres service). The PR title is checked by `pr-title.yml`, rerun on title edits.
 - Dependabot (`.github/dependabot.yml`) only proposes versions released at least 30 days ago; Actions are pinned to commit SHAs.
 
 ## Tests
 
-- Run `pnpm test` (Playwright) after changes.
+- After changes run the e2e specs of the pages you touched (`pnpm test tests/prices.spec.ts`); the full `pnpm test` runs in CI.
 - Unit tests: `pnpm test:unit` (Vitest) next to the code; Playwright specs stay in `tests/`. Pure logic: `src/**/*.test.ts` (node). Canvas and image encoding: `src/**/*.browser.test.ts` (Browser Mode, Chromium + WebKit; needs `pnpm exec playwright install webkit`). Playwright's WebKit on Windows encodes WebP, unlike Safari: tests emulate the no-WebP path themselves. `pnpm test:coverage`; `pnpm test:mutation` (Stryker) mutates only files listed in `mutate` in `stryker.config.mjs`. Add a module there together with its tests. Report: `reports/mutation/index.html`.
 - Specs import `test`/`expect` from `./fixtures`, not `@playwright/test`: it hides the Next dev overlay indicator, which covers the mobile constructor toolbar and intercepts clicks.
 - Locally run with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). Otherwise `HTTP_PROXY` makes Playwright miss the running dev server, start a second one and fail with `EADDRINUSE :::8443`.
