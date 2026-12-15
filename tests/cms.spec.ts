@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from "./fixtures";
 
-// Тесты меняют один и тот же global «Цены»: параллельно черновик одного попадал бы в публикацию другого
+// Тесты меняют одни и те же globals: параллельно черновик одного попадал бы в публикацию другого
 test.describe.configure({ mode: "serial" });
 
 // Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов
@@ -9,7 +9,7 @@ const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TO
 const publishedCaseNote = async (request: APIRequestContext) =>
   (await (await request.get("/api/globals/prices", auth())).json()).caseNote as string;
 
-/** Публикация без _status — так же, как правка через API (src/globals/publishByDefault.ts).
+/** Публикация без _status — так же, как правка через API (publishByDefault в src/globals/livePreview.ts).
     Заодно убирает черновик, оставленный тестом */
 const publishCaseNote = (request: APIRequestContext, caseNote: string) =>
   request.post("/api/globals/prices", { ...auth(), data: { caseNote } });
@@ -70,6 +70,64 @@ test("черновик «Цен» виден только в превью адм
   expect(await publishedCaseNote(request)).toBe(original);
 });
 
+/* «Главная» и «Портфолио»: черновик мозаики из одной работы виден только в превью админки.
+   После теста публикуем исходные данные — это же убирает черновик */
+const mosaicPages = [
+  {
+    slug: "home",
+    path: "/",
+    cards: '[aria-label="Портфолио"] .portfolio-card',
+    // Пропущенные ячейки группы Payload берёт из текущих данных — поэтому пустые явно
+    draft: (work: number) => ({
+      showcase: { slot1: work, slot2: null, slot3: null, slot4: null, slot5: null },
+    }),
+  },
+  {
+    slug: "portfolio-page",
+    path: "/portfolio",
+    cards: ".portfolio-page .portfolio-card",
+    draft: (work: number) => ({ pages: [{ works: { slot1: work } }] }),
+  },
+];
+
+for (const { slug, path, cards, draft } of mosaicPages) {
+  test(`черновик ${slug} виден только в превью админки`, async ({ page, request, isMobile }) => {
+    test.skip(isMobile, "достаточно одного прогона");
+    const url = `/api/globals/${slug}?depth=0`;
+    const original = (await (await request.get(url, auth())).json()) as Record<string, unknown>;
+    const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
+
+    await page.goto(path);
+    const published = await page.locator(cards).count();
+    expect(published).toBeGreaterThan(1);
+
+    try {
+      const saved = await request.post(`/api/globals/${slug}?draft=true`, {
+        ...auth(),
+        data: draft(work),
+      });
+      expect(saved.ok()).toBe(true);
+
+      // Посетитель с ?preview видит опубликованное
+      await page.goto(`${path}?preview`);
+      await expect(page.locator(cards)).toHaveCount(published);
+
+      await page
+        .context()
+        .addCookies([
+          { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
+        ]);
+      await page.reload();
+      await expect(page.locator(cards)).toHaveCount(1);
+      await page.goto(path);
+      await expect(page.locator(cards)).toHaveCount(published);
+    } finally {
+      const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, _status, ...data } = original;
+      await request.post(`/api/globals/${slug}`, { ...auth(), data });
+    }
+  });
+}
+
 test("Live Preview в админке: правка «Цен» и откат к опубликованному", async ({
   page,
   request,
@@ -88,10 +146,14 @@ test("Live Preview в админке: правка «Цен» и откат к �
       },
     ]);
     await page.goto("/admin/globals/prices");
-    // Payload запоминает в настройках пользователя, открыто ли превью: открываем, только если закрыто
-    const toggler = page.getByRole("button", { name: /прямой просмотр|прямого просмотра/i });
-    await expect(toggler).toBeVisible();
-    if ((await toggler.getAttribute("aria-label")) === "Прямой просмотр") await toggler.click();
+    // Payload запоминает в настройках пользователя, открыто ли превью: открываем, только если закрыто.
+    // До гидрации админки клик может не сработать — повторяем, пока превью не откроется
+    const open = page.getByRole("button", { name: "Предпросмотр", exact: true });
+    const close = page.getByRole("button", { name: "Выйти из режима прямого просмотра" });
+    await expect(async () => {
+      if (await open.isVisible()) await open.click();
+      await expect(close).toBeVisible({ timeout: 2000 });
+    }).toPass();
     const preview = page.frameLocator("iframe").first();
     await expect(preview.getByText(original)).toBeVisible();
 

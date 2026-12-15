@@ -2,6 +2,7 @@ import Link from "next/link";
 import Button, { type ButtonColor } from "@/components/Button/Button";
 import FaqPreview from "@/components/FaqPreview/FaqPreview";
 import Icon from "@/components/Icon/Icon";
+import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
@@ -9,7 +10,7 @@ import PricesBrief from "@/components/PricesBrief/PricesBrief";
 import Reviews from "@/components/Reviews/Reviews";
 import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
-import { getFaq, getPortfolio, getPrices, getReviews, getShowcase } from "@/lib/content";
+import { getFaq, getPortfolio, getPrices, getReviews, getShowcase, isPreview } from "@/lib/content";
 import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
 import "./home.css";
 
@@ -76,10 +77,12 @@ const WAYS = [
 }[];
 
 /* Голос сайта: Соня говорит «я» и обращается на «ты». Заказ везде называется «Заказать роспись» */
-export default async function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  // Превью из админки показывает черновик «Главной»; цены и остальное — опубликованные
+  const preview = await isPreview(searchParams);
   const [portfolio, showcaseSlots, reviews, { levels }, faq] = await Promise.all([
     getPortfolio(1),
-    getShowcase(),
+    getShowcase(preview),
     getReviews(),
     getPrices(),
     getFaq(),
@@ -87,6 +90,7 @@ export default async function Home() {
   const showcase = numberCells(showcaseSlots);
   return (
     <>
+      {preview && <LivePreviewRefresh />}
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
       <PortfolioViewer items={portfolio}>
         <div className="home gl">

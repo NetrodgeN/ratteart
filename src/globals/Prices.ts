@@ -1,6 +1,6 @@
 import type { Field, GlobalConfig } from "payload";
-import { isLoggedIn, publishedOrLoggedIn } from "../access";
-import { publishByDefault } from "./publishByDefault";
+import { isLoggedIn } from "../access";
+import { withLivePreview } from "./livePreview";
 
 const levels = [
   { name: "easy", label: "Лёгкий" },
@@ -29,25 +29,12 @@ const priceRow = (name: string, label: string): Field => ({
 });
 
 /** Страница «Цены»: описание уровней сложности и их цены. Шкала сложности и подписи easy/medium/hard заданы в коде */
-export const Prices: GlobalConfig = {
+export const Prices: GlobalConfig = withLivePreview("/prices", {
   slug: "prices",
   label: "Цены",
-  admin: {
-    group: "Страницы",
-    // Справа от полей — страница сайта с черновиком; обновляется после каждого автосохранения
-    livePreview: { url: "/prices?preview" },
-  },
-  // Правки копятся в черновике и попадают на сайт только по «Опубликовать»
-  versions: { max: 20, drafts: { autosave: true } },
-  // Обход бага Payload 3.93: админка ищет опубликованную версию с select { updatedAt } и проверяет
-  // её _status, которого в выборке нет. Без этого при черновике статус «Черновик» вместо «Изменено»
-  // и нет ссылки «Вернуться к опубликованному» (getVersions в @payloadcms/next)
-  forceSelect: { _status: true },
-  hooks: { beforeOperation: [publishByDefault] },
-  access: {
-    read: publishedOrLoggedIn,
-    update: isLoggedIn,
-  },
+  admin: { group: "Страницы" },
+  // Чтение задаёт withLivePreview: черновик — только после входа
+  access: { update: isLoggedIn },
   fields: [
     {
       type: "tabs",
@@ -100,4 +87,4 @@ export const Prices: GlobalConfig = {
       ],
     },
   ],
-};
+});

@@ -107,27 +107,32 @@ const readMosaic = (
     return work && typeof work === "object" ? toPortfolioItem(work) : null;
   });
 
-/** Ячейки мозаики на главной из админки («Главная») */
-export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => {
+/** Ячейки мозаики на главной из админки («Главная»). draft — черновик для превью (isPreview) */
+export const getShowcase = cache(async (draft = false): Promise<(PortfolioItem | null)[]> => {
   // depth 2: работа из связи и фото внутри неё
-  const home = await (await payload()).findGlobal({ slug: "home", depth: 2 });
+  const home = await (await payload()).findGlobal({ slug: "home", depth: 2, draft });
   return readMosaic(home.showcase, HOME_MOSAIC);
 });
 
 /** Страницы мозаики портфолио из админки («Страницы → Портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
-    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
-export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
-  const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });
-  const pages = (settings.pages ?? [])
-    .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
-    .filter((cells) => cells.some(Boolean));
-  if (pages.length > 0) return pages;
-  const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
-  const portfolio = await getPortfolio();
-  return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
-    portfolio.slice(page * perPage, (page + 1) * perPage),
-  );
-});
+    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку.
+    draft — черновик для превью (isPreview) */
+export const getPortfolioPages = cache(
+  async (draft = false): Promise<(PortfolioItem | null)[][]> => {
+    const settings = await (
+      await payload()
+    ).findGlobal({ slug: "portfolio-page", depth: 2, draft });
+    const pages = (settings.pages ?? [])
+      .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
+      .filter((cells) => cells.some(Boolean));
+    if (pages.length > 0) return pages;
+    const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
+    const portfolio = await getPortfolio();
+    return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
+      portfolio.slice(page * perPage, (page + 1) * perPage),
+    );
+  },
+);
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (
