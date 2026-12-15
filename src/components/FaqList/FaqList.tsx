@@ -1,4 +1,4 @@
-import Icon from "@/components/Icon/Icon";
+import FaqItem from "@/components/FaqItem/FaqItem";
 import SectionTitle from "@/components/SectionTitle/SectionTitle";
 import type { FaqTopic } from "@/lib/content";
 import "./FaqList.css";
@@ -28,18 +28,11 @@ export default function FaqList({ topics }: { topics: FaqTopic[] }) {
             aria-label={topic.title}>
             <SectionTitle>{topic.title}</SectionTitle>
             {topic.questions.map(({ question, answer }) => (
-              <details
+              <FaqItem
                 key={question}
-                className="faq-item">
-                <summary>
-                  <span className="faq-question">{question}</span>
-                  <Icon
-                    name="plus"
-                    className="faq-toggle"
-                  />
-                </summary>
-                <p className="faq-answer">{answer}</p>
-              </details>
+                question={question}
+                answer={answer}
+              />
             ))}
           </section>
         ))}
