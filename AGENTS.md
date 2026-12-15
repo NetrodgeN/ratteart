@@ -44,10 +44,10 @@ Component styles live in plain CSS next to the component. Global CSS and variabl
 ## Git workflow
 
 - `dev` is the integration branch, `master` is release. Branch off `dev`, open PRs into `dev`; never into `master` (the owner merges `dev` → `master`). Dependabot PRs also target `dev`.
-- No direct pushes to `master`, only PRs with squash merge. `.githooks/pre-push` runs the linter (`pnpm lint`) and the unit tests affected by the branch (`pnpm test:unit:changed`) before every branch push; don't bypass with `--no-verify`.
+- No direct pushes to `master`, only PRs, merged with a merge commit; required checks live in `.github/rulesets/` (applied in GitHub settings). `.githooks/pre-push` runs the linter (`pnpm lint`) and the unit tests affected by the branch (`pnpm test:unit:changed`) before every branch push; don't bypass with `--no-verify`.
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`; Checked by commitlint in `.githooks/commit-msg` and CI.
 - Header and every body line: at most 100 characters (commitlint rejects longer ones). Write the body as a list of short points.
-- CI (`.github/workflows/ci.yml`) runs on PRs into `dev` and `master`: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`), `commitlint`, `unit` (all Vitest) and `e2e` (all Playwright specs on a fresh Postgres service).
+- CI (`.github/workflows/ci.yml`) runs on PRs into `dev` and `master`: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`), `commitlint`, `unit` (all Vitest) and `e2e` (all Playwright specs on a fresh Postgres service). The PR title is checked by `pr-title.yml`, rerun on title edits.
 - Dependabot (`.github/dependabot.yml`) only proposes versions released at least 30 days ago; Actions are pinned to commit SHAs.
 
 ## Tests

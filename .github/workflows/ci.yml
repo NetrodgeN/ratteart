@@ -1,6 +1,6 @@
 # Проверки PR в dev и master: линтер, типы и сборка, Conventional Commits, все юнит- и e2e-тесты.
 # Локальный pre-push — только линтер и юнит-тесты по изменениям (pnpm test:unit:changed); все тесты — здесь.
-# Названия jobs — это обязательные проверки в правилах ветки (.github/rulesets/master.json), не переименовывать без них
+# Названия jobs — это обязательные проверки в правилах веток (.github/rulesets/), не переименовывать без них
 name: CI
 
 on:
@@ -62,12 +62,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      # При squash merge заголовок PR становится сообщением коммита в master.
-      # Заголовок передаётся через env, а не подставляется в команду — иначе его текст исполнится как shell
-      - name: Заголовок PR
-        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+      # Заголовок PR проверяет pr-title.yml: он перезапускается и после правки заголовка
 
   unit:
     name: unit
