@@ -39,6 +39,10 @@ export const Prices: GlobalConfig = {
   },
   // Правки копятся в черновике и попадают на сайт только по «Опубликовать»
   versions: { max: 20, drafts: { autosave: true } },
+  // Обход бага Payload 3.93: админка ищет опубликованную версию с select { updatedAt } и проверяет
+  // её _status, которого в выборке нет. Без этого при черновике статус «Черновик» вместо «Изменено»
+  // и нет ссылки «Вернуться к опубликованному» (getVersions в @payloadcms/next)
+  forceSelect: { _status: true },
   hooks: { beforeOperation: [publishByDefault] },
   access: {
     read: publishedOrLoggedIn,

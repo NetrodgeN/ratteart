@@ -70,7 +70,11 @@ test("черновик «Цен» виден только в превью адм
   expect(await publishedCaseNote(request)).toBe(original);
 });
 
-test("Live Preview в админке обновляется при правке «Цен»", async ({ page, request, isMobile }) => {
+test("Live Preview в админке: правка «Цен» и откат к опубликованному", async ({
+  page,
+  request,
+  isMobile,
+}) => {
   test.skip(isMobile, "админка — на компьютере");
   const original = await publishedCaseNote(request);
   const draft = `E2E превью ${Date.now()}`;
@@ -97,6 +101,16 @@ test("Live Preview в админке обновляется при правке 
     await expect(preview.getByText(draft)).toBeVisible({ timeout: 15_000 });
     // На сайт черновик не попал
     expect(await publishedCaseNote(request)).toBe(original);
+
+    // Черновик можно выбросить: всё возвращается к опубликованному — и поле, и превью
+    await page.reload();
+    await expect(page.locator(".status")).toContainText("Изменено");
+    await page.getByRole("button", { name: "Вернуться к опубликованному" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();
+    await page.getByRole("button", { name: "Цены по уровням" }).click();
+    await expect(page.getByLabel("Чехол — текст под работами")).toHaveValue(original);
+    await expect(preview.getByText(original)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".status")).toContainText("Опубликовано");
   } finally {
     await publishCaseNote(request, original);
   }
