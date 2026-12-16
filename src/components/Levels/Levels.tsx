@@ -6,6 +6,7 @@ import LevelPrice from "@/components/LevelPrice/LevelPrice";
 import LevelsSwitch from "@/components/LevelsSwitch/LevelsSwitch";
 import type { Level } from "@/lib/content";
 import { asset } from "@/lib/asset";
+import { POPULAR_LEVEL } from "@/lib/popularLevel";
 import "./Levels.css";
 
 /** Три уровня сложности — три работы на стене. Под каждой этикетка: название, шкала, цена,
@@ -21,7 +22,7 @@ export default function Levels({ levels }: { levels: Level[] }) {
       aria-label="Уровни сложности">
       <LevelsSwitch
         levels={levels}
-        cards={levels.map((level, index) => (
+        cards={levels.map((level) => (
           <Fragment key={level.id}>
             {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
@@ -31,9 +32,10 @@ export default function Levels({ levels }: { levels: Level[] }) {
                   alt={`Пример уровня «${level.title}»`}
                   fill
                   sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 340px"
-                  // Фото первого уровня — самое крупное в первом экране цен (LCP): грузим сразу и раньше прочих
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : undefined}
+                  // Фото популярного уровня — самое крупное в первом экране цен (LCP): грузим сразу и раньше прочих.
+                  // Не первого: до 900px видна только выбранная карточка, а по умолчанию это POPULAR_LEVEL
+                  loading={level.id === POPULAR_LEVEL ? "eager" : "lazy"}
+                  fetchPriority={level.id === POPULAR_LEVEL ? "high" : undefined}
                 />
               </span>
             </div>
