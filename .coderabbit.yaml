@@ -10,6 +10,9 @@ reviews:
     - "!src/payload-types.ts"
     - "!src/app/(payload)/**"
     - "!pnpm-lock.yaml"
+    # Сторонние скиллы для агентов: чужая документация, не код сайта
+    - "!.agents/**"
+    - "!.claude/skills/**"
   path_instructions:
     - path: "**/*.css"
       instructions: "Никогда не использовать !important."

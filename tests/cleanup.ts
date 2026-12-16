@@ -24,10 +24,12 @@ export async function cleanupTestData(baseURL: string, token: string) {
     });
     if (!response.ok)
       throw new Error(`Уборка: не удалось прочитать ${collection}: ${response.status}`);
-    // like ищет подстроку — оставляем только то, что начинается с префикса
-    return ((await response.json()).docs as Doc[]).filter((doc) =>
-      String(doc[field as keyof Doc] ?? "").startsWith(TEST_PREFIX),
-    );
+    // like ищет подстроку — оставляем только то, что начинается с префикса.
+    // Ровно «E2E» тоже тестовое: в локальной базе остались такие чехлы от старых прогонов
+    return ((await response.json()).docs as Doc[]).filter((doc) => {
+      const value = String(doc[field as keyof Doc] ?? "");
+      return value.startsWith(TEST_PREFIX) || value === TEST_PREFIX.trim();
+    });
   };
   const remove = (collection: string, id: number) =>
     fetch(`${baseURL}/api/${collection}/${id}`, { method: "DELETE", headers });

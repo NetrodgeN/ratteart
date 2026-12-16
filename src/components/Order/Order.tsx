@@ -171,11 +171,13 @@ export default function Order({
   const showCounter = draft.idea.length >= IDEA_COUNTER_FROM;
 
   /** Атрибуты, которые связывают поле с его ошибкой.
-      Без role="alert": при пустой отправке иначе разом зачитывались бы все ошибки — фокус на поле читает его ошибку */
-  const errorProps = (field: OrderField) =>
-    fieldErrors[field]
-      ? { "aria-invalid": true, "aria-describedby": `order-error-${field}` }
-      : undefined;
+      Без role="alert": при пустой отправке иначе разом зачитывались бы все ошибки — фокус на поле читает его ошибку.
+      aria-invalid="false" явно: без него Firefox и Safari объявляют пустое required-поле неверным ещё до ввода.
+      hint — id постоянной подсказки, когда ошибки нет */
+  const errorProps = (field: OrderField, hint?: string) => ({
+    "aria-invalid": Boolean(fieldErrors[field]),
+    "aria-describedby": fieldErrors[field] ? `order-error-${field}` : hint,
+  });
 
   /** Ошибка на верхней рамке поля — поверх неё, поэтому ничего не сдвигает. Одной строкой: тексты
       в orderValidation.ts короткие, обрезка в CSS — страховка. Лежит внутри <label>, поэтому aria-hidden:
@@ -318,6 +320,7 @@ export default function Order({
                     maxLength={100}
                     placeholder="Твоё имя"
                     autoComplete="name"
+                    enterKeyHint="next"
                     value={draft.name}
                     {...errorProps("name")}
                     onChange={(event) => {
@@ -340,6 +343,7 @@ export default function Order({
                     maxLength={200}
                     placeholder="name@mail.ru"
                     autoComplete="email"
+                    enterKeyHint="next"
                     value={draft.email}
                     {...errorProps("email")}
                     onChange={(event) => {
@@ -363,9 +367,9 @@ export default function Order({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
+                    enterKeyHint="next"
                     value={draft.telegram}
-                    aria-describedby={fieldErrors.telegram ? "order-error-telegram" : undefined}
-                    aria-invalid={fieldErrors.telegram ? true : undefined}
+                    {...errorProps("telegram")}
                     onChange={(event) => {
                       updateOrderDraft({ telegram: event.target.value });
                       clearError("telegram");
@@ -414,6 +418,7 @@ export default function Order({
                       name="phoneModel"
                       maxLength={100}
                       placeholder="Например, iPhone 16 Pro"
+                      enterKeyHint="next"
                       value={draft.phoneModel}
                       {...errorProps("phoneModel")}
                       onChange={(event) => {
@@ -427,7 +432,9 @@ export default function Order({
               </div>
               <div className="order-field">
                 <label>
-                  <span>Уровень сложности</span>
+                  <span>
+                    Уровень сложности <span className="order-optional">- необязательно</span>
+                  </span>
                   <select
                     name="level"
                     value={draft.level}
@@ -464,14 +471,7 @@ export default function Order({
                       maxLength={IDEA_MAX}
                       placeholder="Герой, фон, пожелания…"
                       value={draft.idea}
-                      aria-invalid={fieldErrors.idea ? true : undefined}
-                      aria-describedby={
-                        fieldErrors.idea
-                          ? "order-error-idea"
-                          : showCounter
-                            ? "order-idea-counter"
-                            : undefined
-                      }
+                      {...errorProps("idea", showCounter ? "order-idea-counter" : undefined)}
                       onChange={(event) => {
                         updateOrderDraft({ idea: event.target.value });
                         clearError("idea");
@@ -507,7 +507,16 @@ export default function Order({
               autoComplete="off"
             />
           </label>
-          <div className="order-field">
+          <div className="order-field order-consent-field">
+            {/* Ошибка согласия — в просвете над галочкой: появившись, ничего не сдвигает.
+                Текстом, а не только розовой обводкой галочки: цвет различают не все */}
+            {fieldErrors.consent && (
+              <span
+                id="order-error-consent"
+                className="order-consent-error">
+                {fieldErrors.consent}
+              </span>
+            )}
             <label className="order-consent">
               <input
                 type="checkbox"
@@ -527,15 +536,6 @@ export default function Order({
             </label>
           </div>
           <div className="order-submit">
-            {/* Ошибка согласия видна по розовой обводке галочки, текст — только для скринридера
-                (через aria-describedby при фокусе на галочке) */}
-            {fieldErrors.consent && (
-              <span
-                id="order-error-consent"
-                className="visually-hidden">
-                {fieldErrors.consent}
-              </span>
-            )}
             <Button
               color="ink"
               size="lg"

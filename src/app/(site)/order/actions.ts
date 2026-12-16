@@ -137,30 +137,31 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     product = docs[0];
   }
 
-  let orderId: number;
+  let orderId: number | undefined;
+  // Файлы, уже сохранённые для этой заявки: если заказ так и не создан, они никому не нужны
+  const savedFiles: number[] = [];
+  const saveFile = async (file: File) => {
+    const doc = await payload.create({
+      collection: "order-files",
+      data: {},
+      file: await fileData(file),
+    });
+    savedFiles.push(doc.id);
+    return doc;
+  };
   try {
     const preview = formData.get("preview");
-    const previewDoc = isImage(preview)
-      ? await payload.create({ collection: "order-files", data: {}, file: await fileData(preview) })
-      : undefined;
+    const previewDoc = isImage(preview) ? await saveFile(preview) : undefined;
 
     const sourceDocs = [];
     for (const source of formData.getAll("sources").slice(0, MAX_SOURCES)) {
       if (!isImage(source)) continue;
-      sourceDocs.push(
-        await payload.create({ collection: "order-files", data: {}, file: await fileData(source) }),
-      );
+      sourceDocs.push(await saveFile(source));
     }
 
     const referenceDocs = [];
     for (const reference of referenceFiles) {
-      referenceDocs.push(
-        await payload.create({
-          collection: "order-files",
-          data: {},
-          file: await fileData(reference),
-        }),
-      );
+      referenceDocs.push(await saveFile(reference));
     }
 
     const order = await payload.create({
@@ -192,6 +193,15 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     }
   } catch (error) {
     payload.logger.error({ err: error }, "Не удалось сохранить заказ");
+    // Заказа нет — убираем его файлы, иначе они висят в «Файлах заказов» без хозяина.
+    // Если заказ создан (упала только бронь чехла), файлы его: не трогаем
+    if (orderId === undefined) {
+      for (const id of savedFiles) {
+        await payload.delete({ collection: "order-files", id }).catch((deleteError: unknown) => {
+          payload.logger.error({ err: deleteError }, `Не удалось удалить файл заказа ${id}`);
+        });
+      }
+    }
     return {
       status: "error",
       message: "Не получилось отправить заявку. Попробуй ещё раз чуть позже.",

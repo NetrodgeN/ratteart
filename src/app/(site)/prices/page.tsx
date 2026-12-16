@@ -10,6 +10,8 @@ import { getPrices, isPreview } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Цены · Кастомные чехлы",
+  description:
+    "Сколько стоит роспись чехла: уровни сложности, из чего складывается цена и что можно добавить.",
 };
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)

@@ -47,7 +47,7 @@ export default function ProductCard({
       </div>
       {/* Этикетка-ценник: название, модель, описание, цена и статус */}
       <div className="product-card-body">
-        <h3>{product.title}</h3>
+        <h2>{product.title}</h2>
         <p className="product-card-model">
           <Icon name="phone" />
           {product.phoneModel}

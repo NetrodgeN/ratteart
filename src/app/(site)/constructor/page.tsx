@@ -7,6 +7,8 @@ import "./constructor.css";
 
 export const metadata: Metadata = {
   title: "Конструктор · Кастомные чехлы",
+  description:
+    "Загрузи картинку и посмотри, как она ляжет на чехол твоего телефона. Готовый макет можно отправить мне вместе с заказом.",
 };
 
 export default function ConstructorPage() {

@@ -112,9 +112,16 @@ test("без согласия заявка не отправляется", async
   const name = `E2E no-consent ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
+  const consent = page.getByLabel(/Я согласен\(на\) на обработку/);
+  // До отправки поле не объявляется неверным, хотя оно required и пустое
+  await expect(consent).toHaveAttribute("aria-invalid", "false");
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
   await expect(page.getByRole("heading", { name: "Какой чехол нарисовать?" })).toBeVisible();
+  // Ошибка видна текстом, а не только цветом обводки
+  await expect(page.getByText("Поставь галочку согласия")).toBeVisible();
+  await expect(consent).toHaveAttribute("aria-invalid", "true");
+  await expect(consent).toBeFocused();
   expect(await findOrder(request, adminToken(), name)).toBeUndefined();
 });
 
@@ -216,6 +223,111 @@ test("заявка без макета с двумя референсами: о�
     await anonymous.dispose();
   } finally {
     await removeOrder(request, name);
+  }
+});
+
+/** Референс из IndexedDB браузера (base64): ровно эти байты уходят с заявкой */
+const storedReference = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open("che-hole");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const all = open.result.transaction("references").objectStore("references").getAll();
+          all.onsuccess = () => {
+            open.result.close();
+            const reader = new FileReader();
+            // readAsDataURL всегда даёт строку «data:<тип>;base64,<данные>»
+            reader.onload = () => resolve((reader.result as string).split(",")[1]);
+            reader.readAsDataURL((all.result[0] as { blob: Blob }).blob);
+          };
+        };
+      }),
+  );
+
+/** Насколько картинки различаются: обе ужимаются до 8×8, средняя разница каналов 0–255.
+    Побайтово сравнить нельзя: WebP Payload перекодирует через sharp */
+const imageDistances = (page: Page, sent: string[], saved: string[]) =>
+  page.evaluate(
+    async ([sent, saved]) => {
+      const pixels = async (base64: string) => {
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        const canvas = new OffscreenCanvas(8, 8);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(await createImageBitmap(new Blob([bytes])), 0, 0, 8, 8);
+        return context.getImageData(0, 0, 8, 8).data;
+      };
+      const a = await Promise.all(sent.map(pixels));
+      const b = await Promise.all(saved.map(pixels));
+      return a.map((x) =>
+        b.map((y) => x.reduce((sum, value, i) => sum + Math.abs(value - y[i]), 0) / x.length),
+      );
+    },
+    [sent, saved] as const,
+  );
+
+// Все клиенты шлют референс с одним и тем же именем («reference-1»). Раньше Payload выбирал свободное имя
+// без блокировки и писал файл на диск до записи в базу: параллельная заявка падала или затирала чужой файл
+test("одновременные заявки: каждая сохраняется со своей картинкой", async ({
+  browser,
+  page,
+  request,
+}, testInfo) => {
+  const sources = ["work-01", "work-02", "work-03", "work-04"];
+  const stamp = Date.now();
+  const clients = await Promise.all(
+    sources.map(async (source) => {
+      const context = await browser.newContext();
+      // После заявки сайт открывает Telegram — в тесте туда не ходим
+      await context.route("https://t.me/**", (route) => route.abort());
+      const client = await context.newPage();
+      const name = `E2E parallel ${testInfo.project.name} ${source} ${stamp}`;
+      await client.goto("/order");
+      await attach(client, `public/portfolio/${source}.jpg`);
+      await expect(references(client).getByRole("listitem")).toHaveCount(1);
+      await fillForm(client, name);
+      await client.getByLabel(/Я согласен\(на\) на обработку/).check();
+      return { context, page: client, name, sent: await storedReference(client) };
+    }),
+  );
+  try {
+    await Promise.all(
+      clients.map((client) => client.page.getByRole("button", { name: "Отправить Соне" }).click()),
+    );
+    // Четыре загрузки разом идут дольше обычной: ждём исхода, а при ошибке видим её текст
+    for (const client of clients) {
+      const sent = client.page.getByRole("heading", { name: "Заявка отправлена!" });
+      const failed = client.page.locator(".order-error");
+      await expect(sent.or(failed)).toBeVisible({ timeout: 30_000 });
+      await expect(failed, client.name).toHaveCount(0);
+    }
+
+    const auth = { headers: { Authorization: `JWT ${adminToken()}` } };
+    const saved: string[] = [];
+    for (const { name } of clients) {
+      const order = await findOrder(request, adminToken(), name);
+      expect(order.references).toHaveLength(1);
+      const file = await request.get(order.references[0].url, auth);
+      saved.push((await file.body()).toString("base64"));
+    }
+    // Сохранённый файл каждой заявки — её же картинка: ближе всех к отправленной и почти совпадает с ней
+    await page.goto("/");
+    const distances = await imageDistances(
+      page,
+      clients.map((client) => client.sent),
+      saved,
+    );
+    for (const [i, row] of distances.entries()) {
+      expect(row[i], clients[i].name).toBe(Math.min(...row));
+      // Своя картинка после перекодирования — около 2–3, чужие работы — 40–50
+      expect(row[i], clients[i].name).toBeLessThan(10);
+    }
+  } finally {
+    for (const { context, name } of clients) {
+      await context.close();
+      await removeOrder(request, name);
+    }
   }
 });
 

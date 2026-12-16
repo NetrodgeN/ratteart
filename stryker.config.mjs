@@ -23,6 +23,7 @@ export default {
     "src/lib/swipe.ts",
     "src/lib/flash.ts",
     "src/lib/productOrder.ts",
+    "src/lib/uniqueFilename.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],
