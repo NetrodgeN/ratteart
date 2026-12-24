@@ -12,6 +12,9 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+# Номер счётчика Метрики (публичный) зашивается в клиентский код при сборке. Без --build-arg
+# в образе нет ни счётчика, ни баннера согласия на аналитику
+ARG NEXT_PUBLIC_YM_ID
 # База сборке не нужна: страницы читают её на каждый запрос
 RUN pnpm build
 
