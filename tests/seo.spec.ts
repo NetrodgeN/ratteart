@@ -15,6 +15,7 @@ const indexed = [
   "/constructor",
   "/order",
   "/privacy",
+  "/consent",
   "/cookies",
 ];
 

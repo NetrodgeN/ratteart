@@ -6,7 +6,7 @@ import pageMetadata from "@/lib/pageMetadata";
 import siteUrl from "@/lib/siteUrl";
 
 /* Политика cookie — она же текст согласия на аналитику. Изменился смысл (что собираем, кто обрабатывает,
-   зачем) — увеличь CONSENT_VERSION (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
+   зачем) — увеличь ANALYTICS_CONSENT_VERSION (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
    добавляют в список пункта 5 */
 
 export const generateMetadata = () =>

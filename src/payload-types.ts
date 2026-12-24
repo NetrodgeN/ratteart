@@ -183,6 +183,10 @@ export interface Order {
     | boolean
     | null;
   consentAt: string;
+  /**
+   * Дата редакции текста /consent, который принял клиент
+   */
+  consentVersion?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -459,6 +463,7 @@ export interface OrdersSelect<T extends boolean = true> {
   references?: T;
   design?: T;
   consentAt?: T;
+  consentVersion?: T;
   updatedAt?: T;
   createdAt?: T;
 }

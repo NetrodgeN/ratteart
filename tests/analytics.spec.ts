@@ -1,7 +1,7 @@
 /* Согласие на аналитику. Счётчик — подставной (tests/fixtures.ts, fakeMetrika), в Яндекс ничего не уходит.
    Нужен dev-сервер с NEXT_PUBLIC_YM_ID: Playwright задаёт его своему серверу сам (playwright.config.ts) */
 import type { Locator, Page } from "@playwright/test";
-import { CONSENT_VERSION } from "../src/lib/analyticsConsent";
+import { ANALYTICS_CONSENT_VERSION } from "../src/lib/analyticsConsent";
 import { expect, fakeMetrika, test } from "./fixtures";
 
 // Посетитель ещё не отвечал
@@ -65,7 +65,7 @@ test("«Принять» загружает счётчик; ответ с дат
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("analytics-consent")!));
   expect(stored).toEqual({
     answer: "accepted",
-    version: CONSENT_VERSION,
+    version: ANALYTICS_CONSENT_VERSION,
     date: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
   });
 
@@ -97,7 +97,7 @@ test("ответ на прошлую версию текста — спраши�
         "analytics-consent",
         JSON.stringify({ answer: "accepted", date: "2026-01-01T00:00:00.000Z", version }),
       ),
-    CONSENT_VERSION - 1,
+    ANALYTICS_CONSENT_VERSION - 1,
   );
   await page.goto("/");
   await expect(banner(page)).toBeVisible();

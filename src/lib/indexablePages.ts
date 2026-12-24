@@ -9,6 +9,7 @@ export const INDEXABLE_PAGES = [
   "/constructor",
   "/order",
   "/privacy",
+  "/consent",
   "/cookies",
 ] as const;
 
