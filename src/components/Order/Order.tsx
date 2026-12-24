@@ -464,6 +464,7 @@ export default function Order({
                     </span>
                     <select
                       name="level"
+                      className={MASKED}
                       value={draft.level}
                       aria-describedby="order-level-hint"
                       onChange={(event) => updateOrderDraft({ level: event.target.value })}>

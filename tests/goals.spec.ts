@@ -30,15 +30,18 @@ test.beforeEach(async ({ context, page }) => {
   await context.route(/^https:\/\/t\.me\//, (route) => route.abort());
 });
 
-/** Элементы, где введённое или загруженное клиентом видно Вебвизору: текст, атрибуты, значения полей
-    и картинки из браузера вне ym-hide-content; поля с таким значением ещё и без ym-disable-keys */
+/** Элементы, где введённое или загруженное клиентом видно Вебвизору: текст, атрибуты, значения полей,
+    выбранное в списках и картинки из браузера вне ym-hide-content; поля с таким значением ещё и без
+    ym-disable-keys */
 const leaks = (page: Page, secrets: string[]) =>
   page.evaluate((words) => {
     const has = (value: string | null) => words.some((word) => value?.includes(word));
     return [...document.body.querySelectorAll("*")].flatMap((element) => {
       if (element.closest("script, style, nextjs-portal")) return [];
       const field = element.matches("input, textarea") ? (element as HTMLInputElement) : null;
-      const typed = field !== null && has(field.value);
+      // Названия в списке общие для всех, секрет — что выбрано: любое непустое значение
+      const chosen = element instanceof HTMLSelectElement && element.value !== "";
+      const typed = chosen || (field !== null && has(field.value));
       const shown =
         typed
         || [...element.attributes].some(({ value }) => has(value))
@@ -77,6 +80,7 @@ test("заказ: начало один раз, ошибка с кодом пр�
 
   await fillOrder(page, `E2E Секретов ${testInfo.project.name} ${Date.now()}`);
   await consent(page).check();
+  await page.getByLabel("Уровень сложности").selectOption({ index: 1 });
   await page
     .locator('input[type="file"]')
     .setInputFiles([picture("Секретов.png"), { ...picture("Секретов.pdf"), mimeType: "text/pdf" }]);
