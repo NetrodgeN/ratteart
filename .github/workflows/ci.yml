@@ -78,6 +78,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # В том числе src/migrations.test.ts: падает, если схему изменили без миграции
       # Browser Mode: canvas и кодирование картинок в Chromium и WebKit (vitest.config.ts)
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:unit
@@ -86,6 +87,9 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Таблицы — только из миграций, как на сервере: dev-сервер их не подгоняет
+    env:
+      DB_PUSH: "false"
     # Своя чистая база на каждый прогон: globalSetup заполняет её через pnpm seed и создаёт тестового админа
     services:
       postgres:
@@ -117,7 +121,8 @@ jobs:
       - run: cp .env.example .env
       # Проекты desktop и mobile в playwright.config.ts — оба на Chromium
       - run: pnpm exec playwright install --with-deps chromium
-      # CI=true: Playwright сам запускает pnpm dev (Payload создаёт таблицы в dev), повторяет упавшие тесты дважды
+      - run: pnpm payload migrate
+      # CI=true: Playwright сам запускает pnpm dev, повторяет упавшие тесты дважды
       - run: pnpm test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

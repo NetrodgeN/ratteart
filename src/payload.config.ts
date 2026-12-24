@@ -47,6 +47,10 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   db: postgresAdapter({
+    // Локальный dev подгоняет таблицы под конфиг сам; DB_PUSH=false оставляет схему только из миграций.
+    // В production push не работает никогда
+    push: process.env.DB_PUSH !== "false",
+    migrationDir: path.resolve(dirname, "migrations"),
     pool: {
       connectionString: process.env.DATABASE_URL || "",
     },
