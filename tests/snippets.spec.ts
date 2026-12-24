@@ -38,15 +38,19 @@ async function linkPreview(request: APIRequestContext, path: string) {
   };
 }
 
-let original: Snippet = {};
+let original: Snippet | undefined;
 
 test.beforeAll(async ({ request, isMobile }) => {
   if (isMobile) return;
-  original = (await (await request.get("/api/globals/seo", auth())).json()).faq ?? {};
+  const response = await request.get("/api/globals/seo", auth());
+  // Не прочитали — не трогаем: afterAll записал бы пустое поверх данных разработчика
+  expect(response.ok()).toBe(true);
+  original = (await response.json()).faq ?? {};
 });
 
 test.afterAll(async ({ request, isMobile }) => {
-  if (!isMobile) await save(request, original);
+  // afterAll идёт и после упавшего beforeAll: не прочитали — не пишем
+  if (!isMobile && original) await save(request, original);
 });
 
 test("правка видна сразу, а стёртое поле возвращает текст из кода", async ({ request }) => {

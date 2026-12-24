@@ -19,16 +19,20 @@ const saveOperator = async (request: APIRequestContext, data: Operator) => {
   expect(response.ok()).toBe(true);
 };
 
-let original: Operator = EMPTY;
+let original: Operator | undefined;
 
 test.beforeAll(async ({ request, isMobile }) => {
   if (isMobile) return;
-  const saved = await (await request.get("/api/globals/operator", auth())).json();
+  const response = await request.get("/api/globals/operator", auth());
+  // Не прочитали — не трогаем: afterAll записал бы пустое поверх данных разработчика
+  expect(response.ok()).toBe(true);
+  const saved = await response.json();
   original = { fullName: saved.fullName ?? "", inn: saved.inn ?? "", email: saved.email ?? "" };
 });
 
 test.afterAll(async ({ request, isMobile }) => {
-  if (!isMobile) await saveOperator(request, original);
+  // afterAll идёт и после упавшего beforeAll: не прочитали — не пишем
+  if (!isMobile && original) await saveOperator(request, original);
 });
 
 test("с пустым глобалом политика читается без заглушек, в подвале только Telegram", async ({
