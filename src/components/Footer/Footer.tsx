@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CookieSettings from "@/components/CookieSettings/CookieSettings";
 import MouseLogo from "@/components/MouseLogo/MouseLogo";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getOperator } from "@/lib/content";
@@ -20,6 +21,7 @@ export default async function Footer() {
         </a>
         {email && <a href={`mailto:${email}`}>{email}</a>}
         <Link href="/privacy">Политика конфиденциальности</Link>
+        <CookieSettings />
       </p>
     </footer>
   );

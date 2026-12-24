@@ -11,6 +11,7 @@ export const INDEXABLE_PAGES = [
   "/order",
   "/privacy",
   "/consent",
+  "/cookies",
 ] as const;
 
 export type IndexablePage = (typeof INDEXABLE_PAGES)[number];
