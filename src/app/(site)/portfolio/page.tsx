@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import Hero from "@/components/Hero/Hero";
 import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PortfolioMosaic from "@/components/PortfolioMosaic/PortfolioMosaic";
 import { getPortfolio, getPortfolioPages, isPreview } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 import "./portfolio.css";
 
-export const metadata: Metadata = {
-  title: "Портфолио · Кастомные чехлы",
-  description:
-    "Чехлы, которые я уже расписала вручную. Посмотри работы и выбери, что хочется себе.",
-};
+export const generateMetadata = () =>
+  pageMetadata("/portfolio", {
+    title: "Портфолио · Кастомные чехлы",
+    description:
+      "Чехлы, которые я уже расписала вручную. Посмотри работы и выбери, что хочется себе.",
+  });
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";

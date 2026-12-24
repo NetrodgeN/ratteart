@@ -1,5 +1,6 @@
 import {
   APIError,
+  type DataFromGlobalSlug,
   type GlobalBeforeOperationHook,
   type GlobalBeforeValidateHook,
   type GlobalConfig,
@@ -7,6 +8,11 @@ import {
   type Payload,
 } from "payload";
 import { publishedOrLoggedIn } from "../access";
+
+/** Глобалы-страницы с черновиками: у остальных (например, «Оператора») статуса нет */
+type PageSlug = {
+  [S in GlobalSlug]: DataFromGlobalSlug<S> extends { _status?: unknown } ? S : never;
+}[GlobalSlug];
 
 /** Ошибка для админки: текст показывается во всплывающем сообщении */
 const refuse = (message: string) => new APIError(message, 400, undefined, true);
@@ -31,7 +37,7 @@ export const keepPublished: GlobalBeforeOperationHook = async ({
     const version = args.draft
       ? undefined
       : await req.payload.findGlobalVersionByID({
-          slug: global.slug as GlobalSlug,
+          slug: global.slug as PageSlug,
           id: String(args.id),
           depth: 0,
           req,
@@ -86,7 +92,7 @@ export const refuseStatuslessOverDraft: GlobalBeforeValidateHook = ({
 export async function publishPagesFromBeforeDrafts(payload: Payload) {
   for (const global of payload.config.globals) {
     if (!global.custom?.livePreviewPage) continue;
-    const slug = global.slug as GlobalSlug;
+    const slug = global.slug as PageSlug;
     const doc = await payload.findGlobal({ slug, depth: 0 });
     // Записи ещё нет (пустая база до seed) или она уже опубликована
     if (!doc.updatedAt || doc._status === "published") continue;
