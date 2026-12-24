@@ -236,7 +236,8 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Репозиторий и логи публичные: ни адрес вебхука, ни ответ панели не печатаются. Без --show-error:
-      # в тексте ошибки curl есть домен панели, а маскируется только секрет целиком
+      # в тексте ошибки curl есть домен панели, а маскируется только секрет целиком.
+      # --data "" — это POST: на GET Coolify 4.7 отвечает 405
       - name: Вебхук деплоя
         run: |
           if [ -z "$COOLIFY_DEPLOY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$SITE_URL" ]; then
@@ -245,7 +246,7 @@ jobs:
           fi
           exit_code=0
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
-            --header "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK") || exit_code=$?
+            --data "" --header "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK") || exit_code=$?
           if [ "$exit_code" != 0 ] || [[ "$status" != 2* ]]; then
             echo "::error::Coolify не принял вебхук: HTTP $status, код curl $exit_code"
             exit 1
