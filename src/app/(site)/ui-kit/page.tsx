@@ -4,7 +4,7 @@ import Icon from "@/components/Icon/Icon";
 import "./ui-kit.css";
 
 export const metadata: Metadata = {
-  title: "UI-kit · Кастомные чехлы",
+  title: "UI-kit · Роспись чехла для телефона",
 };
 
 const colorNotes: Record<(typeof buttonColors)[number], string> = {

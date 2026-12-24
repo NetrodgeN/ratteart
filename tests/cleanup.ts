@@ -1,18 +1,19 @@
 /**
- * Уборка за e2e-тестами: заказы (с их файлами) и готовые чехлы, чьё имя начинается с «E2E ».
+ * Уборка за e2e-тестами: заказы (файлы удаляются вместе с ними) и готовые чехлы, чьё имя начинается с «E2E ».
+ * Ещё стирает выдуманные данные в global «Оператор» (operator.spec.ts) и «SEO» (snippets.spec.ts).
  * Тесты убирают за собой сами, но при таймауте Playwright закрывает `request` раньше, чем срабатывает `finally`,
  * и данные оставались в базе. Поэтому уборка ещё и в начале и в конце всего прогона (global-setup / global-teardown).
  * Все тестовые заказы и чехлы обязаны называться с префикса «E2E »
  */
 export const TEST_PREFIX = "E2E ";
 
+type GlobalDoc = { fullName?: string; faq?: { title?: string } };
+
 type Doc = {
   id: number;
   name?: string;
   title?: string;
-  preview?: number | null;
-  sources?: number[] | null;
-  references?: number[] | null;
+  email?: string;
 };
 
 export async function cleanupTestData(baseURL: string, token: string) {
@@ -36,14 +37,36 @@ export async function cleanupTestData(baseURL: string, token: string) {
 
   // Сначала заказы: они ссылаются на чехлы и файлы
   const orders = await list("orders", "name");
-  for (const order of orders) {
-    await remove("orders", order.id);
-    for (const file of [order.preview, ...(order.sources ?? []), ...(order.references ?? [])]) {
-      if (typeof file === "number") await remove("order-files", file);
-    }
-  }
+  for (const order of orders) await remove("orders", order.id);
   const products = await list("products", "title");
   for (const product of products) await remove("products", product.id);
+
+  /** Выдуманные данные в global: `marker` — поле, по которому их узнают, `empty` — чем заменить */
+  const clearGlobal = async (
+    slug: string,
+    marker: (doc: GlobalDoc) => string | undefined,
+    empty: object,
+  ) => {
+    const url = `${baseURL}/api/globals/${slug}`;
+    const doc = await (await fetch(url, { headers })).json();
+    if (!marker(doc)?.startsWith(TEST_PREFIX)) return;
+    await fetch(url, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify(empty),
+    });
+  };
+  await clearGlobal("operator", (doc) => doc.fullName, { fullName: "", inn: "", email: "" });
+  await clearGlobal("seo", (doc) => doc.faq?.title, { faq: { title: "", description: "" } });
+
+  // Пользователи тестов роли «Художник»; тестового админа (e2e-admin) не трогаем
+  const users = await fetch(`${baseURL}/api/users?where[email][like]=e2e-artist-&limit=1000`, {
+    headers,
+  });
+  if (!users.ok) throw new Error(`Уборка: не удалось прочитать users: ${users.status}`);
+  for (const user of (await users.json()).docs as Doc[]) {
+    if (user.email?.startsWith("e2e-artist-")) await remove("users", user.id);
+  }
 
   if (orders.length || products.length) {
     console.log(`Уборка за тестами: заказов ${orders.length}, чехлов ${products.length}`);

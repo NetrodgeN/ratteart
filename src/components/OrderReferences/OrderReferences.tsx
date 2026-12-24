@@ -92,7 +92,7 @@ export default function OrderReferences({
       )}
       {/* Полка на MAX_REFERENCES рамок: пустые видны пунктиром, картинка занимает готовое место — ничего не сдвигается */}
       <div className="order-references-shelf">
-        <div className="order-references-frames">
+        <div className="order-references-frames ym-hide-content">
           <div
             className="order-references-slots"
             aria-hidden="true">
@@ -134,6 +134,7 @@ export default function OrderReferences({
       <input
         ref={fileRef}
         type="file"
+        className="ym-hide-content ym-disable-keys"
         accept={ACCEPTED_TYPES.join(",")}
         multiple
         hidden
@@ -143,7 +144,7 @@ export default function OrderReferences({
           event.target.value = "";
         }}
       />
-      <div className="order-references-status">
+      <div className="order-references-status ym-hide-content">
         {errors.length > 0 ? (
           // Одной строкой: первая ошибка, имя файла обрезается, причина видна целиком; про остальные — счётчик
           <p

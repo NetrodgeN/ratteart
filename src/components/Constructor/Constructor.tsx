@@ -18,6 +18,7 @@ import FlashToggle from "@/components/FlashToggle/FlashToggle";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
 import PanelSection from "@/components/PanelSection/PanelSection";
+import { goals } from "@/lib/analyticsGoals";
 import {
   ACCEPTED_TYPES,
   type Camera,
@@ -154,6 +155,8 @@ export default function Constructor({
   /** Последний макет, который уже лежит в хранилище, и изменённый, который ещё ждёт записи */
   const savedRef = useRef(design);
   const unsavedRef = useRef<CaseDesign | null>(null);
+  /** Цель «начало работы» уже ушла: первое изменение макета за это открытие конструктора */
+  const startedRef = useRef(false);
 
   const flushDraft = useCallback(() => {
     const unsaved = unsavedRef.current;
@@ -171,6 +174,7 @@ export default function Constructor({
       return;
     }
     unsavedRef.current = design;
+    startedRef.current ||= goals.constructorStart();
     const timer = setTimeout(flushDraft, AUTOSAVE_DELAY);
     return () => clearTimeout(timer);
   }, [design, loading, flushDraft]);
@@ -404,8 +408,10 @@ export default function Constructor({
   };
 
   const addToOrder = () => {
-    if (saveOrderDesign(design)) router.push("/order");
-    else
+    if (saveOrderDesign(design)) {
+      goals.constructorOrder();
+      router.push("/order");
+    } else
       setMessage(
         "Не получилось сохранить макет: картинка слишком большая. Скачай превью и приложи его к заказу",
       );
@@ -541,6 +547,7 @@ export default function Constructor({
             key={variant.id}>
             <button
               type="button"
+              className="ym-hide-content"
               onClick={() => loadVariant(variant)}
               aria-label={`Открыть вариант ${variants.length - index}`}>
               <CasePreview design={variant.design} />
@@ -641,7 +648,7 @@ export default function Constructor({
           </div>
         </div>
         {layerTool && <div className="preview-panel">{layerField(layerTool)}</div>}
-        <div className="preview-stage">
+        <div className="preview-stage ym-hide-content">
           <CaseEditor
             design={design}
             designGeneration={designGeneration}
@@ -717,7 +724,7 @@ export default function Constructor({
         </div>
         {message && (
           <p
-            className="constructor-message"
+            className="constructor-message ym-hide-content"
             role="alert">
             {message}
           </p>

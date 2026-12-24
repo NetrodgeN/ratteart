@@ -4,8 +4,10 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { getPayload } from "payload";
 import { orderLevels } from "@/collections/Orders";
+import { CONSENT_VERSION } from "@/lib/consentVersion";
 import {
   firstInvalidField,
+  type OrderErrorReason,
   type OrderField,
   parseTelegram,
   validateOrder,
@@ -16,8 +18,8 @@ export type OrderState =
   | { status: "idle" }
   // orderId нет только в ответе боту, попавшему в ловушку
   | { status: "success"; orderId?: number }
-  // field — ошибка относится к этому полю, форма показывает её под ним
-  | { status: "error"; message: string; field?: OrderField };
+  // field — ошибка относится к этому полю, форма показывает её под ним; reason — код для цели order_error
+  | { status: "error"; message: string; reason: OrderErrorReason; field?: OrderField };
 
 const MAX_SOURCES = 10;
 const MAX_FILE_SIZE = 6 * 1024 * 1024;
@@ -47,11 +49,15 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   // Ловушка для ботов: настоящий посетитель это поле не видит. Боту отвечаем «успехом», ничего не сохраняя
   if (text(formData, "website", 200)) return { status: "success" };
 
-  // IP приходит от прокси (Caddy на VPS ставит X-Real-IP). В разработке и тестах лимит выключен
+  // IP приходит от прокси (Traefik из Coolify ставит X-Real-IP). В разработке и тестах лимит выключен
   const requestHeaders = await headers();
   const ip = requestHeaders.get("x-real-ip") ?? "unknown";
   if (process.env.NODE_ENV === "production" && !rateLimit(`order:${ip}`, 5, 10 * 60 * 1000)) {
-    return { status: "error", message: "Слишком много заявок подряд. Попробуй через 10 минут." };
+    return {
+      status: "error",
+      reason: "rate_limit",
+      message: "Слишком много заявок подряд. Попробуй через 10 минут.",
+    };
   }
 
   const name = text(formData, "name", 100);
@@ -60,7 +66,10 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   // Те же правила, что в форме: экшен можно вызвать и в обход неё
   const fieldErrors = validateOrder(formData);
   const invalid = firstInvalidField(fieldErrors);
-  if (invalid) return { status: "error", field: invalid, message: fieldErrors[invalid] ?? "" };
+  if (invalid) {
+    const message = fieldErrors[invalid] ?? "";
+    return { status: "error", field: invalid, reason: `field_${invalid}`, message };
+  }
   const telegram = parseTelegram(text(formData, "telegram", 100));
   const levelValue = text(formData, "level", 20);
   const level = orderLevels.some((item) => item.value === levelValue)
@@ -78,6 +87,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     } catch {
       return {
         status: "error",
+        reason: "design",
         message:
           "Не получилось прочитать макет из конструктора. Убери его из заказа и попробуй снова.",
       };
@@ -96,6 +106,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   if (references.length > MAX_REFERENCES) {
     return {
       status: "error",
+      reason: "references",
       message: `К заявке можно приложить не больше ${MAX_REFERENCES} изображений.`,
     };
   }
@@ -106,10 +117,18 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
       || reference.size === 0
       || !REFERENCE_TYPES.includes(reference.type)
     ) {
-      return { status: "error", message: "Референсы: подойдут только JPG, PNG или WEBP." };
+      return {
+        status: "error",
+        reason: "references",
+        message: "Референсы: подойдут только JPG, PNG или WEBP.",
+      };
     }
     if (reference.size > MAX_FILE_SIZE) {
-      return { status: "error", message: "Референсы: одно из изображений слишком большое." };
+      return {
+        status: "error",
+        reason: "references",
+        message: "Референсы: одно из изображений слишком большое.",
+      };
     }
     referenceFiles.push(reference);
   }
@@ -130,6 +149,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     if (docs[0]?.status !== "available") {
       return {
         status: "error",
+        reason: "product_taken",
         message:
           "Этот чехол уже забронировали или купили. Загляни в готовые чехлы — там есть другие!",
       };
@@ -180,6 +200,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         sources: sourceDocs.map((doc) => doc.id),
         references: referenceDocs.map((doc) => doc.id),
         consentAt: new Date().toISOString(),
+        consentVersion: CONSENT_VERSION,
       },
     });
     orderId = order.id;
@@ -204,6 +225,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
     }
     return {
       status: "error",
+      reason: "save_failed",
       message: "Не получилось отправить заявку. Попробуй ещё раз чуть позже.",
     };
   }

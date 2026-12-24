@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import Order from "@/components/Order/Order";
 import { getLevelOptions, getProduct } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 import "./order.css";
 
-export const metadata: Metadata = {
-  title: "Заказ · Кастомные чехлы",
-  description:
-    "Заявка на роспись чехла: расскажи идею, приложи картинки-референсы или макет из конструктора.",
-};
+export const generateMetadata = () => pageMetadata("/order");
 
 /** ?product=id — покупка готового чехла с витрины /shop */
 export default async function OrderPage({

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
+import { goals } from "@/lib/analyticsGoals";
 import { TELEGRAM_USERNAME, telegramOrderLink } from "@/lib/contacts";
 import { useBrowserValue } from "@/lib/useBrowserValue";
 import "./OrderHandoff.css";
@@ -35,8 +36,10 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
       // Без "noopener" в окне: с ним window.open всегда возвращает null и блокировку не отличить.
       // Связь со страницей рвём сами
       const tab = window.open(telegramOrderLink(orderId), "_blank");
-      if (tab) tab.opener = null;
-      else setBlocked(true);
+      if (tab) {
+        tab.opener = null;
+        goals.telegramClick("handoff");
+      } else setBlocked(true);
     }, TELEGRAM_REDIRECT_MS);
     redirectTimer.current = timer;
     return () => clearTimeout(timer);
@@ -107,6 +110,7 @@ export default function OrderHandoff({ orderId }: { orderId: number }) {
         size="lg"
         href={telegramOrderLink(orderId)}
         target="_blank"
+        data-telegram-place="handoff"
         onClick={() => clearTimeout(redirectTimer.current)}
         iconStart={<Icon name="send" />}>
         Написать мне в Telegram

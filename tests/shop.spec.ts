@@ -62,7 +62,6 @@ test("покупка готового чехла: заявка с чехлом, 
       await request.get(`/api/orders?where[name][equals]=${encodeURIComponent(name)}&depth=0`, auth)
     ).json();
     expect(orders.docs[0]).toMatchObject({ product: product.id, phoneModel: "iPhone E2E" });
-    await request.delete(`/api/orders/${orders.docs[0].id}`, auth);
 
     // Купить забронированный уже нельзя
     expect((await (await request.get(`/api/products/${product.id}`, auth)).json()).status).toBe(
@@ -72,6 +71,12 @@ test("покупка готового чехла: заявка с чехлом, 
     await expect(
       page.locator(".product-card", { hasText: title }).getByRole("link", { name: "Купить" }),
     ).toHaveCount(0);
+
+    // Брошенный заказ удалили: чехол снова в продаже
+    await request.delete(`/api/orders/${orders.docs[0].id}`, auth);
+    expect((await (await request.get(`/api/products/${product.id}`, auth)).json()).status).toBe(
+      "available",
+    );
   } finally {
     await request.delete(`/api/products/${product.id}`, auth);
   }

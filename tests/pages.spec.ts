@@ -9,6 +9,8 @@ const pages: { path: string; title?: string }[] = [
   { path: "/shop", title: "Готовые чехлы" },
   { path: "/order" },
   { path: "/privacy", title: "Политика конфиденциальности" },
+  { path: "/consent", title: "Согласие на обработку персональных данных" },
+  { path: "/cookies", title: "Политика использования cookie" },
 ];
 
 for (const { path, title } of pages) {
@@ -67,7 +69,7 @@ test("у страниц с шапкой заголовок на одной вы�
   const tops = new Set<number>();
   for (const { path, title } of pages) {
     // Главная — «выставочный зал» со своей шапкой, без общего Hero
-    if (!title || path === "/" || path === "/privacy") continue;
+    if (!title || path === "/" || ["/privacy", "/consent", "/cookies"].includes(path)) continue;
     await page.goto(path);
     const box = await page.locator(".hero h1").boundingBox();
     tops.add(Math.round(box!.y));

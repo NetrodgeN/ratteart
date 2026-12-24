@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Button from "@/components/Button/Button";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { PortfolioItem } from "@/lib/content";
 import { orderDraftStore, updateOrderDraft } from "@/lib/orderDraft";
@@ -16,6 +17,7 @@ export default function OrderLikeThis({ item }: { item: PortfolioItem }) {
 
   const order = async () => {
     setBusy(true);
+    goals.wantSimilar();
     const name = `${item.title}.${item.src.split(".").pop() ?? "jpg"}`;
     try {
       const { items } = await referencesStore.loaded();

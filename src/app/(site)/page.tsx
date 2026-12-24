@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Button, { type ButtonColor } from "@/components/Button/Button";
 import FaqPreview from "@/components/FaqPreview/FaqPreview";
+import HomeJsonLd from "@/components/HomeJsonLd/HomeJsonLd";
 import Icon from "@/components/Icon/Icon";
 import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
@@ -12,10 +13,13 @@ import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq, getPortfolio, getPrices, getReviews, getShowcase, isPreview } from "@/lib/content";
 import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
+import pageMetadata from "@/lib/pageMetadata";
 import "./home.css";
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () => pageMetadata("/");
 
 // Сравнение «Преимущества моей росписи»: признак, ручная роспись, принт из магазина.
 // Короткие фразы: ячейки узкие, на телефоне строка становится карточкой
@@ -91,6 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       {preview && <LivePreviewRefresh />}
+      <HomeJsonLd />
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
       <PortfolioViewer items={portfolio}>
         <div className="home gl">
@@ -253,12 +258,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </section>
 
-          <section aria-label="Цены">
-            <div className="gl-row">
-              <h2 className="gl-h2">Цены</h2>
-            </div>
-            <PricesBrief levels={levels} />
-          </section>
+          {levels.length > 0 && (
+            <section aria-label="Цены">
+              <div className="gl-row">
+                <h2 className="gl-h2">Цены</h2>
+              </div>
+              <PricesBrief levels={levels} />
+            </section>
+          )}
 
           {/* Перед финалом — частые вопросы: снимают последние сомнения до разговора */}
           {faq.some((topic) => topic.questions.length > 0) && (
@@ -286,6 +293,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   size="lg"
                   href={`https://t.me/${TELEGRAM_USERNAME}`}
                   target="_blank"
+                  data-telegram-place="home"
                   iconStart={<Icon name="send" />}>
                   Написать в Telegram
                 </Button>
