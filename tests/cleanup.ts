@@ -1,5 +1,6 @@
 /**
  * Уборка за e2e-тестами: заказы (с их файлами) и готовые чехлы, чьё имя начинается с «E2E ».
+ * Ещё стирает выдуманные данные в global «Оператор» (operator.spec.ts).
  * Тесты убирают за собой сами, но при таймауте Playwright закрывает `request` раньше, чем срабатывает `finally`,
  * и данные оставались в базе. Поэтому уборка ещё и в начале и в конце всего прогона (global-setup / global-teardown).
  * Все тестовые заказы и чехлы обязаны называться с префикса «E2E »
@@ -44,6 +45,15 @@ export async function cleanupTestData(baseURL: string, token: string) {
   }
   const products = await list("products", "title");
   for (const product of products) await remove("products", product.id);
+
+  const operator = await (await fetch(`${baseURL}/api/globals/operator`, { headers })).json();
+  if (String(operator.fullName ?? "").startsWith(TEST_PREFIX)) {
+    await fetch(`${baseURL}/api/globals/operator`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName: "", inn: "", email: "" }),
+    });
+  }
 
   if (orders.length || products.length) {
     console.log(`Уборка за тестами: заказов ${orders.length}, чехлов ${products.length}`);

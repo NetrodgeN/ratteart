@@ -1,5 +1,6 @@
 import config from "@payload-config";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
@@ -87,6 +88,20 @@ const toPortfolioItem = (doc: {
     src: mediaUrl(photo),
   };
 };
+
+/** Данные оператора из админки («Оператор»). Незаполненное поле — пустая строка */
+export type Operator = { fullName: string; inn: string; email: string };
+
+export const getOperator = cache(async (): Promise<Operator> => {
+  // Нужны в подвале каждой страницы, в том числе 404: без этого Next читал бы базу при сборке
+  await connection();
+  const operator = await (await payload()).findGlobal({ slug: "operator", depth: 0 });
+  return {
+    fullName: operator.fullName?.trim() ?? "",
+    inn: operator.inn?.trim() ?? "",
+    email: operator.email?.trim() ?? "",
+  };
+});
 
 /** Работы в порядке из админки. limit — сколько нужно странице: главной хватает трёх */
 export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> => {
