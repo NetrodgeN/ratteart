@@ -25,14 +25,16 @@ describe("«пора удалить»", () => {
   const at = (iso: string) => new Date(iso);
   const createdAt = "2025-01-01T00:00:00.000Z";
 
-  test.each(["shipped", "cancelled"])("«%s»: только старше года с закрытия", (status) => {
-    const order = { status, createdAt, closedAt: "2026-03-10T12:00:00.000Z" };
+  test("«Отправлен»: только старше года с закрытия", () => {
+    const order = { status: "shipped", createdAt, closedAt: "2026-03-10T12:00:00.000Z" };
     expect(isDueForDeletion(order, at("2027-03-10T12:00:00.000Z"))).toBe(false);
     expect(isDueForDeletion(order, at("2027-03-10T12:00:00.001Z"))).toBe(true);
   });
 
-  test("«Новый»: только старше года с отправки", () => {
-    const order = { status: "new", createdAt: "2026-03-10T12:00:00.000Z" };
+  test.each(["new", "cancelled"])("«%s»: только старше года с отправки", (status) => {
+    // Отменён недавно, а заявка старая: срок идёт с отправки
+    const closedAt = status === "cancelled" ? "2027-03-01T00:00:00.000Z" : null;
+    const order = { status, createdAt: "2026-03-10T12:00:00.000Z", closedAt };
     expect(isDueForDeletion(order, at("2027-03-10T12:00:00.000Z"))).toBe(false);
     expect(isDueForDeletion(order, at("2027-03-10T12:00:00.001Z"))).toBe(true);
   });

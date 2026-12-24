@@ -102,8 +102,8 @@ test("данные из глобала выводятся в политике и
 test("политика называет сроки хранения", async ({ page }) => {
   await page.goto("/privacy");
   const policy = page.locator("article");
-  await expect(policy).toContainText("1 год после закрытия заказа");
-  await expect(policy).toContainText("1 год с отправки");
+  await expect(policy).toContainText("1 год после отправки заказа");
+  await expect(policy).toContainText("1 год с отправки заявки");
   await expect(policy).toContainText("30 дней");
 });
 

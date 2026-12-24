@@ -14,13 +14,14 @@ type RetentionOrder = {
   closedAt?: string | null;
 };
 
-/** Год после закрытия, а у брошенной заявки («Новый») — год с отправки. Удаляет заказ человек, не таймер */
+/** «Отправлен» — год после закрытия; «Новый» и «Отменён» — год с отправки заявки.
+    Удаляет заказ человек, не таймер */
 export function isDueForDeletion(order: RetentionOrder, now = new Date()) {
   const since =
-    order.status === "new"
-      ? order.createdAt
-      : CLOSED_STATUSES.has(order.status ?? "")
-        ? order.closedAt
+    order.status === "shipped"
+      ? order.closedAt
+      : order.status === "new" || order.status === "cancelled"
+        ? order.createdAt
         : null;
   if (!since) return false;
   const deadline = new Date(since);

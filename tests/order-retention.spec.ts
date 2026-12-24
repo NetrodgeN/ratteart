@@ -119,14 +119,17 @@ test("«Пора удалить» видно в списке у старых з�
   const mark = `E2E срок ${Date.now()}`;
   const closed = await createOrder(request, { name: `${mark} закрытый`, status: "shipped" });
   const abandoned = await createOrder(request, { name: `${mark} брошенный` });
+  // Отменён только что, а заявке больше года: срок идёт с отправки
+  const cancelled = await createOrder(request, { name: `${mark} отменённый`, status: "cancelled" });
   try {
     expect(closed.attention).toBe("");
     await updateOrder(request, closed.id, { closedAt: yearAgo() });
     await updateOrder(request, abandoned.id, { createdAt: yearAgo() });
+    await updateOrder(request, cancelled.id, { createdAt: yearAgo() });
 
     await signIn(page, baseURL!);
     await page.goto(`/admin/collections/orders?search=${encodeURIComponent(mark)}`);
-    for (const name of ["закрытый", "брошенный"]) {
+    for (const name of ["закрытый", "брошенный", "отменённый"]) {
       await expect(page.getByRole("row", { name: new RegExp(`${mark} ${name}`) })).toContainText(
         "Пора удалить",
       );
@@ -136,6 +139,7 @@ test("«Пора удалить» видно в списке у старых з�
   } finally {
     await request.delete(`/api/orders/${closed.id}`, { headers: headers() });
     await request.delete(`/api/orders/${abandoned.id}`, { headers: headers() });
+    await request.delete(`/api/orders/${cancelled.id}`, { headers: headers() });
   }
 });
 
