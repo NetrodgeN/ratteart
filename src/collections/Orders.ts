@@ -1,6 +1,12 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
+import type {
+  CollectionAfterDeleteHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+} from "payload";
+import { APIError } from "payload";
+import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
 import { releaseProduct, switchProductStatus } from "../lib/productStatus";
-import { isAdmin, isLoggedIn } from "../access";
+import { isLoggedIn } from "../access";
 
 export const orderStatuses = [
   { label: "Новый", value: "new" },
@@ -75,10 +81,57 @@ const syncProductWithCancel: CollectionBeforeChangeHook = async ({
   return data;
 };
 
+const setClosedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const status = data.status ?? originalDoc?.status;
+  data.closedAt = closedAtFor(status, data.closedAt ?? originalDoc?.closedAt);
+  return data;
+};
+
+/**
+ * Файлы заказа удаляются вместе с ним. Хук работает в обход прав (напрямую файлы удаляет только администратор)
+ * и после удаления самого заказа: файл, выбранный ещё и в другом заказе, остаётся ему
+ */
+const deleteOrderFiles: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  const ids = [doc.preview, ...(doc.sources ?? []), ...(doc.references ?? [])]
+    .map(relationId)
+    .filter((id) => id !== undefined);
+  if (!ids.length) return;
+
+  const { docs } = await req.payload.find({
+    collection: "orders",
+    where: {
+      or: [{ preview: { in: ids } }, { sources: { in: ids } }, { references: { in: ids } }],
+    },
+    depth: 0,
+    pagination: false,
+    req,
+  });
+  const used = new Set(
+    docs.flatMap((order) =>
+      [order.preview, ...(order.sources ?? []), ...(order.references ?? [])].map(relationId),
+    ),
+  );
+  const orphaned = ids.filter((id) => !used.has(id));
+  if (!orphaned.length) return;
+
+  // Через where: при массовом удалении общий файл двух заказов мог уже удалить соседний — это не ошибка
+  const { errors } = await req.payload.delete({
+    collection: "order-files",
+    where: { id: { in: orphaned } },
+    req,
+  });
+  if (errors.length) {
+    req.payload.logger.error({ errors }, `Не удалены файлы заказа ${doc.id}`);
+    throw new APIError("Не удалось удалить файлы заказа. Сообщи разработчику.", 500, null, true);
+  }
+};
+
 /** Заказы с сайта. Создаются формой /order (Server Action), читают и меняют только вошедшие в админку */
 export const Orders: CollectionConfig = {
   slug: "orders",
   labels: { singular: "Заказ", plural: "Заказы" },
+  // Копия заказа ссылалась бы на те же файлы, что и оригинал
+  disableDuplicate: true,
   admin: {
     useAsTitle: "name",
     defaultColumns: ["id", "name", "email", "status", "attention", "createdAt"],
@@ -87,13 +140,14 @@ export const Orders: CollectionConfig = {
   },
   defaultSort: "-createdAt",
   hooks: {
-    beforeChange: [syncProductWithCancel],
+    beforeChange: [setClosedAt, syncProductWithCancel],
+    afterDelete: [deleteOrderFiles],
   },
   access: {
     create: isLoggedIn,
     read: isLoggedIn,
     update: isLoggedIn,
-    delete: isAdmin,
+    delete: isLoggedIn,
   },
   fields: [
     {
@@ -116,12 +170,25 @@ export const Orders: CollectionConfig = {
       hooks: {
         afterRead: [
           ({ siblingData }) => {
+            if (isDueForDeletion(siblingData ?? {})) return "Пора удалить";
             const created = Date.parse(siblingData?.createdAt ?? "");
             const stale =
               siblingData?.status === "new" && created < Date.now() - NO_REPLY_DAYS * DAY_MS;
             return stale ? "Клиент не написал?" : "";
           },
         ],
+      },
+    },
+    {
+      // Ставится хуком при переходе в «Отправлен» или «Отменён»; от неё считается срок хранения
+      name: "closedAt",
+      label: "Закрыт",
+      type: "date",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        condition: (data) => Boolean(data?.closedAt),
+        date: { displayFormat: "dd.MM.yyyy" },
       },
     },
     {
