@@ -21,6 +21,18 @@ export const dynamic = "force-dynamic";
 export default async function PricesPage({ searchParams }: PageProps<"/prices">) {
   const preview = await isPreview(searchParams);
   const { levels, extras } = await getPrices(preview);
+  if (levels.length === 0) {
+    return (
+      <>
+        {preview && <LivePreviewRefresh />}
+        <Hero
+          title="Прайс-лист"
+          actions={<UnsureLevelOrderButton />}>
+          <p>Цены пока не расписала. Оставь заявку — назову стоимость в&nbsp;Telegram.</p>
+        </Hero>
+      </>
+    );
+  }
   return (
     <>
       {preview && <LivePreviewRefresh />}

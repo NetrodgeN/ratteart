@@ -26,15 +26,17 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/portfo
   return (
     <>
       {preview && <LivePreviewRefresh />}
-      <Hero title="Портфолио" />
-      <section
-        className="portfolio-page"
-        aria-label="Работы">
-        <PortfolioMosaic
-          pages={pages}
-          openWork={openWork}
-        />
-      </section>
+      <Hero title="Портфолио">{pages.length === 0 && <p>Работы скоро появятся здесь.</p>}</Hero>
+      {pages.length > 0 && (
+        <section
+          className="portfolio-page"
+          aria-label="Работы">
+          <PortfolioMosaic
+            pages={pages}
+            openWork={openWork}
+          />
+        </section>
+      )}
     </>
   );
 }

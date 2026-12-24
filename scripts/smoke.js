@@ -14,6 +14,8 @@ if (!image || !sha) {
 }
 
 const root = new URL("../", import.meta.url);
+// Тот же список, что у sitemap: новая страница проверяется сама (Node читает .ts без сборки)
+const { INDEXABLE_PAGES } = await import(new URL("src/lib/indexablePages.ts", root).href);
 const nodeVersion = readFileSync(new URL(".node-version", root), "utf8").trim();
 const migrations = readdirSync(new URL("src/migrations/", root))
   .filter((file) => file.endsWith(".ts") && file !== "index.ts")
@@ -172,6 +174,47 @@ async function checkAddress(url, siteUrl) {
   check(robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`), `robots.txt: ${robots}`);
 }
 
+/** Все публичные страницы на пустой базе: 200, без undefined и NaN, пустых заголовков и битых картинок.
+    Только серверная разметка: ошибки в браузере и отправку заявки smoke-тест не видит */
+async function checkPages(url) {
+  const problems = [];
+  const images = new Set();
+  for (const path of INDEXABLE_PAGES) {
+    const response = await fetch(url + path);
+    if (response.status !== 200) problems.push(`${path}: ответ ${response.status}`);
+    // Без скриптов и ссылок на сборку: в данных React есть «$undefined», в именах файлов — что угодно
+    const html = (await response.text()).replace(
+      /<(script|style)\b[\s\S]*?<\/\1>|<link\b[^>]*>/g,
+      "",
+    );
+
+    const junk = html.match(/.{0,60}\b(undefined|NaN)\b.{0,20}/);
+    if (junk) problems.push(`${path}: «${junk[0]}»`);
+
+    const headings = html.matchAll(/<(h[1-6]|legend|th|dt|dd|option)\b[^>]*>([\s\S]*?)<\/\1>/g);
+    for (const [element, , content] of headings) {
+      if (!content.replace(/<!--[\s\S]*?-->|<[^>]*>/g, "").trim()) {
+        problems.push(`${path}: пустой ${element.slice(0, 80)}`);
+      }
+    }
+
+    for (const [image] of html.matchAll(/<img\b[^>]*>/g)) {
+      const source = image.match(/\ssrc="([^"]+)"/)?.[1];
+      if (source) images.add(source.replaceAll("&amp;", "&"));
+      else problems.push(`${path}: картинка без src ${image.slice(0, 80)}`);
+    }
+  }
+  for (const source of images) {
+    const response = await fetch(new URL(source, url));
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.startsWith("image/")) {
+      problems.push(`картинка ${source}: ${response.status} ${type}`);
+    }
+  }
+  // Все нарушения сразу: чинить по одному — это пересборка образа на каждое
+  check(problems.length === 0, `Страницы на пустой базе:\n${problems.join("\n")}`);
+}
+
 /** Контейнер должен сам завершиться с ошибкой, в тексте которой названа причина */
 async function refusesToStart(env, variables, reasons) {
   const app = await env.start("app", variables);
@@ -258,6 +301,7 @@ const scenarios = {
     );
 
     await checkAddress(url, env.settings.SITE_URL);
+    await checkPages(url);
 
     // Админка: страница входа со своими стилями и вход первым администратором
     const loginPage = await fetch(`${url}/admin/login`);

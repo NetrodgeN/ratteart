@@ -77,7 +77,8 @@ const firstName = (formData: FormData) => {
 /** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем.
     productGone — по ссылке пришли за чехлом, которого на витрине уже нет:
     taken — его забронировали или купили, missing — он скрыт или ссылка неверная (о продаже тогда не утверждаем).
-    levels — уровни сложности с названиями из админки, как на странице цен */
+    levels — уровни сложности с названиями из админки, как на странице цен; «Цены» не заполнены — пусто,
+    и уровень не спрашиваем */
 export default function Order({
   product,
   productGone,
@@ -409,7 +410,7 @@ export default function Order({
           ) : (
             <fieldset className="order-group">
               <legend>О чехле</legend>
-              <div className="order-field">
+              <div className={levels.length > 0 ? "order-field" : "order-field order-wide"}>
                 <label>
                   Модель телефона
                   <span className="order-control">
@@ -430,37 +431,39 @@ export default function Order({
                   </span>
                 </label>
               </div>
-              <div className="order-field">
-                <label>
-                  <span>
-                    Уровень сложности <span className="order-optional">- необязательно</span>
+              {levels.length > 0 && (
+                <div className="order-field">
+                  <label>
+                    <span>
+                      Уровень сложности <span className="order-optional">- необязательно</span>
+                    </span>
+                    <select
+                      name="level"
+                      value={draft.level}
+                      aria-describedby="order-level-hint"
+                      onChange={(event) => updateOrderDraft({ level: event.target.value })}>
+                      <option value="">Пока не знаю</option>
+                      {levels.map((level) => (
+                        <option
+                          key={level.id}
+                          value={level.id}>
+                          {level.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span
+                    id="order-level-hint"
+                    className="order-hint">
+                    Чем отличаются — в{" "}
+                    <Link
+                      href="/prices#levels"
+                      className="plain-link">
+                      ценах
+                    </Link>
                   </span>
-                  <select
-                    name="level"
-                    value={draft.level}
-                    aria-describedby="order-level-hint"
-                    onChange={(event) => updateOrderDraft({ level: event.target.value })}>
-                    <option value="">Пока не знаю</option>
-                    {levels.map((level) => (
-                      <option
-                        key={level.id}
-                        value={level.id}>
-                        {level.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <span
-                  id="order-level-hint"
-                  className="order-hint">
-                  Чем отличаются — в{" "}
-                  <Link
-                    href="/prices#levels"
-                    className="plain-link">
-                    ценах
-                  </Link>
-                </span>
-              </div>
+                </div>
+              )}
               <div className="order-field order-wide">
                 <label>
                   Твоя идея
