@@ -17,6 +17,7 @@ export function requireSettings(env: Env) {
   // Без схемы адрес не разобрать: все страницы отвечали бы 500, а /api/health — 200
   if (!/^https?:\/\//.test(SITE_URL.trim()))
     throw new Error("SITE_URL должен начинаться с http:// или https://");
+  if (!URL.canParse(SITE_URL.trim())) throw new Error("SITE_URL — не адрес сайта");
 }
 
 /** Первый администратор для базы без пользователей */

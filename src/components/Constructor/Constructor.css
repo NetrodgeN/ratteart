@@ -131,6 +131,8 @@
   margin-top: 8px;
   /* Края картинки за холстом (у .case-canvas overflow: visible) */
   overflow: hidden;
+  /* Высота задана снаружи; от неё зависит размер чехла, а значит и подписи на пустом */
+  container-type: size;
 }
 
 /* Пустой чехол — подпись поверх; нажимают на сам чехол (.case-empty-hit), поэтому подпись прозрачна для нажатий */
@@ -141,7 +143,8 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  width: min(190px, 60%);
+  /* Не шире чехла: его ширина — около трети высоты холста */
+  width: min(190px, 60%, 34cqh);
   color: var(--muted);
   text-align: center;
   pointer-events: none;
@@ -158,6 +161,14 @@
 
 .preview-empty-formats {
   font: 500 12px / 1.4 var(--body);
+}
+
+/* Низкий холст (телефон с баннером): слова на чехле не помещаются, остаётся значок */
+@container (max-height: 380px) {
+  .preview-empty-text,
+  .preview-empty-formats {
+    display: none;
+  }
 }
 
 /* Под чехлом: инструменты выбранной картинки */

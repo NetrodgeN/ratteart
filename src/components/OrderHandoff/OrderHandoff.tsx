@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import { TELEGRAM_USERNAME, telegramOrderLink } from "@/lib/contacts";
 import { useBrowserValue } from "@/lib/useBrowserValue";
 import "./OrderHandoff.css";

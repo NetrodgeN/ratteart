@@ -421,7 +421,7 @@ SSH из CI нет.
 > (Keys & Tokens → API Tokens, только право `deploy`), переменная `SITE_URL`.
 >
 > Счётчик Метрики вшивается в образ при сборке: `NEXT_PUBLIC_YM_ID` — переменная репозитория (не Environment) для job
-> `image`. Задавать только после проверки юридических текстов юристом и информационного письма в РКН; Метрика и
+> `image` (её получают и сборка, и `scripts/smoke.js`: без неё тест требует образ без счётчика). Задавать только после проверки юридических текстов юристом и информационного письма в РКН; Метрика и
 > Вебмастер подключаются после наполнения сайта.
 
 В интерфейсе Метрики при заведении счётчика:
@@ -505,6 +505,8 @@ SSH из CI нет.
   docker network create restore
   docker run -d --name restore-db --network restore \
     -e POSTGRES_PASSWORD=restore -e POSTGRES_DB=chehole postgres:17-alpine
+  # Базе нужно несколько секунд. -h: временный сервер инициализации по TCP не отвечает
+  until docker exec restore-db pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
   docker cp <дамп> restore-db:/tmp/dump
   docker exec restore-db pg_restore -U postgres -d chehole --no-owner --no-acl --exit-on-error /tmp/dump
   ```

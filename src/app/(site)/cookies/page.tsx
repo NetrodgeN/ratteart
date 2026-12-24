@@ -1,29 +1,31 @@
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
+import { COOKIES_DATE } from "@/lib/analyticsConsent";
 import { getOperator } from "@/lib/content";
+import { formatLegalDate } from "@/lib/formatLegalDate";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
 
 /* Политика cookie — она же текст согласия на аналитику. Изменился смысл (что собираем, кто обрабатывает,
-   зачем) — увеличь ANALYTICS_CONSENT_VERSION (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
+   зачем) — увеличь ANALYTICS_CONSENT_VERSION и поменяй COOKIES_DATE (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
    добавляют в список пункта 5 */
 
 export const generateMetadata = () => pageMetadata("/cookies");
 
 export default async function CookiesPage() {
   const { fullName, inn, email } = await getOperator();
-  const siteAddress = siteUrl().replace(/\/$/, "");
+  const address = siteAddress();
 
   return (
     <LegalPage
       title="Политика использования cookie"
-      updated="Дата редакции: 24 декабря 2026 года">
+      updated={`Дата редакции: ${formatLegalDate(COOKIES_DATE)}`}>
       <p>
         <strong>Оператор:</strong> {fullName && `${fullName}, `}физическое лицо, применяющее
         специальный налоговый режим «Налог на профессиональный доход»{inn && `, ИНН ${inn}`}.
         <br />
-        <strong>Сайт:</strong> <a href={siteAddress}>{siteAddress}</a>
+        <strong>Сайт:</strong> <a href={address}>{address}</a>
         <br />
         <strong>Контакт для обращений:</strong> <OperatorContact email={email} />
       </p>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Button from "@/components/Button/Button";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
 import ProductCard from "@/components/ProductCard/ProductCard";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import type { Product } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";
 import "./ShopGrid.css";

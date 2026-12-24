@@ -51,3 +51,13 @@ export function validateOrder(formData: FormData): OrderFieldErrors {
 /** Первое по порядку на листе поле с ошибкой */
 export const firstInvalidField = (errors: OrderFieldErrors) =>
   ORDER_FIELDS.find((field) => errors[field]);
+
+/** Почему заявка не отправилась. field_* — поле, на котором остановила проверка */
+export type OrderErrorReason =
+  | `field_${OrderField}`
+  | "design"
+  | "references"
+  | "product_taken"
+  | "rate_limit"
+  | "save_failed"
+  | "network";

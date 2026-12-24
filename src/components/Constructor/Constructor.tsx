@@ -18,7 +18,7 @@ import FlashToggle from "@/components/FlashToggle/FlashToggle";
 import Icon from "@/components/Icon/Icon";
 import LayerTransformField from "@/components/LayerTransformField/LayerTransformField";
 import PanelSection from "@/components/PanelSection/PanelSection";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import {
   ACCEPTED_TYPES,
   type Camera,

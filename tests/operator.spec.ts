@@ -1,10 +1,8 @@
-import { type APIRequestContext, expect, test } from "./fixtures";
+import { auth, expect, test, type APIRequestContext } from "./fixtures";
 
 // Тесты меняют один global «Оператор»: по очереди и в одном проекте
 test.describe.configure({ mode: "serial" });
 test.beforeEach(({ isMobile }) => test.skip(isMobile, "достаточно одного прогона"));
-
-const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
 
 type Operator = { fullName?: string | null; inn?: string | null; email?: string | null };
 
@@ -21,16 +19,20 @@ const saveOperator = async (request: APIRequestContext, data: Operator) => {
   expect(response.ok()).toBe(true);
 };
 
-let original: Operator = EMPTY;
+let original: Operator | undefined;
 
 test.beforeAll(async ({ request, isMobile }) => {
   if (isMobile) return;
-  const saved = await (await request.get("/api/globals/operator", auth())).json();
+  const response = await request.get("/api/globals/operator", auth());
+  // Не прочитали — не трогаем: afterAll записал бы пустое поверх данных разработчика
+  expect(response.ok()).toBe(true);
+  const saved = await response.json();
   original = { fullName: saved.fullName ?? "", inn: saved.inn ?? "", email: saved.email ?? "" };
 });
 
 test.afterAll(async ({ request, isMobile }) => {
-  if (!isMobile) await saveOperator(request, original);
+  // afterAll идёт и после упавшего beforeAll: не прочитали — не пишем
+  if (!isMobile && original) await saveOperator(request, original);
 });
 
 test("с пустым глобалом политика читается без заглушек, в подвале только Telegram", async ({
@@ -102,8 +104,8 @@ test("данные из глобала выводятся в политике и
 test("политика называет сроки хранения", async ({ page }) => {
   await page.goto("/privacy");
   const policy = page.locator("article");
-  await expect(policy).toContainText("1 год после закрытия заказа");
-  await expect(policy).toContainText("1 год с отправки");
+  await expect(policy).toContainText("1 год после отправки заказа");
+  await expect(policy).toContainText("1 год с отправки заявки");
   await expect(policy).toContainText("30 дней");
 });
 

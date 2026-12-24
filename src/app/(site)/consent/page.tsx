@@ -3,29 +3,22 @@ import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { CONSENT_VERSION } from "@/lib/consentVersion";
 import { getOperator } from "@/lib/content";
+import { formatLegalDate } from "@/lib/formatLegalDate";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
 
 export const generateMetadata = () => pageMetadata("/consent");
-
-const versionDate = new Date(CONSENT_VERSION).toLocaleDateString("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export default async function ConsentPage() {
   const { fullName, inn, email } = await getOperator();
   const contact = <OperatorContact email={email} />;
-  // Адрес сайта, названный в тексте, — тот же, что в canonical (SITE_URL), без косой черты в конце
-  const siteAddress = siteUrl().replace(/\/$/, "");
-  const siteLink = <a href={siteAddress}>{siteAddress}</a>;
+  const address = siteAddress();
+  const siteLink = <a href={address}>{address}</a>;
 
   return (
     <LegalPage
       title="Согласие на обработку персональных данных"
-      updated={`Редакция от ${versionDate.replace(" г.", " года")}`}>
+      updated={`Редакция от ${formatLegalDate(CONSENT_VERSION)}`}>
       <p>
         {fullName && (
           <>
@@ -118,11 +111,10 @@ export default async function ConsentPage() {
 
       <h2>5. Срок действия согласия</h2>
       <p>
-        Настоящее согласие действует до закрытия заказа (отправки или отмены) и 1 (один) год после
-        закрытия заказа, а если заказ по моему обращению не состоялся — 1 (один) год с отправки
-        обращения, либо до отзыва мной настоящего согласия, в зависимости от того, какое событие
-        наступит раньше. Файлы, приложенные к заказу, хранятся вместе с ним и удаляются вместе с
-        ним.
+        Настоящее согласие действует до отправки заказа и 1 (один) год после отправки заказа, а если
+        заказ отменён или по моему обращению не состоялся — 1 (один) год с отправки обращения, либо
+        до отзыва мной настоящего согласия, в зависимости от того, какое событие наступит раньше.
+        Файлы, приложенные к заказу, хранятся вместе с ним и удаляются вместе с ним.
       </p>
       <p>
         Если в течение указанного срока между мной и Оператором заключён договор на выполнение
@@ -169,7 +161,7 @@ export default async function ConsentPage() {
       <ul>
         <li>
           ознакомился(-ась) с настоящим согласием и Политикой обработки персональных данных,
-          размещённой по адресу <Link href="/privacy">{`${siteAddress}/privacy`}</Link>;
+          размещённой по адресу <Link href="/privacy">{`${address}/privacy`}</Link>;
         </li>
         <li>понимаю цели и условия обработки данных, перечисленные в настоящем согласии;</li>
         <li>предоставляю согласие добровольно и могу отозвать его в установленном порядке.</li>

@@ -58,6 +58,9 @@ export default buildConfig({
     prodMigrations: migrations,
     pool: {
       connectionString: process.env.DATABASE_URL || "",
+      // База принимает соединения, но молчит: запрос получает ошибку, а не ждёт вечно.
+      // statement_timeout не ставим: он оборвал бы долгую миграцию
+      connectionTimeoutMillis: 10_000,
     },
   }),
   sharp,

@@ -2,23 +2,26 @@ import Link from "next/link";
 import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { getOperator } from "@/lib/content";
+import { formatLegalDate } from "@/lib/formatLegalDate";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
+
+/** Дата вступления текста в силу. Меняешь политику — меняй и дату */
+const PRIVACY_DATE = "2026-12-24";
 
 export const generateMetadata = () => pageMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const { fullName, inn, email } = await getOperator();
   const contact = <OperatorContact email={email} />;
-  // Адрес сайта, названный в тексте, — тот же, что в canonical (SITE_URL), без косой черты в конце
-  const siteAddress = siteUrl().replace(/\/$/, "");
-  const siteLink = <a href={siteAddress}>{siteAddress}</a>;
-  const policyLink = <Link href="/privacy">{`${siteAddress}/privacy`}</Link>;
+  const address = siteAddress();
+  const siteLink = <a href={address}>{address}</a>;
+  const policyLink = <Link href="/privacy">{`${address}/privacy`}</Link>;
 
   return (
     <LegalPage
       title="Политика конфиденциальности"
-      updated="Дата вступления в силу: 24 декабря 2026 года">
+      updated={`Дата вступления в силу: ${formatLegalDate(PRIVACY_DATE)}`}>
       <p>Политика обработки персональных данных пользователей сайта {siteLink}</p>
 
       <h2>1. Общие положения</h2>
@@ -326,8 +329,8 @@ export default async function PrivacyPage() {
       </p>
       <p>
         8.2. Согласие на обработку персональных данных, данные заказа, переписка и связанные с
-        заказом файлы хранятся до закрытия заказа (отправки или отмены) и 1 год после закрытия
-        заказа. Если заявка брошена и заказ по ней не состоялся, она хранится 1 год с отправки. По
+        заказом файлы хранятся до отправки заказа и 1 год после отправки заказа. Если заказ отменён
+        или заявка брошена и заказ по ней не состоялся, они хранятся 1 год с отправки заявки. По
         истечении срока такие данные удаляются или уничтожаются, если отсутствует законное основание
         для дальнейшего хранения.
       </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { analyticsAvailable, settingsStore } from "@/lib/analytics";
+import { analyticsAvailable, settingsStore } from "@/lib/analyticsState";
 import { useBrowserValue } from "@/lib/useBrowserValue";
 
 /** Ссылка в подвале, открывающая выбор об аналитике снова. Без счётчика выбирать нечего */
