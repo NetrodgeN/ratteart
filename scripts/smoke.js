@@ -73,8 +73,18 @@ async function environment(scenario) {
         .filter(([, value]) => value !== undefined)
         .flatMap(([key, value]) => ["-e", `${key}=${value}`]);
       await docker(
-        ...["run", "-d", "--name", name, "--network", network, "-p", "127.0.0.1::3000"],
-        ...["-v", `${volume}:/app/media`, ...flags, image],
+        "run",
+        "-d",
+        "--name",
+        name,
+        "--network",
+        network,
+        "-p",
+        "127.0.0.1::3000",
+        "-v",
+        `${volume}:/app/media`,
+        ...flags,
+        image,
       );
       return name;
     },
@@ -89,8 +99,16 @@ async function environment(scenario) {
   try {
     await docker("network", "create", network);
     await docker(
-      ...["run", "-d", "--name", database, "--network", network],
-      ...["-e", "POSTGRES_USER=chehole", "-e", "POSTGRES_PASSWORD=chehole"],
+      "run",
+      "-d",
+      "--name",
+      database,
+      "--network",
+      network,
+      "-e",
+      "POSTGRES_USER=chehole",
+      "-e",
+      "POSTGRES_PASSWORD=chehole",
       "postgres:17-alpine",
     );
     // -h: временный сервер инициализации слушает только сокет, по TCP отвечает уже настоящий
@@ -125,6 +143,33 @@ async function ready(name) {
 async function health(url) {
   const response = await fetch(`${url}/api/health`);
   return { status: response.status, ...(await response.json()) };
+}
+
+/** Адрес сайта берётся из SITE_URL при запуске: сборка его не знает */
+async function checkAddress(url, siteUrl) {
+  const home = await fetch(`${url}/`);
+  const hsts = home.headers.get("strict-transport-security");
+  check(hsts === "max-age=86400", `Strict-Transport-Security: ${hsts}`);
+
+  // /constructor без данных из базы: Next мог бы построить её при сборке, с чужим адресом
+  for (const path of ["/", "/constructor"]) {
+    const response = path === "/" ? home : await fetch(url + path);
+    const canonical = (await response.text()).match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+    const expected = new URL(path, siteUrl).href;
+    check(
+      canonical && new URL(canonical).href === expected,
+      `canonical ${path}: ${canonical}, а не ${expected}`,
+    );
+  }
+
+  const sitemap = await (await fetch(`${url}/sitemap.xml`)).text();
+  const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  check(
+    locations.length > 0 && locations.every((location) => location.startsWith(`${siteUrl}/`)),
+    `Адреса в sitemap.xml: ${locations.join(", ")}`,
+  );
+  const robots = await (await fetch(`${url}/robots.txt`)).text();
+  check(robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`), `robots.txt: ${robots}`);
 }
 
 /** Контейнер должен сам завершиться с ошибкой, в тексте которой названа причина */
@@ -196,13 +241,23 @@ const scenarios = {
     });
 
     const applied = await docker(
-      ...["exec", env.database, "psql", "-U", "chehole", "-d", "chehole", "-tA"],
-      ...["-c", "SELECT name FROM payload_migrations ORDER BY name"],
+      "exec",
+      env.database,
+      "psql",
+      "-U",
+      "chehole",
+      "-d",
+      "chehole",
+      "-tA",
+      "-c",
+      "SELECT name FROM payload_migrations ORDER BY name",
     );
     check(
       applied === migrations.join("\n"),
       `Применены миграции [${applied}], а в репозитории [${migrations.join(", ")}]`,
     );
+
+    await checkAddress(url, env.settings.SITE_URL);
 
     // Админка: страница входа со своими стилями и вход первым администратором
     const loginPage = await fetch(`${url}/admin/login`);
