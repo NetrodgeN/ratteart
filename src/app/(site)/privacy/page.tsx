@@ -2,8 +2,12 @@ import Link from "next/link";
 import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { getOperator } from "@/lib/content";
+import { formatLegalDate } from "@/lib/formatLegalDate";
 import pageMetadata from "@/lib/pageMetadata";
 import { siteAddress } from "@/lib/siteUrl";
+
+/** Дата вступления текста в силу. Меняешь политику — меняй и дату */
+const PRIVACY_DATE = "2026-12-24";
 
 export const generateMetadata = () => pageMetadata("/privacy");
 
@@ -17,7 +21,7 @@ export default async function PrivacyPage() {
   return (
     <LegalPage
       title="Политика конфиденциальности"
-      updated="Дата вступления в силу: 24 декабря 2026 года">
+      updated={`Дата вступления в силу: ${formatLegalDate(PRIVACY_DATE)}`}>
       <p>Политика обработки персональных данных пользователей сайта {siteLink}</p>
 
       <h2>1. Общие положения</h2>

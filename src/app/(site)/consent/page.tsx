@@ -3,17 +3,11 @@ import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { CONSENT_VERSION } from "@/lib/consentVersion";
 import { getOperator } from "@/lib/content";
+import { formatLegalDate } from "@/lib/formatLegalDate";
 import pageMetadata from "@/lib/pageMetadata";
 import { siteAddress } from "@/lib/siteUrl";
 
 export const generateMetadata = () => pageMetadata("/consent");
-
-const versionDate = new Date(CONSENT_VERSION).toLocaleDateString("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export default async function ConsentPage() {
   const { fullName, inn, email } = await getOperator();
@@ -24,7 +18,7 @@ export default async function ConsentPage() {
   return (
     <LegalPage
       title="Согласие на обработку персональных данных"
-      updated={`Редакция от ${versionDate.replace(" г.", " года")}`}>
+      updated={`Редакция от ${formatLegalDate(CONSENT_VERSION)}`}>
       <p>
         {fullName && (
           <>

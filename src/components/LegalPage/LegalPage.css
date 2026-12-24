@@ -16,14 +16,14 @@
   margin: 40px 0 10px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
-  font-size: 26px;
-  line-height: 1.1;
+  font-size: 34px;
+  line-height: 1.05;
 }
 
 .legal h3 {
   margin: 20px 0 6px;
-  font-size: 20px;
-  line-height: 1.2;
+  font-size: 28px;
+  line-height: 1.05;
 }
 
 .legal p,
