@@ -168,3 +168,39 @@ test("в конструкторе на телефоне баннер над па
   // Холсту осталось место
   expect(preview.height).toBeGreaterThan(250);
 });
+
+test("на телефоне кнопки баннера не ниже 44px", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "палец только на телефоне");
+  await page.goto("/");
+  expect((await box(accept(page))).height).toBeGreaterThanOrEqual(44);
+  expect((await box(decline(page))).height).toBeGreaterThanOrEqual(44);
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [320, 568],
+]) {
+  test(`конструктор ${width}px с баннером: подсказка пустого холста не выходит за чехол`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "узкий экран");
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+    await page.goto("/constructor");
+    await expect(banner(page)).toBeVisible();
+    // Повторяем целиком: холст подгоняется под баннер уже после того, как тот появился
+    await expect(async () => {
+      const phone = await box(page.locator(".case-empty-hit"));
+      for (const part of await page.locator(".preview-empty > *:visible").all()) {
+        const inner = (await part.boundingBox({ timeout: 1000 }))!;
+        expect(inner.x).toBeGreaterThanOrEqual(phone.x);
+        expect(inner.x + inner.width).toBeLessThanOrEqual(phone.x + phone.width);
+        expect(inner.y).toBeGreaterThanOrEqual(phone.y);
+        expect(inner.y + inner.height).toBeLessThanOrEqual(phone.y + phone.height);
+      }
+    }).toPass({ timeout: 10_000 });
+    // Картинку всё ещё есть чем добавить
+    await expect(page.locator(".preview-empty svg")).toBeVisible();
+  });
+}
