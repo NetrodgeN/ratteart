@@ -526,14 +526,23 @@ export default function Order({
                 onChange={() => clearError("consent")}
               />
               <span>
-                Я согласен(на) на обработку персональных данных по{" "}
+                Я согласен(на) на обработку персональных данных.{" "}
                 <Link
-                  href="/privacy"
+                  href="/consent"
                   target="_blank">
-                  политике конфиденциальности
+                  Текст согласия
                 </Link>
               </span>
             </label>
+            {/* Вне label: политику принимать не нужно, она лишь рядом, для справки */}
+            <p className="order-consent-policy">
+              Как я обращаюсь с данными — в{" "}
+              <Link
+                href="/privacy"
+                target="_blank">
+                политике конфиденциальности
+              </Link>
+            </p>
           </div>
           <div className="order-submit">
             <Button
