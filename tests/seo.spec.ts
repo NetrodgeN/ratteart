@@ -15,6 +15,7 @@ const indexed = [
   "/constructor",
   "/order",
   "/privacy",
+  "/cookies",
 ];
 
 test("robots.txt закрывает админку и API, но не картинки, и указывает на sitemap", async ({

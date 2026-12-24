@@ -9,6 +9,7 @@ export const INDEXABLE_PAGES = [
   "/constructor",
   "/order",
   "/privacy",
+  "/cookies",
 ] as const;
 
 export type IndexablePage = (typeof INDEXABLE_PAGES)[number];

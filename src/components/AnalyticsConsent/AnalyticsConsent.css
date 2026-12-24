@@ -1,0 +1,64 @@
+/* Плашка держится у нижнего края, пока страница под ней листается, а в конце страницы
+   встаёт после подвала и ничего не закрывает. --constructor-toolbar-space — место нижней панели
+   конструктора на телефоне (ConstructorToolbar.css): плашка стоит над ней */
+.consent {
+  position: sticky;
+  bottom: var(--constructor-toolbar-space, calc(10px + env(safe-area-inset-bottom)));
+  /* Выше страницы и шапки, ниже шторок и панели конструктора */
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px 24px;
+  width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+  margin: 0 auto calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  background: var(--mat);
+  box-shadow: var(--shadow-hang);
+}
+
+.consent-text {
+  flex: 1;
+  margin: 0;
+  font: 500 14px / 1.45 var(--body);
+}
+
+.consent-text a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent-state {
+  display: block;
+  color: var(--muted);
+}
+
+.consent-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Элемент с фокусом не должен прятаться под плашкой */
+html:has(.consent) {
+  scroll-padding-bottom: 200px;
+}
+
+@media (max-width: 680px) {
+  .consent {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .consent-text {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  /* В конструкторе плашка стоит вплотную к отступу над панелью: каждый пиксель отнят у холста */
+  body:has(.constructor-toolbar) .consent {
+    margin-bottom: 0;
+  }
+}
