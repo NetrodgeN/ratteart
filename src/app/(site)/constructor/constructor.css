@@ -11,4 +11,18 @@
   .page-layout:has(> main > .constructor) > footer {
     display: none;
   }
+
+  /* Пока внизу баннер согласия (AnalyticsConsent), он делит экран с конструктором: холст ужимается,
+     а не уходит под плашку */
+  body:has(> .consent):has(> .page-layout > main > .constructor) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  body:has(> .consent) .page-layout:has(> main > .constructor) {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
 }

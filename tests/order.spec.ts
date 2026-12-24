@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, type Page, test } from "./fixtures";
+import { type APIRequestContext, expect, type Page, test, prepareAnalytics } from "./fixtures";
 
 // 1×1 красный пиксель — картинка «клиента» в макете
 const PIXEL =
@@ -279,6 +279,7 @@ test("одновременные заявки: каждая сохраняетс
   const clients = await Promise.all(
     sources.map(async (source) => {
       const context = await browser.newContext();
+      await prepareAnalytics(context);
       // После заявки сайт открывает Telegram — в тесте туда не ходим
       await context.route("https://t.me/**", (route) => route.abort());
       const client = await context.newPage();
