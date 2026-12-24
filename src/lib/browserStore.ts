@@ -11,6 +11,27 @@ export type BrowserStore<T> = {
   set: (next: T) => boolean;
 };
 
+/** То же внешнее хранилище, но только в памяти: для значения, которое не переживает перезагрузку */
+export function createMemoryStore<T>(empty: T): BrowserStore<T> {
+  let value = empty;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get: () => value,
+    getServer: () => empty,
+    set(next) {
+      value = next;
+      listeners.forEach((listener) => listener());
+      return true;
+    },
+  };
+}
+
 export function createBrowserStore<T>(
   key: string,
   empty: T,
@@ -22,9 +43,18 @@ export function createBrowserStore<T>(
   } = {},
 ): BrowserStore<T> {
   const { keepUnsaved = false, normalize = (stored: unknown) => stored as T } = options;
-  let value = empty;
+  const memory = createMemoryStore(empty);
   let loaded = false;
-  const listeners = new Set<() => void>();
+
+  /** Строка из localStorage → значение; нет строки, мусор или хранилище недоступно (приватный режим) — пустое */
+  const read = (raw: () => string | null): T => {
+    try {
+      const text = raw();
+      return text ? normalize(JSON.parse(text)) : empty;
+    } catch {
+      return empty;
+    }
+  };
 
   const persist = (next: T) => {
     try {
@@ -37,32 +67,30 @@ export function createBrowserStore<T>(
   };
 
   return {
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: memory.subscribe,
     get() {
       if (!loaded) {
         loaded = true;
-        try {
-          const raw = localStorage.getItem(key);
-          if (raw) value = normalize(JSON.parse(raw));
-        } catch {
-          // хранилище недоступно (приватный режим) или в нём мусор — остаёмся с пустым значением
+        memory.set(read(() => localStorage.getItem(key)));
+        // Другая вкладка поменяла значение — подхватываем, иначе эта перезапишет его своим старым.
+        // window нет в юнит-тестах (node с подменённым localStorage)
+        if (typeof window !== "undefined") {
+          window.addEventListener("storage", (event) => {
+            // key === null — хранилище очистили целиком
+            if (event.key !== key && event.key !== null) return;
+            memory.set(read(() => event.newValue));
+          });
         }
       }
-      return value;
+      return memory.get();
     },
-    getServer: () => empty,
+    getServer: memory.getServer,
     set(next) {
       const saved = persist(next);
       // Сброс (null) применяем всегда: удалять из недоступного хранилища нечего
       if (saved || keepUnsaved || next === null) {
         loaded = true;
-        value = next;
-        listeners.forEach((listener) => listener());
+        memory.set(next);
       }
       return saved;
     },

@@ -27,7 +27,10 @@ export default function PortfolioMosaic({
   const initialOpen = !openWork ? undefined : foundAt >= 0 ? foundAt : items.length;
   const initialCell = foundAt >= 0 ? cells.findIndex((cell) => cell?.index === foundAt) : -1;
 
-  const [page, setPage] = useState(initialCell >= 0 ? Math.floor(initialCell / PAGE_SIZE) : 0);
+  const [selected, setPage] = useState(initialCell >= 0 ? Math.floor(initialCell / PAGE_SIZE) : 0);
+  // Страниц могло стать меньше: превью из админки перечитывает страницу (router.refresh), а выбор
+  // остаётся прежним. Тогда показываем последнюю; если страница на месте, выбор сохраняется
+  const page = Math.min(selected, Math.max(pages.length - 1, 0));
 
   return (
     <PortfolioViewer

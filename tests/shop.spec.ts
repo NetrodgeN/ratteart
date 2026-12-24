@@ -34,6 +34,10 @@ test("покупка готового чехла: заявка с чехлом, 
     await card.getByRole("button", { name: `Рассмотреть «${title}»` }).click();
     const preview = page.getByRole("dialog", { name: title });
     await expect(preview).toContainText("iPhone E2E · 1 234 ₽");
+    // Только этот экземпляр: листать к другим чехлам нельзя
+    await expect(preview.getByRole("button", { name: "Следующее фото" })).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await expect(preview).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(preview).toHaveCount(0);
 
@@ -58,7 +62,6 @@ test("покупка готового чехла: заявка с чехлом, 
       await request.get(`/api/orders?where[name][equals]=${encodeURIComponent(name)}&depth=0`, auth)
     ).json();
     expect(orders.docs[0]).toMatchObject({ product: product.id, phoneModel: "iPhone E2E" });
-    await request.delete(`/api/orders/${orders.docs[0].id}`, auth);
 
     // Купить забронированный уже нельзя
     expect((await (await request.get(`/api/products/${product.id}`, auth)).json()).status).toBe(
@@ -68,6 +71,12 @@ test("покупка готового чехла: заявка с чехлом, 
     await expect(
       page.locator(".product-card", { hasText: title }).getByRole("link", { name: "Купить" }),
     ).toHaveCount(0);
+
+    // Брошенный заказ удалили: чехол снова в продаже
+    await request.delete(`/api/orders/${orders.docs[0].id}`, auth);
+    expect((await (await request.get(`/api/products/${product.id}`, auth)).json()).status).toBe(
+      "available",
+    );
   } finally {
     await request.delete(`/api/products/${product.id}`, auth);
   }

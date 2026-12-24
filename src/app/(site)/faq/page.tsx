@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
 import FaqList from "@/components/FaqList/FaqList";
 import Hero from "@/components/Hero/Hero";
@@ -6,25 +5,26 @@ import Icon from "@/components/Icon/Icon";
 import WallNote from "@/components/WallNote/WallNote";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Вопросы · Кастомные чехлы",
-};
+export const generateMetadata = () => pageMetadata("/faq");
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
 export default async function FaqPage() {
-  const faq = await getFaq();
+  // Тему без вопросов не показываем: под её заголовком было бы пусто
+  const faq = (await getFaq()).filter((topic) => topic.questions.length > 0);
   return (
     <>
       <Hero title="Вопросы">
         <p>
-          Собрала то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за
-          чехлом.
+          {faq.length > 0
+            ? "Собрала то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за чехлом."
+            : "Ответы пока собираю."}
         </p>
       </Hero>
-      <FaqList topics={faq} />
+      {faq.length > 0 && <FaqList topics={faq} />}
       <WallNote
         action={
           <Button
@@ -32,6 +32,7 @@ export default async function FaqPage() {
             size="lg"
             href={`https://t.me/${TELEGRAM_USERNAME}`}
             target="_blank"
+            data-telegram-place="faq"
             iconStart={<Icon name="send" />}>
             Написать в Telegram
           </Button>

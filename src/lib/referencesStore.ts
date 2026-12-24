@@ -46,25 +46,35 @@ const emit = (next: ReferencesSnapshot) => {
   listeners.forEach((listener) => listener());
 };
 
+/** Снимок из IndexedDB. Уже показанные референсы сохраняют свой object URL, пропавшие — отзывают его */
+const readStored = async () => {
+  const result = await idbGetAll<StoredReference>(STORE);
+  if (!result.ok) {
+    emit({ ...snapshot, persisted: false });
+    return;
+  }
+  const stored = [...result.value].sort((a, b) => a.order - b.order).slice(0, MAX_REFERENCES);
+  if (stored.length) nextOrder = Math.max(nextOrder, stored[stored.length - 1].order + 1);
+  const shown = new Map(snapshot.items.map((item) => [item.id, item]));
+  const items = stored.map(
+    ({ id, name, blob }) => shown.get(id) ?? { id, name, blob, url: URL.createObjectURL(blob) },
+  );
+  snapshot.items
+    .filter((item) => !items.includes(item))
+    .forEach((item) => URL.revokeObjectURL(item.url));
+  if (items.length || snapshot.items.length) emit({ ...snapshot, items });
+};
+
+/** Другие вкладки: «Хочу похожий» в одной должен появиться в открытой форме заказа в другой */
+let channel: BroadcastChannel | undefined;
+const notifyTabs = () => channel?.postMessage("changed");
+
 /** Чтение из IndexedDB — один раз; все изменения ждут его, чтобы не разойтись с сохранённым */
 const load = () =>
-  (loading ??= idbGetAll<StoredReference>(STORE).then((result) => {
-    if (!result.ok) {
-      emit({ ...snapshot, persisted: false });
-      return;
-    }
-    const stored = [...result.value].sort((a, b) => a.order - b.order).slice(0, MAX_REFERENCES);
-    if (!stored.length) return;
-    nextOrder = stored[stored.length - 1].order + 1;
-    emit({
-      ...snapshot,
-      items: stored.map(({ id, name, blob }) => ({
-        id,
-        name,
-        blob,
-        url: URL.createObjectURL(blob),
-      })),
-    });
+  (loading ??= readStored().then(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    channel = new BroadcastChannel("references");
+    channel.onmessage = () => void enqueue(readStored);
   }));
 
 export const referencesStore = {
@@ -119,8 +129,15 @@ export const referencesStore = {
         } satisfies StoredReference);
         if (!saved.ok && snapshot.persisted) emit({ ...snapshot, persisted: false });
       }
+      if (errors.length < files.length) notifyTabs();
       return errors;
     }),
+
+  /** Снимок после чтения из IndexedDB — для проверок вне страницы заказа, где стор ещё никто не читал */
+  loaded: () =>
+    load()
+      .then(() => queue)
+      .then(() => snapshot),
 
   /** Дожидается начатых изменений: после него в снимке всё, что клиент успел приложить */
   settled: () => queue.then(() => undefined),
@@ -133,6 +150,7 @@ export const referencesStore = {
       URL.revokeObjectURL(item.url);
       emit({ ...snapshot, items: snapshot.items.filter((reference) => reference.id !== id) });
       await idbDelete(STORE, id);
+      notifyTabs();
     }),
 
   clear: () =>
@@ -141,5 +159,6 @@ export const referencesStore = {
       snapshot.items.forEach((reference) => URL.revokeObjectURL(reference.url));
       if (snapshot.items.length) emit({ ...snapshot, items: [] });
       await idbClear(STORE);
+      notifyTabs();
     }),
 };

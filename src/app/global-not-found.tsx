@@ -10,7 +10,7 @@ import "./global-not-found.css";
 /* 404 для всего приложения: у сайта и админки разные корневые layout, поэтому обычный not-found здесь не работает */
 
 export const metadata: Metadata = {
-  title: "Страница не найдена · Кастомные чехлы",
+  title: "Страница не найдена · Роспись чехла для телефона",
 };
 
 export default function GlobalNotFound() {

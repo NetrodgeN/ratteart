@@ -1,9 +1,11 @@
 /* Пять строк карточки (работа, название, цена, признаки, заказ) — общие для всех трёх через subgrid:
    цены и «Заказать» стоят на одной линии, даже если название переносится или признаков больше */
+/* margin-top — место для ярлыка «Популярный выбор» над «Средним», чтобы не прилипал к заголовку */
 .levels-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: clamp(24px, 4vw, 56px);
+  margin-top: 24px;
 }
 
 .level {
@@ -15,12 +17,46 @@
   scroll-margin-top: 16px;
 }
 
+/* Акцент на «Среднем» — самом популярном: тёмная карточка (те же токены, что у .on-ink)
+   на 20px шире соседей. Отступ соседей равен padding «Среднего», поэтому содержимое всех трёх
+   стоит на одних линиях */
+.level--easy,
+.level--hard {
+  margin: 20px;
+}
+
+.level--medium {
+  --text: var(--wall);
+  --muted: var(--on-ink-muted);
+  --rule: var(--on-ink-rule);
+  padding: 20px;
+  background-color: var(--ink);
+  color: var(--text);
+}
+
+/* Ярлык «Популярный выбор» — язычок той же туши над карточкой «Среднего», у левого края.
+   Висит над карточкой, а не внутри: не сдвигает строки subgrid, всё остаётся на одних линиях.
+   До 900px вместо него ярлык над кнопкой ряда LevelJump */
+.level {
+  position: relative;
+}
+
+.level-popular {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin: 0;
+  padding: 7px 20px 5px;
+  background-color: var(--ink);
+  color: var(--wall);
+  font: 400 19px / 1 var(--sketch);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Работа без паспарту и рамки: фото висит на стене само, только с тенью */
 .level-frame {
-  padding: 16px;
-  background: var(--mat);
-  box-shadow:
-    var(--shadow-hang),
-    inset 0 0 0 1px rgba(35, 35, 43, 0.1);
+  box-shadow: var(--shadow-hang);
 }
 
 /* Вертикальный кадр, как сам чехол: работа крупнее, стола вокруг меньше */
@@ -83,6 +119,8 @@
 }
 
 .level-order {
+  display: flex;
+  justify-content: flex-end;
   padding-top: 16px;
 }
 
@@ -90,10 +128,71 @@
   .levels-grid {
     grid-template-columns: 1fr;
     gap: 64px;
-    max-width: 480px;
+    /* Ярлык здесь над кнопкой LevelJump, а не над карточкой */
+    margin-top: 0;
+  }
+}
+
+/* Планшет: работа слева, этикетка справа, как подпись к картине в зале — без пустоты сбоку.
+   Последняя строка 1fr забирает лишнюю высоту работы, чтобы строки этикетки не растягивались */
+@media (min-width: 681px) and (max-width: 900px) {
+  .level {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 32px;
   }
 
-  /* В одну колонку выравнивать нечего — обычная стопка */
+  .level-frame {
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  .level > :not(.level-frame) {
+    grid-column: 2;
+  }
+
+  .level-label {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .level-order {
+    align-self: start;
+  }
+}
+
+/* До 900px название и цена уровня уже на выбранной кнопке ряда LevelJump над карточкой —
+   на карточке их не повторяем. Заголовок остаётся в разметке: им названа карточка (aria-labelledby) */
+@media (max-width: 900px) {
+  .level-label,
+  .level-price,
+  .level-popular {
+    display: none;
+  }
+
+  .level-points {
+    margin-top: 20px;
+  }
+}
+
+/* Планшет: признаки — первое справа от работы, линия над ними не нужна */
+@media (min-width: 681px) and (max-width: 900px) {
+  .level-points {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* Телефон: обычная стопка */
+@media (max-width: 680px) {
+  /* Карточка уже экрана (около 680px) — по центру, а не у левого края */
+  .levels-grid {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
   .level {
     display: flex;
     flex-direction: column;

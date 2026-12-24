@@ -2,7 +2,7 @@ import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
 import "./CameraLock.css";
 
-/** Кнопка-булавка: закреплённый вырез под камеру нельзя двигать и менять, пока его не открепят */
+/** Кнопка-булавка: закреплённые вырезы под камеру и вспышку нельзя двигать и менять, пока их не открепят */
 export default function CameraLock({
   locked,
   onChange,
@@ -21,7 +21,9 @@ export default function CameraLock({
         {locked ? "Закреплён" : "Закрепить"}
       </Button>
       <span className="camera-lock-hint">
-        {locked ? "Открепи, чтобы изменить вырез" : "Вырез можно двигать и менять"}
+        {locked
+          ? "Открепи, чтобы изменить вырез и вспышку"
+          : "Вырез и вспышку можно двигать и менять"}
       </span>
     </div>
   );

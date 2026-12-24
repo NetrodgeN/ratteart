@@ -14,8 +14,12 @@ import { Products } from "./collections/Products";
 import { Reviews } from "./collections/Reviews";
 import { Users } from "./collections/Users";
 import { Home } from "./globals/Home";
+import { publishPagesFromBeforeDrafts } from "./globals/livePreview";
+import { Operator } from "./globals/Operator";
 import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
+import { Seo } from "./globals/Seo";
+import { migrations } from "./migrations";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +30,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     meta: {
-      titleSuffix: " · Кастомные чехлы",
+      titleSuffix: " · Роспись чехла для телефона",
     },
     // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
     dateFormat: "dd.MM.yyyy, HH:mm",
@@ -37,15 +41,26 @@ export default buildConfig({
     fallbackLanguage: "ru",
   },
   collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
-  globals: [Home, PortfolioPage, Prices],
+  globals: [Home, PortfolioPage, Prices, Operator, Seo],
+  // Страницы, сохранённые до включения черновиков, иначе пропали бы из публичного API
+  onInit: publishPagesFromBeforeDrafts,
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: {
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   db: postgresAdapter({
+    // Локальный dev подгоняет таблицы под конфиг сам; DB_PUSH=false оставляет схему только из миграций.
+    // В production push не работает никогда
+    push: process.env.DB_PUSH !== "false",
+    migrationDir: path.resolve(dirname, "migrations"),
+    // В production недостающие миграции применяются при запуске (src/instrumentation.ts)
+    prodMigrations: migrations,
     pool: {
       connectionString: process.env.DATABASE_URL || "",
+      // База принимает соединения, но молчит: запрос получает ошибку, а не ждёт вечно.
+      // statement_timeout не ставим: он оборвал бы долгую миграцию
+      connectionTimeoutMillis: 10_000,
     },
   }),
   sharp,

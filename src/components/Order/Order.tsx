@@ -15,6 +15,7 @@ import Button from "@/components/Button/Button";
 import CasePreview from "@/components/CasePreview/CasePreview";
 import Icon from "@/components/Icon/Icon";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
@@ -42,6 +43,9 @@ const namedFile = (blob: Blob, name: string) => {
 
 /** Добавляет к форме макет: JSON без картинок, сами картинки файлами и PNG-превью */
 async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGElement | null) {
+  // PNG запускаем первым: exportCasePng клонирует SVG синхронно, пока предпросмотр ещё показывает
+  // этот же design. После await другая вкладка может приложить другой макет, и PNG разошёлся бы с JSON
+  const preview = svg ? exportCasePng(svg, design) : null;
   const sources = [...new Set(design.layers.map((layer) => layer.src))];
   for (const [index, src] of sources.entries()) {
     formData.append("sources", namedFile(await (await fetch(src)).blob(), `source-${index + 1}`));
@@ -51,24 +55,34 @@ async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGE
     src: `source:${sources.indexOf(src)}`,
   }));
   formData.set("design", JSON.stringify({ ...design, layers }));
-  if (svg) {
-    formData.set(
-      "preview",
-      new File([await exportCasePng(svg, design)], "preview.png", { type: "image/png" }),
-    );
+  if (preview) {
+    formData.set("preview", new File([await preview], "preview.png", { type: "image/png" }));
   }
 }
+
+/** Введённое клиентом Вебвизор не записывает (GLOSSARY.md: согласие на аналитику) */
+const MASKED = "ym-hide-content ym-disable-keys";
 
 const IDEA_MAX = 3000;
 /** С этой длины под идеей виден счётчик: иначе на лимите ввод обрывается молча */
 const IDEA_COUNTER_FROM = 2500;
 
-const initialState: OrderState = { status: "idle" };
+/** Ответ сервера плюс имя из формы: экран успеха обращается по имени, а черновик к тому времени очищен */
+type SentState = OrderState & { name?: string };
+
+const initialState: SentState = { status: "idle" };
+
+/** Как обратиться на экране успеха: первое слово имени, без фамилии */
+const firstName = (formData: FormData) => {
+  const name = formData.get("name");
+  return typeof name === "string" ? name.trim().split(/\s+/)[0].slice(0, 30) : "";
+};
 
 /** product — готовый чехол с витрины: тогда заявка — покупка именно его, макет из конструктора не прикладываем.
     productGone — по ссылке пришли за чехлом, которого на витрине уже нет:
     taken — его забронировали или купили, missing — он скрыт или ссылка неверная (о продаже тогда не утверждаем).
-    levels — уровни сложности с названиями из админки, как на странице цен */
+    levels — уровни сложности с названиями из админки, как на странице цен; «Цены» не заполнены — пусто,
+    и уровень не спрашиваем */
 export default function Order({
   product,
   productGone,
@@ -110,13 +124,15 @@ export default function Order({
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
   const [state, formAction, pending] = useActionState(
-    async (prev: OrderState, formData: FormData): Promise<OrderState> => {
+    async (prev: SentState, formData: FormData): Promise<SentState> => {
       if (design) {
         try {
           await appendDesign(formData, design, svgRef.current);
         } catch {
+          goals.orderError("design");
           return {
             status: "error",
+            reason: "design",
             message: "Не получилось подготовить макет. Убери его из заказа и попробуй снова.",
           };
         }
@@ -133,22 +149,28 @@ export default function Order({
         result = await submitOrder(prev, formData);
       } catch {
         // Обрыв сети или запрос больше лимита сервера: исключение иначе ушло бы мимо формы
+        goals.orderError("network");
         return {
           status: "error",
+          reason: "network",
           message:
             "Не получилось отправить заявку: проверь интернет и попробуй ещё раз. Если не помогло — убери часть картинок.",
         };
       }
+      if (result.status === "error") goals.orderError(result.reason);
       // Ошибку конкретного поля сервер возвращает с его именем — показываем у поля
       if (result.status === "error" && result.field) {
         showErrors({ [result.field]: result.message });
       }
       // Заявка ушла — макет, черновик и референсы в браузере больше не нужны
       if (result.status === "success") {
+        // Без номера — только ответ боту в ловушке
+        if (result.orderId !== undefined) goals.orderSubmit();
         clearOrderDesign();
         clearOrderDraft();
         void referencesStore.clear();
         constructorDraftStore.clear();
+        return { ...result, name: firstName(formData) };
       }
       return result;
     },
@@ -161,11 +183,13 @@ export default function Order({
   const showCounter = draft.idea.length >= IDEA_COUNTER_FROM;
 
   /** Атрибуты, которые связывают поле с его ошибкой.
-      Без role="alert": при пустой отправке иначе разом зачитывались бы все ошибки — фокус на поле читает его ошибку */
-  const errorProps = (field: OrderField) =>
-    fieldErrors[field]
-      ? { "aria-invalid": true, "aria-describedby": `order-error-${field}` }
-      : undefined;
+      Без role="alert": при пустой отправке иначе разом зачитывались бы все ошибки — фокус на поле читает его ошибку.
+      aria-invalid="false" явно: без него Firefox и Safari объявляют пустое required-поле неверным ещё до ввода.
+      hint — id постоянной подсказки, когда ошибки нет */
+  const errorProps = (field: OrderField, hint?: string) => ({
+    "aria-invalid": Boolean(fieldErrors[field]),
+    "aria-describedby": fieldErrors[field] ? `order-error-${field}` : hint,
+  });
 
   /** Ошибка на верхней рамке поля — поверх неё, поэтому ничего не сдвигает. Одной строкой: тексты
       в orderValidation.ts короткие, обрезка в CSS — страховка. Лежит внутри <label>, поэтому aria-hidden:
@@ -188,15 +212,20 @@ export default function Order({
     : productGone === "taken"
       ? "Этот чехол уже нашёл хозяина"
       : productGone === "missing"
-        ? "Этого чехла нет в лавке"
+        ? "Этого чехла нет среди готовых"
         : product
           ? "Хочешь этот чехол?"
           : design
             ? "Макет готов!"
             : "Какой чехол нарисовать?";
 
+  const sentName = state.status === "success" ? state.name : undefined;
   const lead = sent ? (
-    `Спасибо! Я получила ${product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.`
+    <>
+      Спасибо{sentName && ", "}
+      {sentName && <span className="ym-hide-content">{sentName}</span>}! Я получила{" "}
+      {product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.
+    </>
   ) : productGone ? (
     <>
       {productGone === "taken" ? "Его забронировали или купили." : "Возможно, ссылка устарела."}{" "}
@@ -204,7 +233,7 @@ export default function Order({
       <Link
         href="/shop"
         className="plain-link">
-        лавку
+        готовые чехлы
       </Link>{" "}
       — там есть другие, или опиши свою идею, и я нарисую новый.
     </>
@@ -257,7 +286,7 @@ export default function Order({
             {/* Клик возвращает к макету: он становится рабочим макетом конструктора */}
             <Link
               href="/constructor"
-              className="order-work-link"
+              className="order-work-link ym-hide-content"
               aria-label="Открыть макет в конструкторе"
               onClick={() => constructorDraftStore.set(design)}>
               <CasePreview
@@ -285,13 +314,18 @@ export default function Order({
         <form
           ref={formRef}
           noValidate
+          onChange={goals.orderStart}
           onSubmit={(event) => {
             event.preventDefault();
             const formData = new FormData(event.currentTarget);
             // Ошибки — своими словами у поля, а не пузырями браузера; почта проверяется до загрузки картинок
             const errors = validateOrder(formData);
             showErrors(errors);
-            if (firstInvalidField(errors)) return;
+            const invalid = firstInvalidField(errors);
+            if (invalid) {
+              goals.orderError(`field_${invalid}`);
+              return;
+            }
             startTransition(() => formAction(formData));
           }}>
           <fieldset className="order-group">
@@ -304,9 +338,11 @@ export default function Order({
                   <input
                     required
                     name="name"
+                    className={MASKED}
                     maxLength={100}
                     placeholder="Твоё имя"
                     autoComplete="name"
+                    enterKeyHint="next"
                     value={draft.name}
                     {...errorProps("name")}
                     onChange={(event) => {
@@ -326,9 +362,11 @@ export default function Order({
                     required
                     type="email"
                     name="email"
+                    className={MASKED}
                     maxLength={200}
                     placeholder="name@mail.ru"
                     autoComplete="email"
+                    enterKeyHint="next"
                     value={draft.email}
                     {...errorProps("email")}
                     onChange={(event) => {
@@ -347,14 +385,15 @@ export default function Order({
                   <input
                     required
                     name="telegram"
+                    className={MASKED}
                     maxLength={100}
                     placeholder="@nickname"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
+                    enterKeyHint="next"
                     value={draft.telegram}
-                    aria-describedby={fieldErrors.telegram ? "order-error-telegram" : undefined}
-                    aria-invalid={fieldErrors.telegram ? true : undefined}
+                    {...errorProps("telegram")}
                     onChange={(event) => {
                       updateOrderDraft({ telegram: event.target.value });
                       clearError("telegram");
@@ -381,6 +420,7 @@ export default function Order({
                     <textarea
                       required
                       name="idea"
+                      className={MASKED}
                       maxLength={IDEA_MAX}
                       defaultValue={`Хочу купить готовый чехол «${product.title}» (${product.phoneModel}).`}
                       {...errorProps("idea")}
@@ -394,15 +434,17 @@ export default function Order({
           ) : (
             <fieldset className="order-group">
               <legend>О чехле</legend>
-              <div className="order-field">
+              <div className={levels.length > 0 ? "order-field" : "order-field order-wide"}>
                 <label>
                   Модель телефона
                   <span className="order-control">
                     <input
                       required
                       name="phoneModel"
+                      className={MASKED}
                       maxLength={100}
                       placeholder="Например, iPhone 16 Pro"
+                      enterKeyHint="next"
                       value={draft.phoneModel}
                       {...errorProps("phoneModel")}
                       onChange={(event) => {
@@ -414,35 +456,40 @@ export default function Order({
                   </span>
                 </label>
               </div>
-              <div className="order-field">
-                <label>
-                  <span>Уровень сложности</span>
-                  <select
-                    name="level"
-                    value={draft.level}
-                    aria-describedby="order-level-hint"
-                    onChange={(event) => updateOrderDraft({ level: event.target.value })}>
-                    <option value="">Пока не знаю</option>
-                    {levels.map((level) => (
-                      <option
-                        key={level.id}
-                        value={level.id}>
-                        {level.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <span
-                  id="order-level-hint"
-                  className="order-hint">
-                  Чем отличаются — в{" "}
-                  <Link
-                    href="/prices#levels"
-                    className="plain-link">
-                    ценах
-                  </Link>
-                </span>
-              </div>
+              {levels.length > 0 && (
+                <div className="order-field">
+                  <label>
+                    <span>
+                      Уровень сложности <span className="order-optional">- необязательно</span>
+                    </span>
+                    <select
+                      name="level"
+                      className={MASKED}
+                      value={draft.level}
+                      aria-describedby="order-level-hint"
+                      onChange={(event) => updateOrderDraft({ level: event.target.value })}>
+                      <option value="">Пока не знаю</option>
+                      {levels.map((level) => (
+                        <option
+                          key={level.id}
+                          value={level.id}>
+                          {level.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span
+                    id="order-level-hint"
+                    className="order-hint">
+                    Чем отличаются — в{" "}
+                    <Link
+                      href="/prices#levels"
+                      className="plain-link">
+                      ценах
+                    </Link>
+                  </span>
+                </div>
+              )}
               <div className="order-field order-wide">
                 <label>
                   Твоя идея
@@ -450,17 +497,11 @@ export default function Order({
                     <textarea
                       required
                       name="idea"
+                      className={MASKED}
                       maxLength={IDEA_MAX}
                       placeholder="Герой, фон, пожелания…"
                       value={draft.idea}
-                      aria-invalid={fieldErrors.idea ? true : undefined}
-                      aria-describedby={
-                        fieldErrors.idea
-                          ? "order-error-idea"
-                          : showCounter
-                            ? "order-idea-counter"
-                            : undefined
-                      }
+                      {...errorProps("idea", showCounter ? "order-idea-counter" : undefined)}
                       onChange={(event) => {
                         updateOrderDraft({ idea: event.target.value });
                         clearError("idea");
@@ -496,7 +537,16 @@ export default function Order({
               autoComplete="off"
             />
           </label>
-          <div className="order-field">
+          <div className="order-field order-consent-field">
+            {/* Ошибка согласия — в просвете над галочкой: появившись, ничего не сдвигает.
+                Текстом, а не только розовой обводкой галочки: цвет различают не все */}
+            {fieldErrors.consent && (
+              <span
+                id="order-error-consent"
+                className="order-consent-error">
+                {fieldErrors.consent}
+              </span>
+            )}
             <label className="order-consent">
               <input
                 type="checkbox"
@@ -506,25 +556,25 @@ export default function Order({
                 onChange={() => clearError("consent")}
               />
               <span>
-                Я согласен(на) на обработку персональных данных по{" "}
+                Я согласен(на) на обработку персональных данных.{" "}
                 <Link
-                  href="/privacy"
+                  href="/consent"
                   target="_blank">
-                  политике конфиденциальности
+                  Текст согласия
                 </Link>
               </span>
             </label>
+            {/* Вне label: политику принимать не нужно, она лишь рядом, для справки */}
+            <p className="order-consent-policy">
+              Как я обращаюсь с данными — в{" "}
+              <Link
+                href="/privacy"
+                target="_blank">
+                политике конфиденциальности
+              </Link>
+            </p>
           </div>
           <div className="order-submit">
-            {/* Ошибка согласия видна по розовой обводке галочки, текст — только для скринридера
-                (через aria-describedby при фокусе на галочке) */}
-            {fieldErrors.consent && (
-              <span
-                id="order-error-consent"
-                className="visually-hidden">
-                {fieldErrors.consent}
-              </span>
-            )}
             <Button
               color="ink"
               size="lg"

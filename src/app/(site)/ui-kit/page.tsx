@@ -4,7 +4,7 @@ import Icon from "@/components/Icon/Icon";
 import "./ui-kit.css";
 
 export const metadata: Metadata = {
-  title: "UI-kit · Кастомные чехлы",
+  title: "UI-kit · Роспись чехла для телефона",
 };
 
 const colorNotes: Record<(typeof buttonColors)[number], string> = {
@@ -47,6 +47,30 @@ export default function UiKit() {
               </span>
             </div>
           ))}
+        </section>
+
+        <section>
+          <h2>Button · на тёмном</h2>
+          <div className="ui-kit-dark on-ink">
+            {buttonColors.map((color) => (
+              <div
+                className="ui-kit-row"
+                key={color}>
+                <Button
+                  color={color}
+                  size="sm">
+                  Лавка
+                </Button>
+                <Button color={color}>Лавка</Button>
+                <Button
+                  color={color}
+                  size="lg"
+                  iconEnd={<Icon name="arrowRight" />}>
+                  Лавка
+                </Button>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section>

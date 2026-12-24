@@ -5,16 +5,10 @@ export const formatPrice = (value: number) => `${value.toLocaleString("ru-RU")} 
 export const isRealPrice = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 
-/** Самая низкая настоящая цена для «от N ₽». Нет ни одной — null, и строку с ценой не показываем */
-export const lowestPrice = (values: (number | null | undefined)[]): number | null => {
-  const real = values.filter(isRealPrice);
-  return real.length > 0 ? Math.min(...real) : null;
-};
+/** Неразрывный пробел */
+const NBSP = String.fromCharCode(0xa0);
 
-/** Строка про эскиз под ценой росписи: итог с эскизом, чтобы не складывать в уме.
-    Нет одной из цен — сумму не посчитать: показываем, что известно */
-export const sketchNote = (painting: number, sketch: number): string => {
-  if (!isRealPrice(sketch)) return "эскиз по договорённости";
-  if (!isRealPrice(painting)) return `эскиз — ${formatPrice(sketch)}`;
-  return `с эскизом — ${formatPrice(painting + sketch)}`;
-};
+/** Строка про эскиз под ценой росписи: сколько эскиз добавляет к ней.
+    Неразрывный пробел после «+»: в узкой кнопке LevelJump перенос только после «эскиз» */
+export const sketchNote = (sketch: number): string =>
+  isRealPrice(sketch) ? `эскиз +${NBSP}${formatPrice(sketch)}` : "эскиз по договорённости";

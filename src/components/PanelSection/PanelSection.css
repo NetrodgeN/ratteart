@@ -1,0 +1,49 @@
+.panel-section {
+  /* Раздел — участок стены под тонкой линией, без карточки */
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.panel-section-heading {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+.panel-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-section-title {
+  flex: 1;
+}
+
+.panel-section-meta {
+  color: var(--muted);
+  font: 500 13px / 1.4 var(--body);
+}
+
+.panel-section-toggle svg {
+  flex: none;
+  font-size: 18px;
+}
+
+.panel-section-summary {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 500 13.5px / 1.4 var(--body);
+}
+
+.panel-section-body {
+  margin-top: 14px;
+}

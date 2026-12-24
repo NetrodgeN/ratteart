@@ -1,71 +1,261 @@
-# CI временно выключен: чтобы включить, раскомментировать файл целиком
-# # Проверки PR в master: линтер, типы и сборка, Conventional Commits.
-# # e2e-тесты (Playwright) здесь не запускаются — в Actions они слишком долгие; их гоняет локальный хук .githooks/pre-push.
-# # Названия jobs — это обязательные проверки в правилах ветки (.github/rulesets/master.json), не переименовывать без них
-# name: CI
-#
-# on:
-#   pull_request:
-#     branches: [master]
-#   push:
-#     branches: [master]
-#
-# # Токену Actions — только чтение кода
-# permissions:
-#   contents: read
-#
-# # Новый push в PR отменяет устаревший прогон
-# concurrency:
-#   group: ci-${{ github.ref }}
-#   cancel-in-progress: true
-#
-# jobs:
-#   build:
-#     name: typecheck-build
-#     runs-on: ubuntu-latest
-#     timeout-minutes: 15
-#     steps:
-#       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-#         with:
-#           persist-credentials: false
-#       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-#       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-#         with:
-#           node-version-file: .node-version
-#           cache: pnpm
-#       - run: pnpm install --frozen-lockfile
-#       # Значения для локальной разработки; сборке база не нужна (страницы читают её на запрос)
-#       - run: cp .env.example .env
-#       # oxlint с правилами по типам (.oxlintrc.json)
-#       - run: pnpm lint
-#       - run: pnpm typecheck
-#       # next build тоже проверяет типы и падает на ошибке (typescript.ignoreBuildErrors не включать)
-#       - run: pnpm build
-#
-#   commitlint:
-#     name: commitlint
-#     if: github.event_name == 'pull_request'
-#     runs-on: ubuntu-latest
-#     timeout-minutes: 5
-#     steps:
-#       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-#         with:
-#           fetch-depth: 0
-#           persist-credentials: false
-#       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-#       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-#         with:
-#           node-version-file: .node-version
-#           cache: pnpm
-#       - run: pnpm install --frozen-lockfile
-#       - name: Коммиты PR
-#         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
-#         env:
-#           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-#           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-#       # При squash merge заголовок PR становится сообщением коммита в master.
-#       # Заголовок передаётся через env, а не подставляется в команду — иначе его текст исполнится как shell
-#       - name: Заголовок PR
-#         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
-#         env:
-#           PR_TITLE: ${{ github.event.pull_request.title }}
+# Проверки PR в dev и master: линтер, типы и сборка, Conventional Commits, все юнит- и e2e-тесты.
+# Push в master — релиз: те же проверки, затем job deploy (docs/deploy.md, «Релиз»).
+# Локальный pre-push — только линтер и юнит-тесты по изменениям (pnpm test:unit:changed); все тесты — здесь.
+# Названия jobs — это обязательные проверки в правилах веток (.github/rulesets/), не переименовывать без них
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, master]
+  push:
+    branches: [master]
+
+# Токену Actions — только чтение кода
+permissions:
+  contents: read
+
+# Новый push в PR отменяет устаревший прогон. На master начатый прогон не отменяется: следующий ждёт его,
+# поэтому релизы выходят в порядке слияний. Ждать может только один: более новый push заменяет ожидающий
+# (его изменения всё равно есть в новом)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Имя образа в GHCR (только строчные буквы): его же тянет Coolify
+  IMAGE: ghcr.io/netrodgen/ratteart
+
+jobs:
+  build:
+    name: typecheck-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Значения для локальной разработки; сборке база не нужна (страницы читают её на запрос)
+      - run: cp .env.example .env
+      # oxlint с правилами по типам (.oxlintrc.json)
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # next build тоже проверяет типы и падает на ошибке (typescript.ignoreBuildErrors не включать)
+      - run: pnpm build
+
+  commitlint:
+    name: commitlint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Коммиты PR
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # Заголовок PR проверяет pr-title.yml: он перезапускается и после правки заголовка
+
+  # Напоминание, а не проверка: job всегда зелёный и в правилах веток не значится
+  backup-reminder:
+    name: backup-reminder
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Миграции в релизе
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src/migrations)
+          if [ -n "$changed" ]; then
+            echo "::warning title=Миграции в релизе::Перед слиянием сделайте бэкап базы: Coolify, ресурс PostgreSQL, Backups, Back up now (docs/deploy.md, «Релиз»)"
+          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # В том числе src/migrations.test.ts: падает, если схему изменили без миграции
+      # Browser Mode: canvas и кодирование картинок в Chromium и WebKit (vitest.config.ts)
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm test:unit
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Таблицы — только из миграций, как на сервере: dev-сервер их не подгоняет
+    env:
+      DB_PUSH: "false"
+    # Своя чистая база на каждый прогон: globalSetup заполняет её через pnpm seed и создаёт тестового админа
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chehole
+          POSTGRES_PASSWORD: chehole
+          POSTGRES_DB: chehole
+        # Тот же порт, что в docker-compose.yml и .env.example
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U chehole"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # DATABASE_URL и TEST_ADMIN_* для локальной базы подходят и для базы сервиса
+      - run: cp .env.example .env
+      # Проекты desktop и mobile в playwright.config.ts — оба на Chromium
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm payload migrate
+      # CI=true: Playwright сам запускает pnpm dev, повторяет упавшие тесты дважды
+      - run: pnpm test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Production-образ и его smoke-тест: единственное место, где до релиза выполняется production-код.
+  # Локально то же самое: docker build --build-arg GIT_SHA=<sha> -t <тег> . && pnpm test:image <тег> <sha>
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Счётчик Метрики — только в production-сборке (push в master). Пустое значение — образ без счётчика.
+      # Нужен и сборке, и smoke-тесту
+      NEXT_PUBLIC_YM_ID: ${{ github.event_name == 'push' && vars.NEXT_PUBLIC_YM_ID || '' }}
+    steps:
+      # lfs: без него вместо картинок в образ попадут указатели
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      # Smoke-тесту нужны только Node и Docker: зависимости не ставятся
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: >-
+          docker build
+          --build-arg GIT_SHA="$GITHUB_SHA"
+          --build-arg NEXT_PUBLIC_YM_ID="$NEXT_PUBLIC_YM_ID"
+          -t "$IMAGE:sha-$GITHUB_SHA" .
+      - run: node scripts/smoke.js "$IMAGE:sha-$GITHUB_SHA" "$GITHUB_SHA"
+      # Проверенный образ переходит в deploy файлом: пересборка дала бы другой, а права на GHCR
+      # есть только там
+      - if: github.event_name == 'push'
+        run: docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE:sha-$GITHUB_SHA"
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+
+  # Релиз: публикует проверенный образ, вызывает деплой в Coolify и ждёт свою версию на сайте
+  deploy:
+    name: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [build, unit, e2e, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Секреты и SITE_URL лежат в Environment, доступном только ветке master
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    # Деплои по очереди; начатый не прерывается
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      # Нужен только для scripts/wait-release.js; зависимости не ставятся
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Публикация образа
+        run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Репозиторий и логи публичные: ни адрес вебхука, ни ответ панели не печатаются. Без --show-error:
+      # в тексте ошибки curl есть домен панели, а маскируется только секрет целиком.
+      # --data "" — это POST: на GET Coolify 4.7 отвечает 405
+      - name: Вебхук деплоя
+        run: |
+          if [ -z "$COOLIFY_DEPLOY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$SITE_URL" ]; then
+            echo "::error::В Environment production не заданы COOLIFY_DEPLOY_WEBHOOK, COOLIFY_TOKEN или SITE_URL"
+            exit 1
+          fi
+          exit_code=0
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+            --data "" --header "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK") || exit_code=$?
+          if [ "$exit_code" != 0 ] || [[ "$status" != 2* ]]; then
+            echo "::error::Coolify не принял вебхук: HTTP $status, код curl $exit_code"
+            exit 1
+          fi
+        env:
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Ждём свою версию на сайте
+        run: node scripts/wait-release.js "$SITE_URL" "$GITHUB_SHA"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

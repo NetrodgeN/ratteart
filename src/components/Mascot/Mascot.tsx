@@ -10,7 +10,7 @@ const poses = {
   painter: { src: "/mascot/painter.png", width: 207, height: 213 },
   /** Бежит с коробкой */
   running: { src: "/mascot/running.png", width: 243, height: 218 },
-  /** За прилавком «Лавки» */
+  /** За прилавком «Готовых чехлов» */
   shop: { src: "/mascot/shop.png", width: 248, height: 234 },
   /** Летит на ракете */
   rocket: { src: "/mascot/rocket.png", width: 228, height: 268 },

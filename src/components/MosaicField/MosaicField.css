@@ -1,11 +1,12 @@
-/* Поле-мозаика в админке: блоки как на сайте (раскладки — MOSAIC_LAYOUTS в src/lib/mosaic.ts) */
+/* Поле-мозаика в админке: блоки как на сайте (раскладки — MOSAIC_LAYOUTS в src/lib/mosaic.ts,
+   сетка — как в WorksMosaic.css) */
 .mosaic-field-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-template-columns: 6fr 6fr 5fr;
+  grid-template-rows: 4fr 1fr 0 5fr;
   gap: 8px;
-  max-width: 900px;
-  aspect-ratio: 1.5;
+  max-width: 600px;
+  aspect-ratio: 17 / 15;
   margin-top: 12px;
 }
 .mosaic-field-slot {

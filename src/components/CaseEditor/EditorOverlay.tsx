@@ -1,23 +1,31 @@
 "use client";
 
 import type { Guides } from "@/lib/canvasGeometry";
-import type { Camera, Layer, PhoneSize } from "@/lib/caseDesign";
+import type { Camera, Flash, Layer, PhoneSize } from "@/lib/caseDesign";
 import { NO_EXPORT } from "@/lib/exportCasePng";
 import CameraRect, { CAMERA_RIM } from "@/components/CaseArt/CameraRect";
-import { HANDLE_PX, ROTATE_OFFSET_PX } from "./editorMetrics";
+import FlashCircle from "@/components/CaseArt/FlashCircle";
+import { FLASH_HIT_PX, HANDLE_PX, ROTATE_OFFSET_PX } from "./editorMetrics";
 import { layerTransform } from "@/components/CaseArt/LayerImage";
 import type { CanvasDragStart } from "./useCanvasGestures";
 
 type EditorOverlayProps = {
   phone: PhoneSize;
   camera: Camera;
+  flash: Flash | undefined;
   layers: Layer[];
   selected: Layer | undefined;
   cameraSelected: boolean;
+  flashSelected: boolean;
+  /** Булавка: вырезы под камеру и вспышку не схватить */
   cameraLocked: boolean;
   guides: Guides;
   pxPerMm: number;
   start: CanvasDragStart;
+  /** Выбор картинки с клавиатуры: Tab до неё (фокус) или Enter / пробел */
+  onSelect: (id: string) => void;
+  /** Нажатие на пустой чехол: вся его поверхность — кнопка */
+  onEmptyClick?: () => void;
 };
 
 const CORNERS = [
@@ -31,13 +39,17 @@ const CORNERS = [
 export default function EditorOverlay({
   phone,
   camera,
+  flash,
   layers,
   selected,
   cameraSelected,
+  flashSelected,
   cameraLocked,
   guides,
   pxPerMm,
   start,
+  onSelect,
+  onEmptyClick,
 }: EditorOverlayProps) {
   // Ручки и обводки — постоянного размера на экране
   const handle = HANDLE_PX / pxPerMm;
@@ -67,11 +79,43 @@ export default function EditorOverlay({
         />
       )}
 
-      {/* Невидимые области для захвата картинок: верхняя картинка — последняя */}
+      {/* Пустой чехол целиком — кнопка выбора файла; вырез лежит выше и нажимается сам по себе */}
+      {!layers.length && onEmptyClick && (
+        <rect
+          className="case-empty-hit"
+          width={phone.width}
+          height={phone.height}
+          rx={phone.radius}
+          tabIndex={0}
+          role="button"
+          aria-label="Выбрать картинку"
+          onClick={onEmptyClick}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onEmptyClick();
+            }
+          }}
+        />
+      )}
+
+      {/* Невидимые области для захвата картинок: верхняя картинка — последняя.
+          Они же доступны по Tab: фокус выделяет картинку, следующий Tab ведёт к её инструментам */}
       {layers.map((layer) => (
         <rect
           key={layer.id}
-          className="layer-hit"
+          className={layer.id === selected?.id ? "layer-hit is-selected" : "layer-hit"}
+          tabIndex={0}
+          role="button"
+          aria-label={`Картинка ${layer.name}`}
+          aria-pressed={layer.id === selected?.id}
+          onFocus={() => onSelect(layer.id)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect(layer.id);
+            }
+          }}
           transform={layerTransform(layer)}
           x={-layer.width / 2}
           y={-layer.height / 2}
@@ -88,6 +132,25 @@ export default function EditorOverlay({
           grow={CAMERA_RIM}
           className="camera-hit"
           onPointerDown={start.camera}
+        />
+      )}
+      {/* Вспышка над вырезом камеры: она мелкая, и её можно схватить, даже когда она внутри выреза.
+          Область захвата не меньше FLASH_HIT_PX — под палец */}
+      {flash && !cameraLocked && (
+        <FlashCircle
+          flash={flash}
+          grow={Math.max(CAMERA_RIM, FLASH_HIT_PX / pxPerMm - flash.diameter / 2)}
+          className="flash-hit"
+          onPointerDown={(event) => start.flash(event, flash)}
+        />
+      )}
+      {flash && flashSelected && !cameraLocked && (
+        <FlashCircle
+          flash={flash}
+          grow={CAMERA_RIM + 4 / pxPerMm}
+          className="selection-box"
+          strokeWidth={stroke}
+          strokeDasharray={dash}
         />
       )}
       {cameraSelected && !cameraLocked && (

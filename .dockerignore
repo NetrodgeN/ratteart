@@ -1,0 +1,11 @@
+# Белый список: в контекст сборки попадает только то, из чего собирается приложение.
+# Так .env, media/, черновики и прочее рядом с кодом не окажутся в образе
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!tsconfig.json
+!src
+!public
+**/.env*

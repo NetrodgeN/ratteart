@@ -8,7 +8,7 @@ export const FaqTopics: CollectionConfig = {
   orderable: true,
   admin: {
     useAsTitle: "title",
-    group: "Контент",
+    group: "Страницы",
     description: "Порядок тем на странице такой же, как здесь: перетащите строку, чтобы поменять.",
   },
   access: {

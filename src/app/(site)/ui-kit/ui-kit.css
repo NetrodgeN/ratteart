@@ -35,3 +35,7 @@
   color: var(--muted);
   font-size: 14px;
 }
+
+.ui-kit-dark {
+  padding: 24px 24px 8px;
+}

@@ -7,6 +7,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const basePath = process.env.PUBLIC_URL || "";
 
 const nextConfig: NextConfig = {
+  // Самодостаточный server.js для Docker-образа (Dockerfile)
+  output: "standalone",
   basePath: basePath || undefined,
   // next/image не добавляет basePath к строковым src — пробрасываем его в код (см. src/lib/asset.ts)
   env: { BASE_PATH: basePath },
@@ -21,6 +23,20 @@ const nextConfig: NextConfig = {
     // Автообновления Next.js агентом — только исправления безопасности
     agentUpgrade: "security",
   },
+  // Только production: в dev браузер запомнил бы, что localhost открывают по https. Сутки — на время запуска,
+  // после недели стабильной работы — год (docs/deploy.md)
+  headers: async () =>
+    process.env.NODE_ENV === "production"
+      ? [
+          {
+            source: "/:path*",
+            headers: [{ key: "Strict-Transport-Security", value: "max-age=86400" }],
+          },
+        ]
+      : [],
+  // Всем отдавать метаданные сразу в <head>, а не досылать в <body> вслед за страницей: canonical оттуда
+  // не читают, а в списке Next «ботов без JavaScript» нет, например, Telegram
+  htmlLimitedBots: /.*/,
   turbopack: {
     root: path.resolve(dirname),
   },

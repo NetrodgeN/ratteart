@@ -6,13 +6,14 @@ import {
   type Guides,
   NO_GUIDES,
   moveCamera,
+  moveFlash,
   moveLayer,
   type PinchStart,
   type Point,
   resizeLayer,
   rotateLayer,
 } from "@/lib/canvasGeometry";
-import type { Camera, Layer, PhoneSize } from "@/lib/caseDesign";
+import type { Camera, Flash, Layer, PhoneSize } from "@/lib/caseDesign";
 
 /** start — точка нажатия; moved — уже был шаг для «Отменить» */
 type DragBase = { start: Point; moved: boolean };
@@ -23,10 +24,11 @@ export type Drag =
   | (DragBase & { mode: "resize"; layer: Layer; corner: Point; anchor: Point })
   | (DragBase & { mode: "rotate"; layer: Layer })
   | (DragBase & { mode: "camera"; camera: Camera })
+  | (DragBase & { mode: "flash"; flash: Flash })
   | (DragBase & { mode: "pinch"; layer: Layer; pinch: PinchStart });
 
 export type PointerDrag = Exclude<Drag, { mode: "pinch" }>;
-export type LayerDragMode = Exclude<PointerDrag["mode"], "camera">;
+export type LayerDragMode = Exclude<PointerDrag["mode"], "camera" | "flash">;
 
 export type DragContext = {
   phone: PhoneSize;
@@ -36,7 +38,11 @@ export type DragContext = {
   shift: boolean;
 };
 
-export type DragResult = { guides: Guides } & ({ layer: Layer } | { camera: Camera });
+export type DragResult = { guides: Guides } & (
+  | { layer: Layer }
+  | { camera: Camera }
+  | { flash: Flash }
+);
 
 type Mode<D extends PointerDrag> = (drag: D, point: Point, context: DragContext) => DragResult;
 
@@ -57,9 +63,10 @@ const dragModes: { [M in PointerDrag["mode"]]: Mode<Extract<PointerDrag, { mode:
   }),
   camera: (drag, point, { phone, snap }) =>
     moveCamera(drag.camera, delta(drag, point), phone, snap),
+  flash: (drag, point, { phone, snap }) => moveFlash(drag.flash, delta(drag, point), phone, snap),
 };
 
-/** Новое состояние слоя или выреза для текущей точки указателя */
+/** Новое состояние слоя, выреза или вспышки для текущей точки указателя */
 export const applyDrag = (drag: PointerDrag, point: Point, context: DragContext): DragResult =>
   // TS не сужает индексированный вызов по mode; соответствие режима и обработчика проверяет тип dragModes
   (dragModes[drag.mode] as Mode<PointerDrag>)(drag, point, context);

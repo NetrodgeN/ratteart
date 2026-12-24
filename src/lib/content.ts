@@ -1,10 +1,14 @@
 import config from "@payload-config";
+import { headers } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
-import { isRealPrice } from "@/lib/formatPrice";
 import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
-import type { Media, Portfolio } from "@/payload-types";
+import type { IndexablePage } from "@/lib/indexablePages";
+import { byShopStatus } from "@/lib/productOrder";
+import { resolveSnippet } from "@/lib/snippets";
+import type { Media, Portfolio, Price } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
    Читается из базы на каждый запрос (страницы force-dynamic), поэтому правки из админки видны сразу.
@@ -87,6 +91,27 @@ const toPortfolioItem = (doc: {
   };
 };
 
+/** Данные оператора из админки («Оператор»). Незаполненное поле — пустая строка */
+export type Operator = { fullName: string; inn: string; email: string };
+
+export const getOperator = cache(async (): Promise<Operator> => {
+  // Нужны в подвале каждой страницы, в том числе 404: без этого Next читал бы базу при сборке
+  await connection();
+  const operator = await (await payload()).findGlobal({ slug: "operator", depth: 0 });
+  return {
+    fullName: operator.fullName?.trim() ?? "",
+    inn: operator.inn?.trim() ?? "",
+    email: operator.email?.trim() ?? "",
+  };
+});
+
+/** Заголовок и описание страницы: из админки («SEO»), а пустое — из кода. Единственное место, где они
+    выбираются: метаданные страницы берут их отсюда (src/lib/pageMetadata.ts) */
+export const getSnippet = cache(async (path: IndexablePage) => {
+  const stored = await (await payload()).findGlobal({ slug: "seo", depth: 0 });
+  return resolveSnippet(path, stored);
+});
+
 /** Работы в порядке из админки. limit — сколько нужно странице: главной хватает трёх */
 export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> => {
   const { docs } = await (
@@ -106,27 +131,32 @@ const readMosaic = (
     return work && typeof work === "object" ? toPortfolioItem(work) : null;
   });
 
-/** Ячейки мозаики на главной из админки («Главная») */
-export const getShowcase = cache(async (): Promise<(PortfolioItem | null)[]> => {
+/** Ячейки мозаики на главной из админки («Главная»). draft — черновик для превью (isPreview) */
+export const getShowcase = cache(async (draft = false): Promise<(PortfolioItem | null)[]> => {
   // depth 2: работа из связи и фото внутри неё
-  const home = await (await payload()).findGlobal({ slug: "home", depth: 2 });
+  const home = await (await payload()).findGlobal({ slug: "home", depth: 2, draft });
   return readMosaic(home.showcase, HOME_MOSAIC);
 });
 
-/** Страницы мозаики портфолио из админки («Страница портфолио»), в каждой по 12 ячеек.
-    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку */
-export const getPortfolioPages = cache(async (): Promise<(PortfolioItem | null)[][]> => {
-  const settings = await (await payload()).findGlobal({ slug: "portfolio-page", depth: 2 });
-  const pages = (settings.pages ?? [])
-    .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
-    .filter((cells) => cells.some(Boolean));
-  if (pages.length > 0) return pages;
-  const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
-  const portfolio = await getPortfolio();
-  return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
-    portfolio.slice(page * perPage, (page + 1) * perPage),
-  );
-});
+/** Страницы мозаики портфолио из админки («Страницы → Портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
+    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку.
+    draft — черновик для превью (isPreview) */
+export const getPortfolioPages = cache(
+  async (draft = false): Promise<(PortfolioItem | null)[][]> => {
+    const settings = await (
+      await payload()
+    ).findGlobal({ slug: "portfolio-page", depth: 2, draft });
+    const pages = (settings.pages ?? [])
+      .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
+      .filter((cells) => cells.some(Boolean));
+    if (pages.length > 0) return pages;
+    const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
+    const portfolio = await getPortfolio();
+    return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
+      portfolio.slice(page * perPage, (page + 1) * perPage),
+    );
+  },
+);
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (
@@ -158,43 +188,46 @@ export const getFaq = cache(async (): Promise<FaqTopic[]> => {
   }));
 });
 
-export const getPrices = cache(async (): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
-  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1 });
-  const levels = LEVEL_IDS.map((id, index): Level => ({
-    id,
-    title: prices[id].title,
-    paintingPrice: prices.painting[id],
-    sketchPrice: prices.sketch[id],
-    difficulty: index + 1,
-    photo: mediaUrl(prices[id].photo),
-    lead: prices[id].lead,
-    points: (prices[id].points ?? []).map((point) => point.text),
-  }));
-  const extras: PriceExtra[] = [
-    { icon: "phone", title: "Чехол", text: prices.caseNote },
-    { icon: "truck", title: "Доставка", text: prices.deliveryNote },
-  ];
-  return { levels, extras };
-});
+/** Страница открыта в Live Preview админки: ?preview в адресе и запрос от вошедшего пользователя.
+    Тогда страница показывает черновик, посетителю с ?preview — как обычно опубликованное */
+export async function isPreview(searchParams: Promise<{ preview?: string | string[] }>) {
+  if ((await searchParams).preview === undefined) return false;
+  const { user } = await (await payload()).auth({ headers: await headers() });
+  return Boolean(user);
+}
 
-export type PaintingPrice = { id: LevelId; title: string; price: number };
+/** «Цены» ещё ни разу не заполняли (новая база): уровней нет, и названий у них тоже — не показываем */
+const hasLevels = (prices: Price) => LEVEL_IDS.some((id) => prices[id]?.title);
 
-/** Цены росписи по уровням для главной — из админки, как и таблица цен.
-    Уровни без настоящей цены (0 или пусто) не показываем. «от N ₽» — lowestPrice по этому списку */
-export const getPaintingPrices = cache(async (): Promise<PaintingPrice[]> => {
-  const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
-  return LEVEL_IDS.flatMap((id) => {
-    const price = prices.painting[id];
-    return isRealPrice(price) ? [{ id, title: prices[id].title, price }] : [];
-  });
-});
+/** draft — черновик из админки вместо опубликованного (только для превью, см. isPreview) */
+export const getPrices = cache(
+  async (draft = false): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
+    const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1, draft });
+    if (!hasLevels(prices)) return { levels: [], extras: [] };
+    const levels = LEVEL_IDS.map((id, index): Level => ({
+      id,
+      title: prices[id].title,
+      paintingPrice: prices.painting[id],
+      sketchPrice: prices.sketch[id],
+      difficulty: index + 1,
+      photo: mediaUrl(prices[id].photo),
+      lead: prices[id].lead,
+      points: (prices[id].points ?? []).map((point) => point.text),
+    }));
+    const extras: PriceExtra[] = [
+      { icon: "phone", title: "Чехол", text: prices.caseNote },
+      { icon: "truck", title: "Доставка", text: prices.deliveryNote },
+    ];
+    return { levels, extras };
+  },
+);
 
 export type LevelOption = { id: LevelId; title: string };
 
 /** Уровни для выбора в форме заказа — с теми же названиями из админки, что на странице цен */
 export const getLevelOptions = cache(async (): Promise<LevelOption[]> => {
   const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
-  return LEVEL_IDS.map((id) => ({ id, title: prices[id].title }));
+  return hasLevels(prices) ? LEVEL_IDS.map((id) => ({ id, title: prices[id].title })) : [];
 });
 
 export type ProductStatus = "available" | "reserved" | "sold";
@@ -233,7 +266,8 @@ const toProduct = (doc: {
   };
 };
 
-/** Готовые чехлы для витрины — только отмеченные «Показывать на сайте» */
+/** Готовые чехлы для витрины — только отмеченные «Показывать на сайте».
+    Сначала в наличии, потом забронированные, в конце проданные (src/lib/productOrder.ts) */
 export const getProducts = cache(async (): Promise<Product[]> => {
   const { docs } = await (
     await payload()
@@ -244,7 +278,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
     limit: 200,
     depth: 1,
   });
-  return docs.map(toProduct);
+  return byShopStatus(docs.map(toProduct));
 });
 
 /** Один чехол для формы заказа (/order?product=id). Скрытый или несуществующий — undefined */

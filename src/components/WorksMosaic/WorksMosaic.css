@@ -1,11 +1,13 @@
-/* Мозаика работ: сетка 7×8, место ячейки — --area из MOSAIC_LAYOUTS (src/lib/mosaic.ts).
-   Фото обрезаются по ячейке (object-fit: cover в PortfolioPhoto) */
+/* Мозаика работ: сетка 3×4, место ячейки — --area из MOSAIC_LAYOUTS (src/lib/mosaic.ts).
+   Колонки 6:6:5 и ряды 4:1:5 при общем 17:15 дают широкой ячейке 2:1, остальным четырём 2:3.
+   Пустой ряд 0 между ними: правые ячейки делят по зазору, поэтому одинаковы по высоте.
+   Границы ячеек — линии сетки, поэтому края везде ровные. Фото обрезаются по ячейке (object-fit: cover в PortfolioPhoto) */
 .works-mosaic {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-template-columns: 6fr 6fr 5fr;
+  grid-template-rows: 4fr 1fr 0 5fr;
   gap: 12px;
-  aspect-ratio: 1.5;
+  aspect-ratio: 17 / 15;
 }
 /* Блоки один под другим — с тем же зазором, что между ячейками */
 .works-mosaic + .works-mosaic {
@@ -43,28 +45,12 @@
     transition: none;
   }
 }
-/* На телефоне 7×8 даёт слишком мелкие ячейки: две колонки, первая и последняя ячейки во всю ширину */
+/* На телефоне та же раскладка и те же пропорции, только зазор меньше */
 @media (max-width: 680px) {
   .works-mosaic {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
-    grid-auto-rows: 44vw;
-    gap: 8px;
-    aspect-ratio: auto;
+    gap: 6px;
   }
   .works-mosaic + .works-mosaic {
-    margin-top: 8px;
-  }
-  .works-mosaic-tile {
-    grid-area: auto;
-  }
-  .works-mosaic-tile:nth-child(1),
-  .works-mosaic-tile:nth-child(6) {
-    grid-column: span 2;
-    grid-row: span 2;
-  }
-  /* Пустые ячейки на телефоне не держат место: раскладка там своя, дыры ни к чему */
-  .works-mosaic-tile--empty {
-    display: none;
+    margin-top: 6px;
   }
 }

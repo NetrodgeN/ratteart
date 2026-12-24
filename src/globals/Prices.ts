@@ -1,5 +1,6 @@
 import type { Field, GlobalConfig } from "payload";
 import { isLoggedIn } from "../access";
+import { withLivePreview } from "./livePreview";
 
 const levels = [
   { name: "easy", label: "Лёгкий" },
@@ -28,14 +29,12 @@ const priceRow = (name: string, label: string): Field => ({
 });
 
 /** Страница «Цены»: описание уровней сложности и их цены. Шкала сложности и подписи easy/medium/hard заданы в коде */
-export const Prices: GlobalConfig = {
+export const Prices: GlobalConfig = withLivePreview("/prices", {
   slug: "prices",
   label: "Цены",
-  admin: { group: "Контент" },
-  access: {
-    read: () => true,
-    update: isLoggedIn,
-  },
+  admin: { group: "Страницы" },
+  // Чтение задаёт withLivePreview: черновик — только после входа
+  access: { update: isLoggedIn },
   fields: [
     {
       type: "tabs",
@@ -88,4 +87,4 @@ export const Prices: GlobalConfig = {
       ],
     },
   ],
-};
+});

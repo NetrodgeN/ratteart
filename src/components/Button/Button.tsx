@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { TelegramPlace } from "@/lib/analyticsGoals";
 import "./Button.css";
 import "./Button.colors.css";
 
@@ -24,6 +25,8 @@ type ButtonProps = Omit<React.ComponentProps<"button">, "onClick"> & {
   href?: string;
   /** Только вместе с href: "_blank" открывает ссылку в новой вкладке (с rel="noopener noreferrer") */
   target?: "_blank";
+  /** Ссылка в Telegram: место для цели telegram_click (src/lib/analyticsGoals.ts) */
+  "data-telegram-place"?: TelegramPlace;
 };
 
 export default function Button({
@@ -71,6 +74,7 @@ export default function Button({
         className={classes}
         aria-label={props["aria-label"]}
         target={target}
+        data-telegram-place={props["data-telegram-place"]}
         onClick={onClick}
         rel={target === "_blank" ? "noopener noreferrer" : undefined}>
         {content}

@@ -1,45 +1,50 @@
-import type { Metadata } from "next";
-import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
-import Icon from "@/components/Icon/Icon";
 import Levels from "@/components/Levels/Levels";
+import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PriceExtras from "@/components/PriceExtras/PriceExtras";
 import PriceFormula from "@/components/PriceFormula/PriceFormula";
+import UnsureLevelOrderButton from "@/components/UnsureLevelOrderButton/UnsureLevelOrderButton";
 import WallNote from "@/components/WallNote/WallNote";
-import { getPrices } from "@/lib/content";
+import { getPrices, isPreview } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Цены · Кастомные чехлы",
-};
+export const generateMetadata = () => pageMetadata("/prices");
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
 
-export default async function PricesPage() {
-  const { levels, extras } = await getPrices();
+export default async function PricesPage({ searchParams }: PageProps<"/prices">) {
+  const preview = await isPreview(searchParams);
+  const { levels, extras } = await getPrices(preview);
+  if (levels.length === 0) {
+    return (
+      <>
+        {preview && <LivePreviewRefresh />}
+        <Hero
+          title="Прайс-лист"
+          actions={<UnsureLevelOrderButton />}>
+          <p>Цены пока не расписала. Оставь заявку — назову стоимость в&nbsp;Telegram.</p>
+        </Hero>
+      </>
+    );
+  }
   return (
     <>
-      <Hero title="Прайс-лист">
-        <p>
-          Расписываю чехол вручную красками по твоей идее или эскизу. Эскиз могу нарисовать сама, а
-          если у тебя есть готовый референс, этот шаг пропустим.
-        </p>
-      </Hero>
-      {/* Из чего цена → эскиз и роспись на этикетках работ → чехол и доставка */}
-      <PriceFormula />
+      {preview && <LivePreviewRefresh />}
+      {/* Только заголовок: цены видны сразу в ряду уровней и на карточках */}
+      <Hero title="Прайс-лист" />
+      {/* Эскиз и роспись на этикетках работ → чехол и доставка → итог: из чего складывается цена */}
       <Levels levels={levels} />
-      <PriceExtras extras={extras} />
-      <WallNote
-        action={
-          <Button
-            color="ink"
-            size="lg"
-            href="/order"
-            iconEnd={<Icon name="arrowRight" />}>
-            Заказать роспись
-          </Button>
-        }>
-        <p>Не знаешь, какой уровень твой? Пришли референс в&nbsp;заявке — я&nbsp;оценю сама.</p>
+      <PriceExtras
+        extras={extras}
+        total={<PriceFormula />}
+      />
+      <WallNote action={<UnsureLevelOrderButton />}>
+        {/* По предложению на строку: на широком экране две строки, а не три */}
+        <p className="wall-note-line">Затрудняешься с&nbsp;определением уровня сложности?</p>
+        <p className="wall-note-line">
+          Пришли референс в&nbsp;заявке&nbsp;— я&nbsp;оценю и&nbsp;отвечу.
+        </p>
       </WallNote>
     </>
   );

@@ -103,11 +103,15 @@ export interface Config {
     home: Home;
     'portfolio-page': PortfolioPage;
     prices: Price;
+    operator: Operator;
+    seo: Seo;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     'portfolio-page': PortfolioPageSelect<false> | PortfolioPageSelect<true>;
     prices: PricesSelect<false> | PricesSelect<true>;
+    operator: OperatorSelect<false> | OperatorSelect<true>;
+    seo: SeoSelect<false> | SeoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -145,6 +149,7 @@ export interface Order {
   id: number;
   status: 'new' | 'discussion' | 'sketch' | 'painting' | 'ready' | 'shipped' | 'cancelled';
   attention?: string | null;
+  closedAt?: string | null;
   productWarning?: string | null;
   /**
    * Клиент их не видит
@@ -180,11 +185,15 @@ export interface Order {
     | boolean
     | null;
   consentAt: string;
+  /**
+   * Дата редакции текста /consent, который принял клиент
+   */
+  consentVersion?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Порядок чехлов на сайте такой же, как здесь: перетащите строку, чтобы поменять. Проданные остаются на сайте с пометкой «Продан» — скройте их снятием галочки «Показывать на сайте».
+ * На сайте сначала чехлы в наличии, потом забронированные, в конце проданные; внутри каждой группы порядок как здесь: перетащите строку, чтобы поменять. Проданные остаются на сайте с пометкой «Продан» — скройте их снятием галочки «Показывать на сайте».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".
@@ -272,6 +281,9 @@ export interface Review {
   id: number;
   _order?: string | null;
   name: string;
+  /**
+   * Целое число звёзд от 1 до 5
+   */
   score: number;
   text: string;
   /**
@@ -437,6 +449,7 @@ export interface PayloadMigration {
 export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   attention?: T;
+  closedAt?: T;
   productWarning?: T;
   notes?: T;
   name?: T;
@@ -452,6 +465,7 @@ export interface OrdersSelect<T extends boolean = true> {
   references?: T;
   design?: T;
   consentAt?: T;
+  consentVersion?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -629,8 +643,8 @@ export interface Home {
     slot3?: (number | null) | Portfolio;
     slot4?: (number | null) | Portfolio;
     slot5?: (number | null) | Portfolio;
-    slot6?: (number | null) | Portfolio;
   };
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -641,7 +655,7 @@ export interface Home {
 export interface PortfolioPage {
   id: number;
   /**
-   * Каждая страница — мозаика из 12 работ. Порядок страниц меняется перетаскиванием. Пока страниц нет, на сайте все работы портфолио по порядку.
+   * Каждая страница — мозаика из 10 работ. Порядок страниц меняется перетаскиванием. Пока страниц нет, на сайте все работы портфолио по порядку.
    */
   pages?:
     | {
@@ -659,12 +673,11 @@ export interface PortfolioPage {
           slot8?: (number | null) | Portfolio;
           slot9?: (number | null) | Portfolio;
           slot10?: (number | null) | Portfolio;
-          slot11?: (number | null) | Portfolio;
-          slot12?: (number | null) | Portfolio;
         };
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -737,6 +750,75 @@ export interface Price {
   };
   caseNote: string;
   deliveryNote: string;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Эти данные видят все: они выводятся в политике и в подвале сайта
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operator".
+ */
+export interface Operator {
+  id: number;
+  fullName?: string | null;
+  inn?: string | null;
+  /**
+   * Для обращений. Пока пусто, в подвале показывается только Telegram
+   */
+  email?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Заголовок и описание каждой страницы в поиске. Если поле пустое, на сайте текст по умолчанию: он виден в поле серым.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo".
+ */
+export interface Seo {
+  id: number;
+  home?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  prices?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  faq?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  portfolio?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  shop?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  caseConstructor?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  order?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  privacy?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  consent?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  cookies?: {
+    title?: string | null;
+    description?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -753,8 +835,8 @@ export interface HomeSelect<T extends boolean = true> {
         slot3?: T;
         slot4?: T;
         slot5?: T;
-        slot6?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -780,11 +862,10 @@ export interface PortfolioPageSelect<T extends boolean = true> {
               slot8?: T;
               slot9?: T;
               slot10?: T;
-              slot11?: T;
-              slot12?: T;
             };
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -849,6 +930,88 @@ export interface PricesSelect<T extends boolean = true> {
       };
   caseNote?: T;
   deliveryNote?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operator_select".
+ */
+export interface OperatorSelect<T extends boolean = true> {
+  fullName?: T;
+  inn?: T;
+  email?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo_select".
+ */
+export interface SeoSelect<T extends boolean = true> {
+  home?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  prices?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  faq?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  portfolio?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  shop?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  caseConstructor?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  order?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  privacy?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  consent?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  cookies?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

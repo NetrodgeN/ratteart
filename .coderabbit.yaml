@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ru-RU
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+    base_branches:
+      - dev
+  path_filters:
+    - "!src/payload-types.ts"
+    - "!src/app/(payload)/**"
+    - "!pnpm-lock.yaml"
+    # Сторонние скиллы для агентов: чужая документация, не код сайта
+    - "!.agents/**"
+    - "!.claude/skills/**"
+  path_instructions:
+    - path: "**/*.css"
+      instructions: "Никогда не использовать !important."
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "AGENTS.md"

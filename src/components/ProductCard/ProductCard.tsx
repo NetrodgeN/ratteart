@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { Product, ProductStatus } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";
@@ -47,7 +48,7 @@ export default function ProductCard({
       </div>
       {/* Этикетка-ценник: название, модель, описание, цена и статус */}
       <div className="product-card-body">
-        <h3>{product.title}</h3>
+        <h2>{product.title}</h2>
         <p className="product-card-model">
           <Icon name="phone" />
           {product.phoneModel}
@@ -58,7 +59,8 @@ export default function ProductCard({
           {available ? (
             <Button
               size="sm"
-              href={`/order?product=${product.id}`}>
+              href={`/order?product=${product.id}`}
+              onClick={goals.shopBuy}>
               Купить
             </Button>
           ) : (
