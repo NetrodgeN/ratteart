@@ -81,6 +81,16 @@ const syncProductWithCancel: CollectionBeforeChangeHook = async ({
   return data;
 };
 
+/**
+ * Удалённый заказ больше не держит бронь: чехол возвращается на витрину. Не трогаем его, если заказ отправлен
+ * (чехол уже у клиента), отменён (бронь сняла отмена) или бронь чужая (`productWarning`)
+ */
+const releaseDeletedOrderProduct: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  if (doc.status === "shipped" || doc.status === "cancelled" || doc.productWarning) return;
+  const productId = relationId(doc.product);
+  if (productId) await releaseProduct(req, productId, doc.id);
+};
+
 const setClosedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   const status = data.status ?? originalDoc?.status;
   data.closedAt = closedAtFor(status, data.closedAt ?? originalDoc?.closedAt);
@@ -141,7 +151,7 @@ export const Orders: CollectionConfig = {
   defaultSort: "-createdAt",
   hooks: {
     beforeChange: [setClosedAt, syncProductWithCancel],
-    afterDelete: [deleteOrderFiles],
+    afterDelete: [releaseDeletedOrderProduct, deleteOrderFiles],
   },
   access: {
     create: isLoggedIn,

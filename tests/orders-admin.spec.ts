@@ -168,3 +168,42 @@ test.describe("готовый чехол при отмене заказа", () =
     }
   });
 });
+
+test.describe("готовый чехол при удалении заказа", () => {
+  const cases = [
+    { name: "брошенный заказ возвращает чехол в продажу", order: "new", after: "available" },
+    { name: "отправленный заказ не возвращает чехол", order: "shipped", after: "reserved" },
+    { name: "отменённый заказ не снимает новую бронь", order: "cancelled", after: "reserved" },
+  ];
+  for (const { name, order: status, after } of cases) {
+    test(name, async ({ request }) => {
+      const product = await createProduct(request, "reserved");
+      const order = await createOrder(request, { product: product.id, status });
+      try {
+        const response = await request.delete(`/api/orders/${order.id}`, auth());
+        expect(response.ok()).toBe(true);
+        expect(await productStatus(request, product.id)).toBe(after);
+      } finally {
+        await request.delete(`/api/orders/${order.id}`, auth());
+        await request.delete(`/api/products/${product.id}`, auth());
+      }
+    });
+  }
+
+  test("чехол остаётся в брони, пока на него есть другой заказ", async ({ request }) => {
+    const product = await createProduct(request, "reserved");
+    const first = await createOrder(request, { product: product.id });
+    const second = await createOrder(request, { product: product.id });
+    try {
+      await request.delete(`/api/orders/${first.id}`, auth());
+      expect(await productStatus(request, product.id)).toBe("reserved");
+
+      await request.delete(`/api/orders/${second.id}`, auth());
+      expect(await productStatus(request, product.id)).toBe("available");
+    } finally {
+      await request.delete(`/api/orders/${first.id}`, auth());
+      await request.delete(`/api/orders/${second.id}`, auth());
+      await request.delete(`/api/products/${product.id}`, auth());
+    }
+  });
+});
