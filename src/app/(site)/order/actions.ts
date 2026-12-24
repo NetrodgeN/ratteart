@@ -4,6 +4,7 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { getPayload } from "payload";
 import { orderLevels } from "@/collections/Orders";
+import { CONSENT_VERSION } from "@/lib/consentVersion";
 import {
   firstInvalidField,
   type OrderField,
@@ -180,6 +181,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
         sources: sourceDocs.map((doc) => doc.id),
         references: referenceDocs.map((doc) => doc.id),
         consentAt: new Date().toISOString(),
+        consentVersion: CONSENT_VERSION,
       },
     });
     orderId = order.id;

@@ -47,6 +47,15 @@ test("с пустым глобалом политика читается без 
   expect(text).not.toMatch(/\[|\]|\(\s*\)|«\s*»|ИНН(?!\s*\d)|—\s*[—,.;]|\s[,.;:](\s|$)/);
   await expect(policy).toContainText("@Sopunka");
 
+  // Согласие — тоже без заглушек: имя заменяет «оператору Сайта», контакт — Telegram
+  await page.goto("/consent");
+  const consent = page.locator("article");
+  await expect(consent).toContainText("предоставляю оператору Сайта (далее — Оператор)");
+  expect(await consent.innerText()).not.toMatch(
+    /\[|\]|\(\s*\)|«\s*»|ИНН|Оператор:|—\s*[—,.;]|\s[,.;:](\s|$)/,
+  );
+  await expect(consent.getByRole("link", { name: "Telegram @Sopunka" }).first()).toBeVisible();
+
   for (const path of ["/privacy", "/нет-такой-страницы"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
@@ -66,6 +75,15 @@ test("данные из глобала выводятся в политике и
   await expect(policy).toContainText(FAKE.fullName);
   await expect(policy).toContainText(`ИНН ${FAKE.inn}`);
   await expect(policy.getByRole("link", { name: FAKE.email }).first()).toHaveAttribute(
+    "href",
+    `mailto:${FAKE.email}`,
+  );
+
+  await page.goto("/consent");
+  const consent = page.locator("article");
+  await expect(consent).toContainText(`предоставляю ${FAKE.fullName} (далее — Оператор)`);
+  await expect(consent).toContainText(`ИНН: ${FAKE.inn}`);
+  await expect(consent.getByRole("link", { name: FAKE.email }).first()).toHaveAttribute(
     "href",
     `mailto:${FAKE.email}`,
   );
