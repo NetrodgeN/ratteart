@@ -24,6 +24,7 @@ export default {
     "src/lib/flash.ts",
     "src/lib/productOrder.ts",
     "src/lib/uniqueFilename.ts",
+    "src/lib/waitForRelease.ts",
   ],
   coverageAnalysis: "perTest",
   reporters: ["clear-text", "progress", "html"],
