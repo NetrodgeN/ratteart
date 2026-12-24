@@ -8,7 +8,7 @@ import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@
 import type { IndexablePage } from "@/lib/indexablePages";
 import { byShopStatus } from "@/lib/productOrder";
 import { resolveSnippet } from "@/lib/snippets";
-import type { Media, Portfolio } from "@/payload-types";
+import type { Media, Portfolio, Price } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
    Читается из базы на каждый запрос (страницы force-dynamic), поэтому правки из админки видны сразу.
@@ -196,10 +196,14 @@ export async function isPreview(searchParams: Promise<{ preview?: string | strin
   return Boolean(user);
 }
 
+/** «Цены» ещё ни разу не заполняли (новая база): уровней нет, и названий у них тоже — не показываем */
+const hasLevels = (prices: Price) => LEVEL_IDS.some((id) => prices[id]?.title);
+
 /** draft — черновик из админки вместо опубликованного (только для превью, см. isPreview) */
 export const getPrices = cache(
   async (draft = false): Promise<{ levels: Level[]; extras: PriceExtra[] }> => {
     const prices = await (await payload()).findGlobal({ slug: "prices", depth: 1, draft });
+    if (!hasLevels(prices)) return { levels: [], extras: [] };
     const levels = LEVEL_IDS.map((id, index): Level => ({
       id,
       title: prices[id].title,
@@ -223,7 +227,7 @@ export type LevelOption = { id: LevelId; title: string };
 /** Уровни для выбора в форме заказа — с теми же названиями из админки, что на странице цен */
 export const getLevelOptions = cache(async (): Promise<LevelOption[]> => {
   const prices = await (await payload()).findGlobal({ slug: "prices", depth: 0 });
-  return LEVEL_IDS.map((id) => ({ id, title: prices[id].title }));
+  return hasLevels(prices) ? LEVEL_IDS.map((id) => ({ id, title: prices[id].title })) : [];
 });
 
 export type ProductStatus = "available" | "reserved" | "sold";

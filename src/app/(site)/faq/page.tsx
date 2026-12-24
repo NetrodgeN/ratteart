@@ -13,16 +13,18 @@ export const generateMetadata = () => pageMetadata("/faq");
 export const dynamic = "force-dynamic";
 
 export default async function FaqPage() {
-  const faq = await getFaq();
+  // Тему без вопросов не показываем: под её заголовком было бы пусто
+  const faq = (await getFaq()).filter((topic) => topic.questions.length > 0);
   return (
     <>
       <Hero title="Вопросы">
         <p>
-          Собрала то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за
-          чехлом.
+          {faq.length > 0
+            ? "Собрала то, о чём спрашивают чаще всего: как заказать, сколько ждать, как ухаживать за чехлом."
+            : "Ответы пока собираю."}
         </p>
       </Hero>
-      <FaqList topics={faq} />
+      {faq.length > 0 && <FaqList topics={faq} />}
       <WallNote
         action={
           <Button

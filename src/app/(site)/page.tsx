@@ -258,12 +258,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </div>
           </section>
 
-          <section aria-label="Цены">
-            <div className="gl-row">
-              <h2 className="gl-h2">Цены</h2>
-            </div>
-            <PricesBrief levels={levels} />
-          </section>
+          {levels.length > 0 && (
+            <section aria-label="Цены">
+              <div className="gl-row">
+                <h2 className="gl-h2">Цены</h2>
+              </div>
+              <PricesBrief levels={levels} />
+            </section>
+          )}
 
           {/* Перед финалом — частые вопросы: снимают последние сомнения до разговора */}
           {faq.some((topic) => topic.questions.length > 0) && (
