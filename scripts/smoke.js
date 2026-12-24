@@ -47,6 +47,9 @@ const logs = async (name) => {
   return stdout + stderr;
 };
 
+/** Всё, что ещё не убрано: по Ctrl+C удаляется вместе с тем, что не успело запуститься */
+const environments = new Set();
+
 /** Окружение сценария: сеть, пустой Postgres и контейнеры приложения; remove() удаляет всё своё */
 async function environment(scenario) {
   const network = `${prefix}-${scenario}`;
@@ -98,6 +101,7 @@ async function environment(scenario) {
     },
   };
 
+  environments.add(env);
   try {
     await docker("network", "create", network);
     await docker(
@@ -231,6 +235,29 @@ async function checkPages(url) {
   check(problems.length === 0, `Страницы на пустой базе:\n${problems.join("\n")}`);
 }
 
+/** Номер счётчика Метрики зашивается в клиентский код при сборке, а баннер и счётчик работают только в
+    браузере: по серверной разметке о них не узнать. Смотрим в скрипты, которые отдают страницы: там
+    номер читается как `Number(<значение>)||0`. Без номера это пусто, и ни баннера, ни запросов к Яндексу
+    нет. Другой вид выражения после обновления сборщика — проверка падает, а не молчит */
+async function checkCounter(url, counterId) {
+  const scripts = new Set();
+  for (const path of INDEXABLE_PAGES) {
+    const html = await (await fetch(url + path)).text();
+    check(!html.includes("mc.yandex"), `${path}: в разметке есть адрес Яндекса`);
+    for (const [, source] of html.matchAll(/<script\b[^>]*?\ssrc="([^"]+)"/g)) scripts.add(source);
+  }
+  const code = await Promise.all(
+    [...scripts].map(async (source) => (await fetch(new URL(source, url))).text()),
+  );
+  const value = counterId ? `"${counterId}"` : String.raw`(?:""|[\w$.]+\.env\.NEXT_PUBLIC_YM_ID)`;
+  check(
+    new RegExp(String.raw`Number\(${value}\)\|\|0`).test(code.join("\n")),
+    counterId
+      ? `В скриптах нет счётчика ${counterId}`
+      : "Образ без NEXT_PUBLIC_YM_ID, а в скриптах не пустой номер счётчика: будут баннер и Метрика",
+  );
+}
+
 /** Контейнер должен сам завершиться с ошибкой, в тексте которой названа причина */
 async function refusesToStart(env, variables, reasons) {
   const app = await env.start("app", variables);
@@ -318,6 +345,8 @@ const scenarios = {
 
     await checkAddress(url, env.settings.SITE_URL);
     await checkPages(url);
+    // Образ для выката собирают с номером: тогда тот же номер задают и тесту
+    await checkCounter(url, process.env.NEXT_PUBLIC_YM_ID);
 
     // Админка: страница входа со своими стилями и вход первым администратором
     const loginPage = await fetch(`${url}/admin/login`);
@@ -396,7 +425,6 @@ const scenarios = {
   },
 };
 
-const environments = new Set();
 async function cleanup() {
   await Promise.all([...environments].map((env) => env.remove()));
 }
@@ -411,7 +439,6 @@ const results = await Promise.all(
     let env;
     try {
       env = await environment(index);
-      environments.add(env);
       await scenario(env);
       console.log(`ok   ${title}`);
       return true;
