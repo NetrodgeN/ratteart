@@ -132,3 +132,24 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Production-образ и его smoke-тест: единственное место, где до релиза выполняется production-код.
+  # Локально то же самое: docker build --build-arg GIT_SHA=<sha> -t <тег> . && pnpm test:image <тег> <sha>
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: chehole:sha-${{ github.sha }}
+    steps:
+      # lfs: без него вместо картинок в образ попадут указатели
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      # Smoke-тесту нужны только Node и Docker: зависимости не ставятся
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: docker build --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
+      - run: node scripts/smoke.js "$IMAGE" "$GITHUB_SHA"
