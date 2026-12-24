@@ -1,0 +1,109 @@
+import { type APIRequestContext, expect, test } from "./fixtures";
+
+// Тесты меняют один global «Оператор»: по очереди и в одном проекте
+test.describe.configure({ mode: "serial" });
+test.beforeEach(({ isMobile }) => test.skip(isMobile, "достаточно одного прогона"));
+
+const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
+
+type Operator = { fullName?: string | null; inn?: string | null; email?: string | null };
+
+const EMPTY: Operator = { fullName: "", inn: "", email: "" };
+// Выдуманные значения: настоящие данные оператора в репозиторий не попадают
+const FAKE = {
+  fullName: "E2E Тестова Анна Примеровна",
+  inn: "000000000000",
+  email: "e2e-operator@example.test",
+};
+
+const saveOperator = async (request: APIRequestContext, data: Operator) => {
+  const response = await request.post("/api/globals/operator", { ...auth(), data });
+  expect(response.ok()).toBe(true);
+};
+
+let original: Operator = EMPTY;
+
+test.beforeAll(async ({ request, isMobile }) => {
+  if (isMobile) return;
+  const saved = await (await request.get("/api/globals/operator", auth())).json();
+  original = { fullName: saved.fullName ?? "", inn: saved.inn ?? "", email: saved.email ?? "" };
+});
+
+test.afterAll(async ({ request, isMobile }) => {
+  if (!isMobile) await saveOperator(request, original);
+});
+
+test("с пустым глобалом политика читается без заглушек, в подвале только Telegram", async ({
+  page,
+  request,
+}) => {
+  await saveOperator(request, EMPTY);
+
+  await page.goto("/privacy");
+  const policy = page.locator("article");
+  await expect(policy).toContainText("Сроки хранения");
+  const text = await policy.innerText();
+  // Ни [заглушек], ни следов от пустых полей: «()», «ИНН» без номера, двойное тире, пробел перед знаком
+  expect(text).not.toMatch(/\[|\]|\(\s*\)|«\s*»|ИНН(?!\s*\d)|—\s*[—,.;]|\s[,.;:](\s|$)/);
+  await expect(policy).toContainText("@Sopunka");
+
+  for (const path of ["/privacy", "/нет-такой-страницы"]) {
+    await page.goto(path);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: "Telegram @Sopunka" })).toBeVisible();
+    await expect(footer.locator('a[href^="mailto:"]')).toHaveCount(0);
+  }
+});
+
+test("данные из глобала выводятся в политике и в подвале, в том числе на 404", async ({
+  page,
+  request,
+}) => {
+  await saveOperator(request, FAKE);
+
+  await page.goto("/privacy");
+  const policy = page.locator("article");
+  await expect(policy).toContainText(FAKE.fullName);
+  await expect(policy).toContainText(`ИНН ${FAKE.inn}`);
+  await expect(policy.getByRole("link", { name: FAKE.email }).first()).toHaveAttribute(
+    "href",
+    `mailto:${FAKE.email}`,
+  );
+
+  for (const path of ["/", "/нет-такой-страницы"]) {
+    await page.goto(path);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: FAKE.email })).toHaveAttribute(
+      "href",
+      `mailto:${FAKE.email}`,
+    );
+    await expect(footer.getByRole("link", { name: "Telegram @Sopunka" })).toBeVisible();
+  }
+});
+
+test("политика называет сроки хранения", async ({ page }) => {
+  await page.goto("/privacy");
+  const policy = page.locator("article");
+  await expect(policy).toContainText("1 год после закрытия заказа");
+  await expect(policy).toContainText("1 год с отправки");
+  await expect(policy).toContainText("30 дней");
+});
+
+test("посетитель не может изменить данные оператора, а в админке они есть", async ({
+  page,
+  request,
+}) => {
+  const denied = await request.post("/api/globals/operator", { data: { email: FAKE.email } });
+  expect(denied.status()).toBe(403);
+
+  await page.goto("/");
+  await page
+    .context()
+    .addCookies([
+      { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
+    ]);
+  await page.goto("/admin/globals/operator");
+  await expect(page.getByLabel("ФИО")).toBeVisible();
+  await expect(page.getByLabel("ИНН")).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});

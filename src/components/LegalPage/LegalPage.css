@@ -1,17 +1,18 @@
 /* Документ для чтения: узкая колонка на стене, разделы — под тонкой линией */
-.privacy {
+.legal {
   max-width: 68ch;
   padding-block: clamp(32px, 4vw, 48px) 0;
   line-height: 1.65;
+  overflow-wrap: break-word;
 }
 
-.privacy h1 {
+.legal h1 {
   margin: 0 0 8px;
   font-size: clamp(40px, 5vw, 56px);
   line-height: 1;
 }
 
-.privacy h2 {
+.legal h2 {
   margin: 40px 0 10px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
@@ -19,23 +20,44 @@
   line-height: 1.1;
 }
 
-.privacy p,
-.privacy ul {
+.legal h3 {
+  margin: 20px 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.legal p,
+.legal ul {
   margin: 0;
   color: var(--muted);
 }
 
+.legal p + p,
+.legal p + ul,
+.legal ul + p {
+  margin-top: 12px;
+}
+
 /* reset.css убирает маркеры списков */
-.privacy ul {
+.legal ul {
   padding-left: 1.2em;
   list-style: disc;
 }
 
-.privacy li + li {
+.legal li + li {
   margin-top: 4px;
 }
 
-.privacy-updated {
+/* reset.css убирает подчёркивание — без него ссылку не отличить от текста */
+.legal a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.legal .legal-updated {
+  margin-bottom: 24px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }

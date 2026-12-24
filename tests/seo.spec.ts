@@ -91,3 +91,12 @@ test("dev-сервер не отдаёт HSTS", async ({ request }) => {
 
   expect(response.headers()["strict-transport-security"]).toBeUndefined();
 });
+
+test("политика называет сайт тем же адресом, что и canonical", async ({ page }) => {
+  await page.goto("/privacy");
+
+  await expect(page.locator("article").getByRole("link", { name: site }).first()).toHaveAttribute(
+    "href",
+    site,
+  );
+});
