@@ -46,3 +46,9 @@ test("SITE_URL без http(s) — ошибка: из него не постро�
     );
   }
 });
+
+test("SITE_URL, который не разобрать как адрес, — ошибка", () => {
+  for (const SITE_URL of ["https://", "http://exa mple.test"]) {
+    expect(() => requireSettings({ ...env, SITE_URL })).toThrow("SITE_URL");
+  }
+});
