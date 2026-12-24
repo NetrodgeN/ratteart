@@ -9,10 +9,10 @@
   "packageManager": "pnpm@11.15.0",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
-    "dev": "next dev -p 8443",
+    "dev": "node scripts/next.js dev",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
-    "start": "next start -p 8443",
+    "start": "node scripts/next.js start",
     "lint": "oxlint --type-aware",
     "format": "oxfmt",
     "payload": "payload",

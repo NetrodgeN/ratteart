@@ -171,6 +171,7 @@ test("превью портфолио после удаления страниц
   page,
   request,
   isMobile,
+  baseURL,
 }) => {
   test.skip(isMobile, "достаточно одного прогона");
   const url = "/api/globals/portfolio-page?depth=0";
@@ -187,7 +188,7 @@ test("превью портфолио после удаления страниц
       {
         name: "payload-token",
         value: process.env.TEST_ADMIN_TOKEN ?? "",
-        url: "http://localhost:8443",
+        url: baseURL!,
       },
     ]);
     await page.goto("/portfolio?preview");
@@ -272,6 +273,7 @@ test("Live Preview в админке: правка «Цен» и откат к �
   page,
   request,
   isMobile,
+  baseURL,
 }) => {
   test.skip(isMobile, "админка — на компьютере");
   const original = await publishedCaseNote(request);
@@ -282,7 +284,7 @@ test("Live Preview в админке: правка «Цен» и откат к �
       {
         name: "payload-token",
         value: process.env.TEST_ADMIN_TOKEN ?? "",
-        url: "http://localhost:8443",
+        url: baseURL!,
       },
     ]);
     await page.goto("/admin/globals/prices");
