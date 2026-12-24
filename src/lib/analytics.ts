@@ -10,6 +10,7 @@ import {
   normalizeConsent,
 } from "@/lib/analyticsConsent";
 import { createBrowserStore } from "@/lib/browserStore";
+import type { OrderField } from "@/lib/orderValidation";
 
 const COUNTER_ID = Number(process.env.NEXT_PUBLIC_YM_ID) || 0;
 
@@ -33,8 +34,17 @@ declare global {
   }
 }
 
-/** Вызов счётчика. Наружу не отдаётся: новые виды данных добавляются функцией здесь, с проверкой согласия */
-const send = (method: string, ...args: unknown[]) => window.ym?.(COUNTER_ID, method, ...args);
+/** Вызов счётчика. Наружу не отдаётся: новые виды данных добавляются функцией здесь, с проверкой согласия.
+    Не бросает: сбой чужого кода не должен ломать клик или переход. false — вызов не принят */
+function send(method: string, ...args: unknown[]) {
+  try {
+    if (!window.ym) return false;
+    window.ym(COUNTER_ID, method, ...args);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const accepted = () => analyticsAvailable && consentStore.get()?.answer === "accepted";
 
@@ -53,7 +63,14 @@ function startCounter() {
   script.src = "https://mc.yandex.ru/metrika/tag.js";
   document.head.append(script);
   // defer: просмотры отправляет только sendPageView, иначе первый задвоился бы
-  send("init", { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true });
+  // Что клиент ввёл или загрузил, Вебвизору не показывают классы ym-hide-content и ym-disable-keys
+  send("init", {
+    defer: true,
+    webvisor: true,
+    clickmap: true,
+    trackLinks: true,
+    accurateTrackBounce: true,
+  });
 }
 
 /** Последняя отправленная страница этой загрузки */
@@ -100,6 +117,65 @@ export function syncAnalytics() {
     // На каждой загрузке после отказа: выключаемый счётчик мог успеть записать что-то ещё
     if (consentStore.get()?.answer === "declined") removeTraces();
   }
+}
+
+/* Цели. Наружу — только функции из goals: параметры они собирают сами из кода причины или места,
+   поэтому введённое посетителем в цель передать нечем */
+
+/** Почему заявка не отправилась. field_* — поле, на котором остановила проверка */
+export type OrderErrorReason =
+  | `field_${OrderField}`
+  | "design"
+  | "references"
+  | "product_taken"
+  | "rate_limit"
+  | "save_failed"
+  | "network";
+
+const telegramPlaces = ["footer", "home", "faq", "handoff"] as const;
+export type TelegramPlace = (typeof telegramPlaces)[number];
+
+/** true — цель ушла счётчику. Ответа не ждём: переход сразу после клика он не задерживает */
+const reach = (goal: string, params?: Record<string, string>) =>
+  accepted() && send("reachGoal", goal, ...(params ? [params] : []));
+
+/** order_start этого заполнения уже ушёл. Живёт, пока не перезагрузят страницу: уход в конструктор
+    и обратно не считается новым заполнением */
+let orderStarted = false;
+
+export const goals = {
+  orderStart: () => {
+    orderStarted ||= reach("order_start");
+  },
+  orderSubmit: () => {
+    reach("order_submit");
+    orderStarted = false;
+  },
+  orderError: (reason: OrderErrorReason) => reach("order_error", { reason }),
+  constructorStart: () => reach("constructor_start"),
+  constructorOrder: () => reach("constructor_order"),
+  shopBuy: () => reach("shop_buy"),
+  wantSimilar: () => reach("want_similar"),
+  telegramClick: (place: TelegramPlace) => reach("telegram_click", { place }),
+};
+
+/** Клики по ссылкам с data-telegram-place, в том числе средней кнопкой (новая вкладка). Атрибутом, а не
+    onClick: подвал, главная и «Вопросы» — серверные компоненты. Возвращает отписку */
+export function trackTelegramClicks() {
+  const onClick = (event: MouseEvent) => {
+    if (event.button > 1 || !(event.target instanceof Element)) return;
+    const value = event.target
+      .closest("[data-telegram-place]")
+      ?.getAttribute("data-telegram-place");
+    const place = telegramPlaces.find((item) => item === value);
+    if (place) goals.telegramClick(place);
+  };
+  document.addEventListener("click", onClick);
+  document.addEventListener("auxclick", onClick);
+  return () => {
+    document.removeEventListener("click", onClick);
+    document.removeEventListener("auxclick", onClick);
+  };
 }
 
 export function answerConsent(answer: ConsentAnswer) {
