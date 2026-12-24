@@ -31,6 +31,15 @@ async function snippet(request: APIRequestContext, path: string) {
   };
 }
 
+/** Тексты карточки ссылки в мессенджере */
+async function linkPreview(request: APIRequestContext, path: string) {
+  const html = await (await request.get(path)).text();
+  return {
+    title: html.match(/<meta property="og:title" content="([^"]*)"/)?.[1],
+    description: html.match(/<meta property="og:description" content="([^"]*)"/)?.[1],
+  };
+}
+
 let original: Snippet = {};
 
 test.beforeAll(async ({ request, isMobile }) => {
@@ -48,6 +57,7 @@ test("правка видна сразу, а стёртое поле возвр�
 
   await save(request, EDITED);
   expect(await snippet(request, "/faq")).toEqual(EDITED);
+  expect(await linkPreview(request, "/faq")).toEqual(EDITED);
 
   // Пробелы — то же, что пусто
   await save(request, { title: "   ", description: "" });
