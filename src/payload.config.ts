@@ -17,6 +17,7 @@ import { Home } from "./globals/Home";
 import { publishPagesFromBeforeDrafts } from "./globals/livePreview";
 import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
+import { migrations } from "./migrations";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -51,6 +52,8 @@ export default buildConfig({
     // В production push не работает никогда
     push: process.env.DB_PUSH !== "false",
     migrationDir: path.resolve(dirname, "migrations"),
+    // В production недостающие миграции применяются при запуске (src/instrumentation.ts)
+    prodMigrations: migrations,
     pool: {
       connectionString: process.env.DATABASE_URL || "",
     },
