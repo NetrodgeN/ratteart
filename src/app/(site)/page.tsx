@@ -12,10 +12,14 @@ import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq, getPortfolio, getPrices, getReviews, getShowcase, isPreview } from "@/lib/content";
 import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
+import pageMetadata from "@/lib/pageMetadata";
 import "./home.css";
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
+
+// Заголовок и описание главной — общие, из layout.tsx
+export const generateMetadata = () => pageMetadata("/");
 
 // Сравнение «Преимущества моей росписи»: признак, ручная роспись, принт из магазина.
 // Короткие фразы: ячейки узкие, на телефоне строка становится карточкой

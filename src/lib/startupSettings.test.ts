@@ -38,3 +38,11 @@ test("без пароля первого админа ошибка называ�
 test("без обеих переменных ошибка называет обе", () => {
   expect(() => initialAdmin({})).toThrow(/: INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD$/);
 });
+
+test("SITE_URL без http(s) — ошибка: из него не построить ни одной ссылки", () => {
+  for (const SITE_URL of ["example.test", "example.test:443"]) {
+    expect(() => requireSettings({ ...env, SITE_URL })).toThrow(
+      "SITE_URL должен начинаться с http:// или https://",
+    );
+  }
+});

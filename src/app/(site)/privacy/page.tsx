@@ -1,19 +1,22 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { getOperator } from "@/lib/content";
-import { SITE_ADDRESS } from "@/lib/legal";
+import pageMetadata from "@/lib/pageMetadata";
+import siteUrl from "@/lib/siteUrl";
 
-export const metadata: Metadata = {
-  title: "Политика конфиденциальности · Кастомные чехлы",
-};
+export const generateMetadata = () =>
+  pageMetadata("/privacy", {
+    title: "Политика конфиденциальности · Кастомные чехлы",
+  });
 
 export default async function PrivacyPage() {
   const { fullName, inn, email } = await getOperator();
   const contact = <OperatorContact email={email} />;
-  const siteLink = <a href={SITE_ADDRESS}>{SITE_ADDRESS}</a>;
-  const policyLink = <Link href="/privacy">{`${SITE_ADDRESS}/privacy`}</Link>;
+  // Адрес сайта, названный в тексте, — тот же, что в canonical (SITE_URL), без косой черты в конце
+  const siteAddress = siteUrl().replace(/\/$/, "");
+  const siteLink = <a href={siteAddress}>{siteAddress}</a>;
+  const policyLink = <Link href="/privacy">{`${siteAddress}/privacy`}</Link>;
 
   return (
     <LegalPage
