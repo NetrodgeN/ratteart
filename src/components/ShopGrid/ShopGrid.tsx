@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/Button/Button";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
 import ProductCard from "@/components/ProductCard/ProductCard";
+import { goals } from "@/lib/analytics";
 import type { Product } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";
 import "./ShopGrid.css";
@@ -20,7 +21,8 @@ export default function ShopGrid({ products }: { products: Product[] }) {
           color="ink"
           size="sm"
           className="lightbox-own-short"
-          href={`/order?product=${product.id}`}>
+          href={`/order?product=${product.id}`}
+          onClick={goals.shopBuy}>
           Купить
         </Button>
       ),

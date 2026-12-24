@@ -10,6 +10,7 @@ import {
   consentStore,
   settingsStore,
   syncAnalytics,
+  trackTelegramClicks,
 } from "@/lib/analytics";
 import type { ConsentAnswer } from "@/lib/analyticsConsent";
 import { useBrowserStore } from "@/lib/useBrowserStore";
@@ -28,6 +29,8 @@ export default function AnalyticsConsent() {
 
   // consent — в зависимостях: ответ могли дать и в другой вкладке
   useEffect(syncAnalytics, [pathname, consent]);
+
+  useEffect(trackTelegramClicks, []);
 
   useEffect(() => {
     if (opener) plate.current?.focus();

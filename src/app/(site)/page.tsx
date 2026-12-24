@@ -289,6 +289,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   size="lg"
                   href={`https://t.me/${TELEGRAM_USERNAME}`}
                   target="_blank"
+                  data-telegram-place="home"
                   iconStart={<Icon name="send" />}>
                   Написать в Telegram
                 </Button>
