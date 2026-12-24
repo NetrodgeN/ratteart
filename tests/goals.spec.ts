@@ -1,7 +1,7 @@
 /* Цели Метрики и маскировка Вебвизора. Счётчик — подставной (tests/fixtures.ts, fakeMetrika),
    в Яндекс ничего не уходит, t.me тоже перехвачен */
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, fakeMetrika, test } from "./fixtures";
+import { auth, expect, fakeMetrika, test } from "./fixtures";
 
 test.use({ analyticsAnswer: "accepted" });
 
@@ -10,8 +10,6 @@ const PNG = Buffer.from(
   "base64",
 );
 const picture = (name: string) => ({ name, mimeType: "image/png", buffer: PNG });
-
-const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
 
 /** Цели с этой загрузки страницы: [название] или [название, параметры] */
 const goals = (page: Page) =>

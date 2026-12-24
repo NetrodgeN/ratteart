@@ -3,7 +3,7 @@ import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
 
 /* Политика cookie — она же текст согласия на аналитику. Изменился смысл (что собираем, кто обрабатывает,
    зачем) — увеличь ANALYTICS_CONSENT_VERSION (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
@@ -13,7 +13,7 @@ export const generateMetadata = () => pageMetadata("/cookies");
 
 export default async function CookiesPage() {
   const { fullName, inn, email } = await getOperator();
-  const siteAddress = siteUrl().replace(/\/$/, "");
+  const address = siteAddress();
 
   return (
     <LegalPage
@@ -23,7 +23,7 @@ export default async function CookiesPage() {
         <strong>Оператор:</strong> {fullName && `${fullName}, `}физическое лицо, применяющее
         специальный налоговый режим «Налог на профессиональный доход»{inn && `, ИНН ${inn}`}.
         <br />
-        <strong>Сайт:</strong> <a href={siteAddress}>{siteAddress}</a>
+        <strong>Сайт:</strong> <a href={address}>{address}</a>
         <br />
         <strong>Контакт для обращений:</strong> <OperatorContact email={email} />
       </p>

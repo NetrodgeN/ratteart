@@ -1,10 +1,8 @@
-import { type APIRequestContext, expect, test } from "./fixtures";
+import { auth, expect, test, type APIRequestContext } from "./fixtures";
 
 // Тесты меняют один global «Оператор»: по очереди и в одном проекте
 test.describe.configure({ mode: "serial" });
 test.beforeEach(({ isMobile }) => test.skip(isMobile, "достаточно одного прогона"));
-
-const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
 
 type Operator = { fullName?: string | null; inn?: string | null; email?: string | null };
 

@@ -4,7 +4,7 @@ import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { CONSENT_VERSION } from "@/lib/consentVersion";
 import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
 
 export const generateMetadata = () => pageMetadata("/consent");
 
@@ -18,9 +18,8 @@ const versionDate = new Date(CONSENT_VERSION).toLocaleDateString("ru-RU", {
 export default async function ConsentPage() {
   const { fullName, inn, email } = await getOperator();
   const contact = <OperatorContact email={email} />;
-  // Адрес сайта, названный в тексте, — тот же, что в canonical (SITE_URL), без косой черты в конце
-  const siteAddress = siteUrl().replace(/\/$/, "");
-  const siteLink = <a href={siteAddress}>{siteAddress}</a>;
+  const address = siteAddress();
+  const siteLink = <a href={address}>{address}</a>;
 
   return (
     <LegalPage
@@ -168,7 +167,7 @@ export default async function ConsentPage() {
       <ul>
         <li>
           ознакомился(-ась) с настоящим согласием и Политикой обработки персональных данных,
-          размещённой по адресу <Link href="/privacy">{`${siteAddress}/privacy`}</Link>;
+          размещённой по адресу <Link href="/privacy">{`${address}/privacy`}</Link>;
         </li>
         <li>понимаю цели и условия обработки данных, перечисленные в настоящем согласии;</li>
         <li>предоставляю согласие добровольно и могу отозвать его в установленном порядке.</li>

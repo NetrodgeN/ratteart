@@ -10,6 +10,11 @@ declare global {
   }
 }
 
+/** Заголовки запроса тестового админа (токен — из tests/global-setup.ts) */
+export const auth = () => ({
+  headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` },
+});
+
 const YANDEX = /^(https?|wss):\/\/([\w-]+\.)*mc\.yandex\.[a-z.]+\//;
 
 /** Запросы к Яндексу не уходят, а на вопрос об аналитике заранее отвечено — баннер не мешает.

@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, type Page, test } from "./fixtures";
+import { auth, expect, test, type APIRequestContext, type Page } from "./fixtures";
 
 /* Согласие на обработку в заказе: страница с текстом, галочка под формой и отметка в самом заказе */
 
@@ -24,8 +24,6 @@ test("политика ведёт на согласие", async ({ page }) => {
 });
 
 /** Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов */
-const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
-
 /** Редакция, действующая сейчас: записана здесь отдельно от кода, чтобы тест мог с ним разойтись */
 const VERSION = "2026-12-24";
 

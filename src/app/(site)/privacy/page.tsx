@@ -3,17 +3,16 @@ import LegalPage from "@/components/LegalPage/LegalPage";
 import OperatorContact from "@/components/OperatorContact/OperatorContact";
 import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
-import siteUrl from "@/lib/siteUrl";
+import { siteAddress } from "@/lib/siteUrl";
 
 export const generateMetadata = () => pageMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const { fullName, inn, email } = await getOperator();
   const contact = <OperatorContact email={email} />;
-  // Адрес сайта, названный в тексте, — тот же, что в canonical (SITE_URL), без косой черты в конце
-  const siteAddress = siteUrl().replace(/\/$/, "");
-  const siteLink = <a href={siteAddress}>{siteAddress}</a>;
-  const policyLink = <Link href="/privacy">{`${siteAddress}/privacy`}</Link>;
+  const address = siteAddress();
+  const siteLink = <a href={address}>{address}</a>;
+  const policyLink = <Link href="/privacy">{`${address}/privacy`}</Link>;
 
   return (
     <LegalPage

@@ -1,11 +1,9 @@
-import { type APIRequestContext, expect, test } from "./fixtures";
+import { auth, expect, test, type APIRequestContext } from "./fixtures";
 
 /* Заголовок и описание страницы в поиске: правка в админке (глобал «SEO») и возврат к тексту из кода.
    Тесты меняют один global: по очереди и в одном проекте */
 test.describe.configure({ mode: "serial" });
 test.beforeEach(({ isMobile }) => test.skip(isMobile, "достаточно одного прогона"));
-
-const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` } });
 
 type Snippet = { title?: string | null; description?: string | null };
 
