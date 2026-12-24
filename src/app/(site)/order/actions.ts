@@ -47,7 +47,7 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   // Ловушка для ботов: настоящий посетитель это поле не видит. Боту отвечаем «успехом», ничего не сохраняя
   if (text(formData, "website", 200)) return { status: "success" };
 
-  // IP приходит от прокси (Caddy на VPS ставит X-Real-IP). В разработке и тестах лимит выключен
+  // IP приходит от прокси (Traefik из Coolify ставит X-Real-IP). В разработке и тестах лимит выключен
   const requestHeaders = await headers();
   const ip = requestHeaders.get("x-real-ip") ?? "unknown";
   if (process.env.NODE_ENV === "production" && !rateLimit(`order:${ip}`, 5, 10 * 60 * 1000)) {
