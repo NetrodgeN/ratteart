@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
 import FaqList from "@/components/FaqList/FaqList";
 import Hero from "@/components/Hero/Hero";
@@ -6,11 +5,13 @@ import Icon from "@/components/Icon/Icon";
 import WallNote from "@/components/WallNote/WallNote";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Вопросы · Кастомные чехлы",
-  description: "Ответы на частые вопросы о том, как я расписываю чехлы и как сделать заказ.",
-};
+export const generateMetadata = () =>
+  pageMetadata("/faq", {
+    title: "Вопросы · Кастомные чехлы",
+    description: "Ответы на частые вопросы о том, как я расписываю чехлы и как сделать заказ.",
+  });
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";

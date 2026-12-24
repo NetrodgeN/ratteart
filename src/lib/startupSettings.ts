@@ -9,7 +9,14 @@ function read<Name extends string>(env: Env, names: readonly Name[], problem: st
 }
 
 export function requireSettings(env: Env) {
-  read(env, ["DATABASE_URL", "PAYLOAD_SECRET", "SITE_URL"], "Не заданы переменные окружения");
+  const { SITE_URL } = read(
+    env,
+    ["DATABASE_URL", "PAYLOAD_SECRET", "SITE_URL"],
+    "Не заданы переменные окружения",
+  );
+  // Без схемы адрес не разобрать: все страницы отвечали бы 500, а /api/health — 200
+  if (!/^https?:\/\//.test(SITE_URL.trim()))
+    throw new Error("SITE_URL должен начинаться с http:// или https://");
 }
 
 /** Первый администратор для базы без пользователей */

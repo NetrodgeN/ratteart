@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import pageMetadata from "@/lib/pageMetadata";
 import "./privacy.css";
 
-export const metadata: Metadata = {
-  title: "Политика конфиденциальности · Кастомные чехлы",
-};
+export const generateMetadata = () =>
+  pageMetadata("/privacy", {
+    title: "Политика конфиденциальности · Кастомные чехлы",
+  });
 
 // ШАБЛОН: заменить [в квадратных скобках] на реальные данные оператора и проверить текст с юристом
 export default function PrivacyPage() {
