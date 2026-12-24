@@ -142,12 +142,12 @@ test("главная называет мастерскую в JSON-LD: толь�
       "@graph": [
         {
           "@type": "Organization",
-          name: "Кастомные чехлы",
+          name: "Роспись чехла для телефона",
           url: `${site}/`,
           logo: `${site}/mascot/avatar.png`,
           sameAs: ["https://t.me/Sopunka"],
         },
-        { "@type": "WebSite", name: "Кастомные чехлы", url: `${site}/` },
+        { "@type": "WebSite", name: "Роспись чехла для телефона", url: `${site}/` },
       ],
     },
   ]);

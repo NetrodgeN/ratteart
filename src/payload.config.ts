@@ -30,7 +30,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     meta: {
-      titleSuffix: " · Кастомные чехлы",
+      titleSuffix: " · Роспись чехла для телефона",
     },
     // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
     dateFormat: "dd.MM.yyyy, HH:mm",

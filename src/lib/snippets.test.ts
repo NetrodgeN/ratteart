@@ -3,7 +3,7 @@ import { INDEXABLE_PAGES } from "./indexablePages";
 import { resolveSnippet, snippetKey } from "./snippets";
 
 const PRICES = {
-  title: "Цены · Кастомные чехлы",
+  title: "Цены · Роспись чехла для телефона",
   description:
     "Сколько стоит роспись чехла: уровни сложности, из чего складывается цена и что можно добавить.",
 };
