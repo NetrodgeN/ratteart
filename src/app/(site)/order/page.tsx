@@ -3,12 +3,7 @@ import { getLevelOptions, getProduct } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import "./order.css";
 
-export const generateMetadata = () =>
-  pageMetadata("/order", {
-    title: "Заказ · Кастомные чехлы",
-    description:
-      "Заявка на роспись чехла: расскажи идею, приложи картинки-референсы или макет из конструктора.",
-  });
+export const generateMetadata = () => pageMetadata("/order");
 
 /** ?product=id — покупка готового чехла с витрины /shop */
 export default async function OrderPage({

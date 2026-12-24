@@ -5,10 +5,7 @@ import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import siteUrl from "@/lib/siteUrl";
 
-export const generateMetadata = () =>
-  pageMetadata("/privacy", {
-    title: "Политика конфиденциальности · Кастомные чехлы",
-  });
+export const generateMetadata = () => pageMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const { fullName, inn, email } = await getOperator();

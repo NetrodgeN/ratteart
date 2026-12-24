@@ -8,12 +8,7 @@ import WallNote from "@/components/WallNote/WallNote";
 import { getPrices, isPreview } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 
-export const generateMetadata = () =>
-  pageMetadata("/prices", {
-    title: "Цены · Кастомные чехлы",
-    description:
-      "Сколько стоит роспись чехла: уровни сложности, из чего складывается цена и что можно добавить.",
-  });
+export const generateMetadata = () => pageMetadata("/prices");
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";

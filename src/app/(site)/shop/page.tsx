@@ -7,12 +7,7 @@ import { getProducts } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import "./shop.css";
 
-export const generateMetadata = () =>
-  pageMetadata("/shop", {
-    title: "Готовые чехлы · Кастомные чехлы",
-    description:
-      "Готовые чехлы, которые я уже расписала: не нужно ждать росписи. Выбирай и оставляй заявку.",
-  });
+export const generateMetadata = () => pageMetadata("/shop");
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";

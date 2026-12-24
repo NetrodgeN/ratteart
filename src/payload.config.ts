@@ -18,6 +18,7 @@ import { publishPagesFromBeforeDrafts } from "./globals/livePreview";
 import { Operator } from "./globals/Operator";
 import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
+import { Seo } from "./globals/Seo";
 import { migrations } from "./migrations";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,7 @@ export default buildConfig({
     fallbackLanguage: "ru",
   },
   collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
-  globals: [Home, PortfolioPage, Prices, Operator],
+  globals: [Home, PortfolioPage, Prices, Operator, Seo],
   // Страницы, сохранённые до включения черновиков, иначе пропали бы из публичного API
   onInit: publishPagesFromBeforeDrafts,
   editor: lexicalEditor(),

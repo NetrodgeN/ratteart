@@ -104,12 +104,14 @@ export interface Config {
     'portfolio-page': PortfolioPage;
     prices: Price;
     operator: Operator;
+    seo: Seo;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     'portfolio-page': PortfolioPageSelect<false> | PortfolioPageSelect<true>;
     prices: PricesSelect<false> | PricesSelect<true>;
     operator: OperatorSelect<false> | OperatorSelect<true>;
+    seo: SeoSelect<false> | SeoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -770,6 +772,57 @@ export interface Operator {
   createdAt?: string | null;
 }
 /**
+ * Заголовок и описание каждой страницы в поиске. Если поле пустое, на сайте текст по умолчанию: он виден в поле серым.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo".
+ */
+export interface Seo {
+  id: number;
+  home?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  prices?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  faq?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  portfolio?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  shop?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  caseConstructor?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  order?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  privacy?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  consent?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  cookies?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
@@ -890,6 +943,75 @@ export interface OperatorSelect<T extends boolean = true> {
   fullName?: T;
   inn?: T;
   email?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo_select".
+ */
+export interface SeoSelect<T extends boolean = true> {
+  home?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  prices?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  faq?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  portfolio?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  shop?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  caseConstructor?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  order?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  privacy?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  consent?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  cookies?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

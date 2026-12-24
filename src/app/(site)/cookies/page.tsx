@@ -9,8 +9,7 @@ import siteUrl from "@/lib/siteUrl";
    зачем) — увеличь ANALYTICS_CONSENT_VERSION (src/lib/analyticsConsent.ts). Новый ключ в хранилище браузера
    добавляют в список пункта 5 */
 
-export const generateMetadata = () =>
-  pageMetadata("/cookies", { title: "Политика использования cookie · Кастомные чехлы" });
+export const generateMetadata = () => pageMetadata("/cookies");
 
 export default async function CookiesPage() {
   const { fullName, inn, email } = await getOperator();
