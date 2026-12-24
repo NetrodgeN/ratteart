@@ -147,6 +147,7 @@ export interface Order {
   id: number;
   status: 'new' | 'discussion' | 'sketch' | 'painting' | 'ready' | 'shipped' | 'cancelled';
   attention?: string | null;
+  closedAt?: string | null;
   productWarning?: string | null;
   /**
    * Клиент их не видит
@@ -442,6 +443,7 @@ export interface PayloadMigration {
 export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   attention?: T;
+  closedAt?: T;
   productWarning?: T;
   notes?: T;
   name?: T;

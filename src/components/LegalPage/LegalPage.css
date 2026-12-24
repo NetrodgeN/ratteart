@@ -48,7 +48,11 @@
   margin-top: 4px;
 }
 
+/* reset.css убирает подчёркивание — без него ссылку не отличить от текста */
 .legal a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 

@@ -20,6 +20,12 @@
           "notNull": true,
           "default": "'new'"
         },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "product_warning": {
           "name": "product_warning",
           "type": "varchar",
@@ -5101,6 +5107,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a101fe94-1e8a-4f78-9132-ee206907baaf",
+  "id": "6c4a2937-799d-4664-a8a5-b8b7dbb8fc36",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

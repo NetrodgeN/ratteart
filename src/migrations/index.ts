@@ -1,5 +1,6 @@
 import * as migration_20261224_125626_initial from './20261224_125626_initial';
-import * as migration_20261224_130407_operator from './20261224_130407_operator';
+import * as migration_20261224_130349_order_closed_at from './20261224_130349_order_closed_at';
+import * as migration_20261224_130853_operator from './20261224_130853_operator';
 
 export const migrations = [
   {
@@ -8,8 +9,13 @@ export const migrations = [
     name: '20261224_125626_initial',
   },
   {
-    up: migration_20261224_130407_operator.up,
-    down: migration_20261224_130407_operator.down,
-    name: '20261224_130407_operator'
+    up: migration_20261224_130349_order_closed_at.up,
+    down: migration_20261224_130349_order_closed_at.down,
+    name: '20261224_130349_order_closed_at',
+  },
+  {
+    up: migration_20261224_130853_operator.up,
+    down: migration_20261224_130853_operator.down,
+    name: '20261224_130853_operator'
   },
 ];
