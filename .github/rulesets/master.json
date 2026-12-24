@@ -52,6 +52,10 @@
           {
             "context": "e2e",
             "integration_id": 15368
+          },
+          {
+            "context": "image",
+            "integration_id": 15368
           }
         ]
       }

@@ -21,6 +21,7 @@
     "generate:importmap": "payload generate:importmap",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
+    "test:image": "node scripts/smoke.js",
     "test:unit": "vitest run",
     "test:unit:changed": "vitest run --changed origin/dev --passWithNoTests",
     "test:unit:watch": "vitest",
