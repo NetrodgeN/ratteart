@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Button from "@/components/Button/Button";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { PortfolioItem } from "@/lib/content";
 import { orderDraftStore, updateOrderDraft } from "@/lib/orderDraft";

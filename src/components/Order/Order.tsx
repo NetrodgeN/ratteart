@@ -15,7 +15,7 @@ import Button from "@/components/Button/Button";
 import CasePreview from "@/components/CasePreview/CasePreview";
 import Icon from "@/components/Icon/Icon";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";

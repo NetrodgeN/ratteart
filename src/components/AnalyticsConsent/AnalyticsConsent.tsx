@@ -4,15 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import Button from "@/components/Button/Button";
-import {
-  analyticsAvailable,
-  answerConsent,
-  consentStore,
-  settingsStore,
-  syncAnalytics,
-  trackTelegramClicks,
-} from "@/lib/analytics";
 import type { ConsentAnswer } from "@/lib/analyticsConsent";
+import { answerConsent, syncAnalytics } from "@/lib/analyticsCounter";
+import { trackTelegramClicks } from "@/lib/analyticsGoals";
+import { analyticsAvailable, consentStore, settingsStore } from "@/lib/analyticsState";
 import { useBrowserStore } from "@/lib/useBrowserStore";
 import { useBrowserValue } from "@/lib/useBrowserValue";
 import "./AnalyticsConsent.css";

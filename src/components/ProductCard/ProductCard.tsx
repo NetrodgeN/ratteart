@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
-import { goals } from "@/lib/analytics";
+import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { Product, ProductStatus } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";

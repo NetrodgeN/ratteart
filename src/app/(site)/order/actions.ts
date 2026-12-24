@@ -4,10 +4,10 @@ import config from "@payload-config";
 import { headers } from "next/headers";
 import { getPayload } from "payload";
 import { orderLevels } from "@/collections/Orders";
-import type { OrderErrorReason } from "@/lib/analytics";
 import { CONSENT_VERSION } from "@/lib/consentVersion";
 import {
   firstInvalidField,
+  type OrderErrorReason,
   type OrderField,
   parseTelegram,
   validateOrder,
