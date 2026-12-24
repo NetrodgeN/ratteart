@@ -5,7 +5,9 @@ import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
 import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
+import type { IndexablePage } from "@/lib/indexablePages";
 import { byShopStatus } from "@/lib/productOrder";
+import { resolveSnippet } from "@/lib/snippets";
 import type { Media, Portfolio, Price } from "@/payload-types";
 
 /* Контент сайта из Payload в виде, удобном компонентам. Только для серверных компонентов.
@@ -101,6 +103,13 @@ export const getOperator = cache(async (): Promise<Operator> => {
     inn: operator.inn?.trim() ?? "",
     email: operator.email?.trim() ?? "",
   };
+});
+
+/** Заголовок и описание страницы: из админки («SEO»), а пустое — из кода. Единственное место, где они
+    выбираются: метаданные страницы берут их отсюда (src/lib/pageMetadata.ts) */
+export const getSnippet = cache(async (path: IndexablePage) => {
+  const stored = await (await payload()).findGlobal({ slug: "seo", depth: 0 });
+  return resolveSnippet(path, stored);
 });
 
 /** Работы в порядке из админки. limit — сколько нужно странице: главной хватает трёх */

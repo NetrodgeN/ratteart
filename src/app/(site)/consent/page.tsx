@@ -6,10 +6,7 @@ import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import siteUrl from "@/lib/siteUrl";
 
-export const generateMetadata = () =>
-  pageMetadata("/consent", {
-    title: "Согласие на обработку персональных данных · Кастомные чехлы",
-  });
+export const generateMetadata = () => pageMetadata("/consent");
 
 const versionDate = new Date(CONSENT_VERSION).toLocaleDateString("ru-RU", {
   day: "numeric",

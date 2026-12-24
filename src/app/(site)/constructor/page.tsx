@@ -5,12 +5,7 @@ import WallNote from "@/components/WallNote/WallNote";
 import pageMetadata from "@/lib/pageMetadata";
 import "./constructor.css";
 
-export const generateMetadata = () =>
-  pageMetadata("/constructor", {
-    title: "Конструктор · Кастомные чехлы",
-    description:
-      "Загрузи картинку и посмотри, как она ляжет на чехол твоего телефона. Готовый макет можно отправить мне вместе с заказом.",
-  });
+export const generateMetadata = () => pageMetadata("/constructor");
 
 export default function ConstructorPage() {
   return (

@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Проверка запуска сервера идёт из Node, а он резолвит localhost в ::1, где dev-сервер не слушает, — поэтому 127.0.0.1
 // TEST_ADMIN_* для проверки заказов через API Payload, DEV_PORT — порт dev-сервера (scripts/next.js)
 process.loadEnvFile(".env");
+// Выдуманный номер счётчика: проверяется согласие на аналитику, запросы к Яндексу перехватываются.
+// Уже запущенный `pnpm dev` без этой переменной tests/analytics.spec.ts не пройдёт
+process.env.NEXT_PUBLIC_YM_ID = "1234567890";
 
 const port = process.env.DEV_PORT || "8443";
 const baseURL = `http://localhost:${port}`;
@@ -21,6 +24,10 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    // Страховка для контекстов без фикстуры: настоящий Яндекс из тестового браузера недостижим
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP mc.yandex.ru ~NOTFOUND, MAP mc.yandex.com ~NOTFOUND"],
+    },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

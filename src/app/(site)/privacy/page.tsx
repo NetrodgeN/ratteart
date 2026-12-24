@@ -5,10 +5,7 @@ import { getOperator } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import siteUrl from "@/lib/siteUrl";
 
-export const generateMetadata = () =>
-  pageMetadata("/privacy", {
-    title: "Политика конфиденциальности · Кастомные чехлы",
-  });
+export const generateMetadata = () => pageMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const { fullName, inn, email } = await getOperator();
@@ -313,7 +310,8 @@ export default async function PrivacyPage() {
         7.3. Яндекс Метрика загружается только после того, как пользователь отдельным действием дал
         согласие на аналитику (кнопка «Принять»). Отказаться так же просто (кнопка «Отказаться»), а
         изменить выбор можно в любой момент через «Настройки cookie» внизу страницы. Отказ не
-        препятствует использованию функций Сайта.
+        препятствует использованию функций Сайта. Подробнее — в{" "}
+        <Link href="/cookies">Политике использования cookie</Link>.
       </p>
       <p>
         7.4. Пользователь может управлять cookie с помощью настроек браузера. Отключение некоторых

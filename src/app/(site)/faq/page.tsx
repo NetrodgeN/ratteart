@@ -7,11 +7,7 @@ import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 
-export const generateMetadata = () =>
-  pageMetadata("/faq", {
-    title: "Вопросы · Кастомные чехлы",
-    description: "Ответы на частые вопросы о том, как я расписываю чехлы и как сделать заказ.",
-  });
+export const generateMetadata = () => pageMetadata("/faq");
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
