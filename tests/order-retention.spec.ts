@@ -157,7 +157,7 @@ test("файл заказа без входа не скачать, в том ч�
     },
   });
   expect(publicImage.ok()).toBe(true);
-  const media = (await publicImage.json()).doc as OrderFile;
+  const media = (await publicImage.json()).doc as { id: number; filename: string };
   const visitor = await playwright.request.newContext({ baseURL });
   try {
     for (const url of [
