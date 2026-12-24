@@ -103,11 +103,13 @@ export interface Config {
     home: Home;
     'portfolio-page': PortfolioPage;
     prices: Price;
+    operator: Operator;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     'portfolio-page': PortfolioPageSelect<false> | PortfolioPageSelect<true>;
     prices: PricesSelect<false> | PricesSelect<true>;
+    operator: OperatorSelect<false> | OperatorSelect<true>;
   };
   locale: null;
   widgets: {
@@ -746,6 +748,23 @@ export interface Price {
   createdAt?: string | null;
 }
 /**
+ * Эти данные видят все: они выводятся в политике и в подвале сайта
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operator".
+ */
+export interface Operator {
+  id: number;
+  fullName?: string | null;
+  inn?: string | null;
+  /**
+   * Для обращений. Пока пусто, в подвале показывается только Telegram
+   */
+  email?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
@@ -854,6 +873,18 @@ export interface PricesSelect<T extends boolean = true> {
   caseNote?: T;
   deliveryNote?: T;
   _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operator_select".
+ */
+export interface OperatorSelect<T extends boolean = true> {
+  fullName?: T;
+  inn?: T;
+  email?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

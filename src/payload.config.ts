@@ -15,6 +15,7 @@ import { Reviews } from "./collections/Reviews";
 import { Users } from "./collections/Users";
 import { Home } from "./globals/Home";
 import { publishPagesFromBeforeDrafts } from "./globals/livePreview";
+import { Operator } from "./globals/Operator";
 import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
 import { migrations } from "./migrations";
@@ -39,7 +40,7 @@ export default buildConfig({
     fallbackLanguage: "ru",
   },
   collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
-  globals: [Home, PortfolioPage, Prices],
+  globals: [Home, PortfolioPage, Prices, Operator],
   // Страницы, сохранённые до включения черновиков, иначе пропали бы из публичного API
   onInit: publishPagesFromBeforeDrafts,
   editor: lexicalEditor(),
