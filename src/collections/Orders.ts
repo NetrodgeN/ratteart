@@ -283,10 +283,26 @@ export const Orders: CollectionConfig = {
       label: "Согласие на обработку персональных данных",
       type: "date",
       required: true,
+      // Отметку о согласии не меняют ни в админке, ни через API
+      access: { update: () => false },
       admin: {
         readOnly: true,
         position: "sidebar",
         date: { pickerAppearance: "dayAndTime", displayFormat: "dd.MM.yyyy, HH:mm" },
+      },
+    },
+    {
+      // Пишет только Server Action (Local API идёт в обход прав): что клиент принял, знает лишь сервер.
+      // Пусто у заказов, созданных до появления поля или не формой сайта
+      name: "consentVersion",
+      label: "Редакция согласия",
+      type: "text",
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        condition: (data) => Boolean(data?.consentVersion),
+        description: "Дата редакции текста /consent, который принял клиент",
       },
     },
   ],

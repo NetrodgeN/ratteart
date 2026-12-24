@@ -1,3 +1,4 @@
+import AnalyticsConsent from "@/components/AnalyticsConsent/AnalyticsConsent";
 import Footer from "@/components/Footer/Footer";
 import Header from "@/components/Header/Header";
 import "./PageLayout.css";
@@ -8,12 +9,16 @@ import "./PageLayout.css";
 export default function PageLayout({ children }: { children: React.ReactNode }) {
   /* Шапка и подвал — вне <main>: навигация не попадает в основную область для скринридера */
   return (
-    <div
-      id="top"
-      className="page-layout">
-      <Header />
-      <main className="page-main">{children}</main>
-      <Footer />
-    </div>
+    <>
+      <div
+        id="top"
+        className="page-layout">
+        <Header />
+        <main className="page-main">{children}</main>
+        <Footer />
+      </div>
+      {/* Вне колонки страницы: плашка прилипает к низу окна на всей длине body */}
+      <AnalyticsConsent />
+    </>
   );
 }
