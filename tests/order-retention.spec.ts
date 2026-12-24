@@ -143,6 +143,42 @@ test("«Пора удалить» видно в списке у старых з�
   }
 });
 
+test("файл заказа без входа не скачать, в том числе через публичный адрес media", async ({
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const file = await createFile(request);
+  const publicImage = await request.post("/api/media", {
+    headers: headers(),
+    multipart: {
+      file: { name: `e2e-${Date.now()}.png`, mimeType: "image/png", buffer: PIXEL },
+      _payload: JSON.stringify({ alt: "E2E публичная картинка" }),
+    },
+  });
+  expect(publicImage.ok()).toBe(true);
+  const media = (await publicImage.json()).doc as { id: number; filename: string };
+  const visitor = await playwright.request.newContext({ baseURL });
+  try {
+    for (const url of [
+      `/api/order-files/file/${file.filename}`,
+      // Файлы заказов лежат внутри каталога media
+      `/api/media/file/orders%2F${file.filename}`,
+      `/api/media/file/orders%5C${file.filename}`,
+      `/api/media/file/.%2Forders%2F${file.filename}`,
+    ])
+      expect((await visitor.get(url)).status(), url).toBe(403);
+
+    expect((await visitor.get(`/api/media/file/${media.filename}`)).status()).toBe(200);
+    const own = await request.get(`/api/order-files/file/${file.filename}`, { headers: headers() });
+    expect(own.status()).toBe(200);
+  } finally {
+    await visitor.dispose();
+    await request.delete(`/api/media/${media.id}`, { headers: headers() });
+    await request.delete(`/api/order-files/${file.id}`, { headers: headers() });
+  }
+});
+
 test("«Художник» удаляет заказ в админке вместе с файлами, но не файлы напрямую", async ({
   page,
   request,

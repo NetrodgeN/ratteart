@@ -1,4 +1,5 @@
 # Проверки PR в dev и master: линтер, типы и сборка, Conventional Commits, все юнит- и e2e-тесты.
+# Push в master — релиз: те же проверки, затем job deploy (docs/deploy.md, «Релиз»).
 # Локальный pre-push — только линтер и юнит-тесты по изменениям (pnpm test:unit:changed); все тесты — здесь.
 # Названия jobs — это обязательные проверки в правилах веток (.github/rulesets/), не переименовывать без них
 name: CI
@@ -13,10 +14,16 @@ on:
 permissions:
   contents: read
 
-# Новый push в PR отменяет устаревший прогон
+# Новый push в PR отменяет устаревший прогон. На master начатый прогон не отменяется: следующий ждёт его,
+# поэтому релизы выходят в порядке слияний. Ждать может только один: более новый push заменяет ожидающий
+# (его изменения всё равно есть в новом)
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Имя образа в GHCR (только строчные буквы): его же тянет Coolify
+  IMAGE: ghcr.io/netrodgen/ratteart
 
 jobs:
   build:
@@ -63,6 +70,27 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       # Заголовок PR проверяет pr-title.yml: он перезапускается и после правки заголовка
+
+  # Напоминание, а не проверка: job всегда зелёный и в правилах веток не значится
+  backup-reminder:
+    name: backup-reminder
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Миграции в релизе
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src/migrations)
+          if [ -n "$changed" ]; then
+            echo "::warning title=Миграции в релизе::Перед слиянием сделайте бэкап базы: Coolify, ресурс PostgreSQL, Backups, Back up now (docs/deploy.md, «Релиз»)"
+          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
   unit:
     name: unit
@@ -140,7 +168,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      IMAGE: chehole:sha-${{ github.sha }}
+      # Счётчик Метрики — только в production-сборке (push в master). Пустое значение — образ без счётчика.
+      # Нужен и сборке, и smoke-тесту
+      NEXT_PUBLIC_YM_ID: ${{ github.event_name == 'push' && vars.NEXT_PUBLIC_YM_ID || '' }}
     steps:
       # lfs: без него вместо картинок в образ попадут указатели
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,5 +181,81 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-      - run: docker build --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
-      - run: node scripts/smoke.js "$IMAGE" "$GITHUB_SHA"
+      - run: >-
+          docker build
+          --build-arg GIT_SHA="$GITHUB_SHA"
+          --build-arg NEXT_PUBLIC_YM_ID="$NEXT_PUBLIC_YM_ID"
+          -t "$IMAGE:sha-$GITHUB_SHA" .
+      - run: node scripts/smoke.js "$IMAGE:sha-$GITHUB_SHA" "$GITHUB_SHA"
+      # Проверенный образ переходит в deploy файлом: пересборка дала бы другой, а права на GHCR
+      # есть только там
+      - if: github.event_name == 'push'
+        run: docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE:sha-$GITHUB_SHA"
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+
+  # Релиз: публикует проверенный образ, вызывает деплой в Coolify и ждёт свою версию на сайте
+  deploy:
+    name: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [build, unit, e2e, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Секреты и SITE_URL лежат в Environment, доступном только ветке master
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    # Деплои по очереди; начатый не прерывается
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      # Нужен только для scripts/wait-release.js; зависимости не ставятся
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Публикация образа
+        run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Репозиторий и логи публичные: ни адрес вебхука, ни ответ панели не печатаются. Без --show-error:
+      # в тексте ошибки curl есть домен панели, а маскируется только секрет целиком.
+      # --data "" — это POST: на GET Coolify 4.7 отвечает 405
+      - name: Вебхук деплоя
+        run: |
+          if [ -z "$COOLIFY_DEPLOY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$SITE_URL" ]; then
+            echo "::error::В Environment production не заданы COOLIFY_DEPLOY_WEBHOOK, COOLIFY_TOKEN или SITE_URL"
+            exit 1
+          fi
+          exit_code=0
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+            --data "" --header "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK") || exit_code=$?
+          if [ "$exit_code" != 0 ] || [[ "$status" != 2* ]]; then
+            echo "::error::Coolify не принял вебхук: HTTP $status, код curl $exit_code"
+            exit 1
+          fi
+        env:
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Ждём свою версию на сайте
+        run: node scripts/wait-release.js "$SITE_URL" "$GITHUB_SHA"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

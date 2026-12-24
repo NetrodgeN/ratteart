@@ -1,6 +1,6 @@
 /**
  * Уборка за e2e-тестами: заказы (файлы удаляются вместе с ними) и готовые чехлы, чьё имя начинается с «E2E ».
- * Ещё стирает выдуманные данные в global «Оператор» (operator.spec.ts) и «SEO» (snippets.spec.ts).
+ * Так же — картинки media с описанием на «E2E ». Ещё стирает выдуманные данные в global «Оператор» (operator.spec.ts) и «SEO» (snippets.spec.ts).
  * Тесты убирают за собой сами, но при таймауте Playwright закрывает `request` раньше, чем срабатывает `finally`,
  * и данные оставались в базе. Поэтому уборка ещё и в начале и в конце всего прогона (global-setup / global-teardown).
  * Все тестовые заказы и чехлы обязаны называться с префикса «E2E »
@@ -13,6 +13,7 @@ type Doc = {
   id: number;
   name?: string;
   title?: string;
+  alt?: string;
   email?: string;
 };
 
@@ -40,6 +41,7 @@ export async function cleanupTestData(baseURL: string, token: string) {
   for (const order of orders) await remove("orders", order.id);
   const products = await list("products", "title");
   for (const product of products) await remove("products", product.id);
+  for (const image of await list("media", "alt")) await remove("media", image.id);
 
   /** Выдуманные данные в global: `marker` — поле, по которому их узнают, `empty` — чем заменить */
   const clearGlobal = async (

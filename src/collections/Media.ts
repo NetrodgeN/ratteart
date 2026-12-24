@@ -8,7 +8,10 @@ export const Media: CollectionConfig = {
     group: "Контент",
   },
   access: {
-    read: () => true,
+    // Записи видны всем, а файл — только если он есть в этой коллекции. При простом true Payload отдаёт
+    // с диска всё, что лежит в media, а там же каталог orders с файлами заказов (OrderFiles)
+    read: ({ isReadingStaticFile }) =>
+      isReadingStaticFile ? { filename: { exists: true } } : true,
   },
   fields: [
     {
