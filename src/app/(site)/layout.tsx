@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   title: "Кастомные чехлы",
   description:
     "Расписываю чехлы для телефонов вручную: по твоей идее, по эскизу или по макету из конструктора. Обсудим всё в Telegram.",
+  // Индексируются только страницы из списка (src/lib/indexablePages.ts): их открывает pageMetadata
+  robots: { index: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

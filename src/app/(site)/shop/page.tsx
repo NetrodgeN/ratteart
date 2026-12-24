@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import Icon from "@/components/Icon/Icon";
 import ShopGrid from "@/components/ShopGrid/ShopGrid";
 import WallNote from "@/components/WallNote/WallNote";
 import { getProducts } from "@/lib/content";
+import pageMetadata from "@/lib/pageMetadata";
 import "./shop.css";
 
-export const metadata: Metadata = {
-  title: "Готовые чехлы · Кастомные чехлы",
-  description:
-    "Готовые чехлы, которые я уже расписала: не нужно ждать росписи. Выбирай и оставляй заявку.",
-};
+export const generateMetadata = () =>
+  pageMetadata("/shop", {
+    title: "Готовые чехлы · Кастомные чехлы",
+    description:
+      "Готовые чехлы, которые я уже расписала: не нужно ждать росписи. Выбирай и оставляй заявку.",
+  });
 
 // Контент из админки читается из базы на каждый запрос — правки видны сразу (src/lib/content.ts)
 export const dynamic = "force-dynamic";
