@@ -19,6 +19,8 @@ ARG NEXT_PUBLIC_YM_ID
 RUN pnpm build
 
 FROM node:${NODE_VERSION}-alpine
+# Связывает образ с репозиторием: без метки GHCR отклоняет публикацию токеном CI (denied)
+LABEL org.opencontainers.image.source=https://github.com/NetrodgeN/ratteart
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/.next/standalone ./
