@@ -32,6 +32,7 @@ export default async function FaqPage() {
             size="lg"
             href={`https://t.me/${TELEGRAM_USERNAME}`}
             target="_blank"
+            data-telegram-place="faq"
             iconStart={<Icon name="send" />}>
             Написать в Telegram
           </Button>

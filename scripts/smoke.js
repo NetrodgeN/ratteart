@@ -147,6 +147,20 @@ async function health(url) {
   return { status: response.status, ...(await response.json()) };
 }
 
+/** Картинка превью называется адресом из SITE_URL и открывается: настоящий JPEG, а не указатель LFS */
+async function checkPreview(url, siteUrl, path, html) {
+  const image = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1];
+  const expected = new URL("/link-preview.jpg", siteUrl).href;
+  check(image === expected, `og:image ${path}: ${image}, а не ${expected}`);
+  const response = await fetch(url + new URL(image).pathname);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const type = response.headers.get("content-type");
+  check(
+    response.ok && type === "image/jpeg" && bytes.subarray(0, 2).toString("hex") === "ffd8",
+    `Картинка превью: ${response.status} ${type}, ${bytes.length} байт`,
+  );
+}
+
 /** Адрес сайта берётся из SITE_URL при запуске: сборка его не знает */
 async function checkAddress(url, siteUrl) {
   const home = await fetch(`${url}/`);
@@ -156,12 +170,14 @@ async function checkAddress(url, siteUrl) {
   // /constructor без данных из базы: Next мог бы построить её при сборке, с чужим адресом
   for (const path of ["/", "/constructor"]) {
     const response = path === "/" ? home : await fetch(url + path);
-    const canonical = (await response.text()).match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+    const html = await response.text();
+    const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
     const expected = new URL(path, siteUrl).href;
     check(
       canonical && new URL(canonical).href === expected,
       `canonical ${path}: ${canonical}, а не ${expected}`,
     );
+    await checkPreview(url, siteUrl, path, html);
   }
 
   const sitemap = await (await fetch(`${url}/sitemap.xml`)).text();

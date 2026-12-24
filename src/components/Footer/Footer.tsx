@@ -16,7 +16,8 @@ export default async function Footer() {
         <a
           href={`https://t.me/${TELEGRAM_USERNAME}`}
           target="_blank"
-          rel="noopener noreferrer">
+          rel="noopener noreferrer"
+          data-telegram-place="footer">
           Telegram @{TELEGRAM_USERNAME}
         </a>
         {email && <a href={`mailto:${email}`}>{email}</a>}

@@ -57,6 +57,25 @@ async function head(request: APIRequestContext, path: string) {
   };
 }
 
+/** Заголовок и мета-теги из <head> по их name или property */
+async function metaTags(request: APIRequestContext, path: string) {
+  const html = await (await request.get(path)).text();
+  const head = html.slice(0, html.indexOf("</head>"));
+  const tags = [...head.matchAll(/<meta (?:name|property)="([^"]*)" content="([^"]*)"/g)];
+  return Object.fromEntries([
+    ["title", head.match(/<title>([^<]*)<\/title>/)?.[1]],
+    ...tags.map((tag) => [tag[1], tag[2]]),
+  ]) as Record<string, string | undefined>;
+}
+
+/** Все блоки JSON-LD из ответа сервера */
+async function jsonLd(request: APIRequestContext, path: string): Promise<unknown[]> {
+  const html = await (await request.get(path)).text();
+  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+    (script) => JSON.parse(script[1]),
+  );
+}
+
 for (const path of indexed) {
   test(`${path} индексируется и называет свой canonical`, async ({ request }) => {
     const { canonical, robots } = await head(request, path);
@@ -86,6 +105,57 @@ for (const path of ["/ui-kit", "/admin", "/admin/login"]) {
     expect(canonical).toBeUndefined();
   });
 }
+
+/* Карточка ссылки в мессенджере: те же тексты, что у страницы в поиске, и общая картинка */
+for (const path of indexed) {
+  test(`${path} показывается карточкой с картинкой`, async ({ request }) => {
+    const meta = await metaTags(request, path);
+
+    expect(meta["og:title"]).toBeTruthy();
+    expect(meta["og:title"]).toBe(meta.title);
+    expect(meta["og:description"]).toBeTruthy();
+    expect(meta["og:description"]).toBe(meta.description);
+    expect(meta["og:url"] && new URL(meta["og:url"]).href).toBe(`${site}${path}`);
+    expect(meta["og:image"]).toBe(`${site}/link-preview.jpg`);
+    expect([meta["og:image:width"], meta["og:image:height"]]).toEqual(["1200", "630"]);
+  });
+}
+
+test("картинка превью открывается и она заявленного размера", async ({ page }) => {
+  await page.goto("/link-preview.jpg");
+
+  const size = await page
+    .locator("img")
+    .evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]);
+  expect(size).toEqual([1200, 630]);
+});
+
+test("главная называет мастерскую в JSON-LD: только Organization и WebSite", async ({
+  request,
+}) => {
+  const data = await jsonLd(request, "/");
+
+  // Целиком: другой разметке (Product, FAQ, LocalBusiness) и данным оператора здесь не место
+  expect(data).toEqual([
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          name: "Кастомные чехлы",
+          url: `${site}/`,
+          logo: `${site}/mascot/avatar.png`,
+          sameAs: ["https://t.me/Sopunka"],
+        },
+        { "@type": "WebSite", name: "Кастомные чехлы", url: `${site}/` },
+      ],
+    },
+  ]);
+});
+
+test("на остальных страницах JSON-LD нет", async ({ request }) => {
+  for (const path of indexed.slice(1)) expect(await jsonLd(request, path)).toEqual([]);
+});
 
 // Браузер помнит HSTS: выданный dev-сервером заголовок увёл бы localhost на https
 test("dev-сервер не отдаёт HSTS", async ({ request }) => {

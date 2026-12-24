@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Button, { type ButtonColor } from "@/components/Button/Button";
 import FaqPreview from "@/components/FaqPreview/FaqPreview";
+import HomeJsonLd from "@/components/HomeJsonLd/HomeJsonLd";
 import Icon from "@/components/Icon/Icon";
 import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
@@ -94,6 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       {preview && <LivePreviewRefresh />}
+      <HomeJsonLd />
       {/* Работы с главной открываются в просмотре здесь же, без перехода в портфолио */}
       <PortfolioViewer items={portfolio}>
         <div className="home gl">
@@ -291,6 +293,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   size="lg"
                   href={`https://t.me/${TELEGRAM_USERNAME}`}
                   target="_blank"
+                  data-telegram-place="home"
                   iconStart={<Icon name="send" />}>
                   Написать в Telegram
                 </Button>

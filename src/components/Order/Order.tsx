@@ -15,6 +15,7 @@ import Button from "@/components/Button/Button";
 import CasePreview from "@/components/CasePreview/CasePreview";
 import Icon from "@/components/Icon/Icon";
 import { useLightbox } from "@/components/Lightbox/useLightbox";
+import { goals } from "@/lib/analytics";
 import { asset } from "@/lib/asset";
 import { type CaseDesign, clearOrderDesign, orderDesignStore } from "@/lib/caseDesign";
 import { constructorDraftStore } from "@/lib/constructorDraftStore";
@@ -58,6 +59,9 @@ async function appendDesign(formData: FormData, design: CaseDesign, svg: SVGSVGE
     formData.set("preview", new File([await preview], "preview.png", { type: "image/png" }));
   }
 }
+
+/** Введённое клиентом Вебвизор не записывает (GLOSSARY.md: согласие на аналитику) */
+const MASKED = "ym-hide-content ym-disable-keys";
 
 const IDEA_MAX = 3000;
 /** С этой длины под идеей виден счётчик: иначе на лимите ввод обрывается молча */
@@ -125,8 +129,10 @@ export default function Order({
         try {
           await appendDesign(formData, design, svgRef.current);
         } catch {
+          goals.orderError("design");
           return {
             status: "error",
+            reason: "design",
             message: "Не получилось подготовить макет. Убери его из заказа и попробуй снова.",
           };
         }
@@ -143,18 +149,23 @@ export default function Order({
         result = await submitOrder(prev, formData);
       } catch {
         // Обрыв сети или запрос больше лимита сервера: исключение иначе ушло бы мимо формы
+        goals.orderError("network");
         return {
           status: "error",
+          reason: "network",
           message:
             "Не получилось отправить заявку: проверь интернет и попробуй ещё раз. Если не помогло — убери часть картинок.",
         };
       }
+      if (result.status === "error") goals.orderError(result.reason);
       // Ошибку конкретного поля сервер возвращает с его именем — показываем у поля
       if (result.status === "error" && result.field) {
         showErrors({ [result.field]: result.message });
       }
       // Заявка ушла — макет, черновик и референсы в браузере больше не нужны
       if (result.status === "success") {
+        // Без номера — только ответ боту в ловушке
+        if (result.orderId !== undefined) goals.orderSubmit();
         clearOrderDesign();
         clearOrderDraft();
         void referencesStore.clear();
@@ -208,9 +219,13 @@ export default function Order({
             ? "Макет готов!"
             : "Какой чехол нарисовать?";
 
-  const thanks = state.status === "success" && state.name ? `Спасибо, ${state.name}!` : "Спасибо!";
+  const sentName = state.status === "success" ? state.name : undefined;
   const lead = sent ? (
-    `${thanks} Я получила ${product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.`
+    <>
+      Спасибо{sentName && ", "}
+      {sentName && <span className="ym-hide-content">{sentName}</span>}! Я получила{" "}
+      {product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.
+    </>
   ) : productGone ? (
     <>
       {productGone === "taken" ? "Его забронировали или купили." : "Возможно, ссылка устарела."}{" "}
@@ -271,7 +286,7 @@ export default function Order({
             {/* Клик возвращает к макету: он становится рабочим макетом конструктора */}
             <Link
               href="/constructor"
-              className="order-work-link"
+              className="order-work-link ym-hide-content"
               aria-label="Открыть макет в конструкторе"
               onClick={() => constructorDraftStore.set(design)}>
               <CasePreview
@@ -299,13 +314,18 @@ export default function Order({
         <form
           ref={formRef}
           noValidate
+          onChange={goals.orderStart}
           onSubmit={(event) => {
             event.preventDefault();
             const formData = new FormData(event.currentTarget);
             // Ошибки — своими словами у поля, а не пузырями браузера; почта проверяется до загрузки картинок
             const errors = validateOrder(formData);
             showErrors(errors);
-            if (firstInvalidField(errors)) return;
+            const invalid = firstInvalidField(errors);
+            if (invalid) {
+              goals.orderError(`field_${invalid}`);
+              return;
+            }
             startTransition(() => formAction(formData));
           }}>
           <fieldset className="order-group">
@@ -318,6 +338,7 @@ export default function Order({
                   <input
                     required
                     name="name"
+                    className={MASKED}
                     maxLength={100}
                     placeholder="Твоё имя"
                     autoComplete="name"
@@ -341,6 +362,7 @@ export default function Order({
                     required
                     type="email"
                     name="email"
+                    className={MASKED}
                     maxLength={200}
                     placeholder="name@mail.ru"
                     autoComplete="email"
@@ -363,6 +385,7 @@ export default function Order({
                   <input
                     required
                     name="telegram"
+                    className={MASKED}
                     maxLength={100}
                     placeholder="@nickname"
                     autoCapitalize="none"
@@ -397,6 +420,7 @@ export default function Order({
                     <textarea
                       required
                       name="idea"
+                      className={MASKED}
                       maxLength={IDEA_MAX}
                       defaultValue={`Хочу купить готовый чехол «${product.title}» (${product.phoneModel}).`}
                       {...errorProps("idea")}
@@ -417,6 +441,7 @@ export default function Order({
                     <input
                       required
                       name="phoneModel"
+                      className={MASKED}
                       maxLength={100}
                       placeholder="Например, iPhone 16 Pro"
                       enterKeyHint="next"
@@ -471,6 +496,7 @@ export default function Order({
                     <textarea
                       required
                       name="idea"
+                      className={MASKED}
                       maxLength={IDEA_MAX}
                       placeholder="Герой, фон, пожелания…"
                       value={draft.idea}
