@@ -61,6 +61,12 @@ export const PAGE_SNIPPETS = {
     description:
       "Текст согласия на обработку персональных данных, которое даётся при заказе росписи чехла.",
   },
+  "/cookies": {
+    label: "Политика cookie",
+    title: "Политика использования cookie · Кастомные чехлы",
+    description:
+      "Какие cookie и другие данные хранятся в браузере, как работает Яндекс Метрика и как от неё отказаться.",
+  },
 } as const satisfies Record<IndexablePage, Snippet & { label: string }>;
 
 /** Ключи, которые не выводятся из адреса. «constructor» есть у любого объекта (Object.prototype),

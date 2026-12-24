@@ -79,6 +79,6 @@ test("посетитель не может изменить сниппеты, а
     ]);
   await page.goto("/admin/globals/seo");
   for (const label of ["Заголовок", "Описание"]) {
-    await expect(page.getByLabel(label)).toHaveCount(9);
+    await expect(page.getByLabel(label)).toHaveCount(10);
   }
 });
