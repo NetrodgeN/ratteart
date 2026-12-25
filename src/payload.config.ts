@@ -56,6 +56,8 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
     // В production недостающие миграции применяются при запуске (src/instrumentation.ts)
     prodMigrations: migrations,
+    // Заказам номер выбирает хук в Orders.ts; без этой настройки Payload молча берёт id из счётчика
+    allowIDOnCreate: true,
     pool: {
       connectionString: process.env.DATABASE_URL || "",
       // База принимает соединения, но молчит: запрос получает ошибку, а не ждёт вечно.

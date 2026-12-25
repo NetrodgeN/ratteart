@@ -16,6 +16,7 @@ export default {
   // Только модули, у которых есть юнит-тесты; новые добавлять сюда вместе с тестами
   mutate: [
     "src/lib/orderValidation.ts",
+    "src/lib/orderNumber.ts",
     "src/lib/caseDesign.ts",
     "src/lib/formatPrice.ts",
     "src/lib/zoomView.ts",
