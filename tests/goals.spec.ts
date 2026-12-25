@@ -1,7 +1,7 @@
 /* Цели Метрики и маскировка Вебвизора. Счётчик — подставной (tests/fixtures.ts, fakeMetrika),
    в Яндекс ничего не уходит, t.me тоже перехвачен */
 import type { APIRequestContext, Page } from "@playwright/test";
-import { auth, expect, fakeMetrika, test } from "./fixtures";
+import { acceptConsents, auth, expect, fakeMetrika, test } from "./fixtures";
 
 test.use({ analyticsAnswer: "accepted" });
 
@@ -62,7 +62,6 @@ async function fillOrder(page: Page, name: string) {
   await page.getByLabel("Твоя идея").fill("Секретидея для росписи");
 }
 
-const consent = (page: Page) => page.getByLabel(/Я согласен\(на\) на обработку/);
 const submit = (page: Page) => page.getByRole("button", { name: "Отправить Соне" });
 
 test("заказ: начало один раз, ошибка с кодом причины, отправка после ответа сервера, переход в Telegram", async ({
@@ -77,7 +76,7 @@ test("заказ: начало один раз, ошибка с кодом пр�
   expect(await goals(page)).toEqual([["order_start"], ["order_error", { reason: "field_email" }]]);
 
   await fillOrder(page, `E2E Секретов ${testInfo.project.name} ${Date.now()}`);
-  await consent(page).check();
+  await acceptConsents(page);
   await page.getByLabel("Уровень сложности").selectOption({ index: 1 });
   await page
     .locator('input[type="file"]')
@@ -116,7 +115,7 @@ test("заказ: начало один раз, ошибка с кодом пр�
 test("обрыв сети — order_error network, order_submit нет", async ({ page }) => {
   await open(page, "/order");
   await fillOrder(page, "E2E Секретов сеть");
-  await consent(page).check();
+  await acceptConsents(page);
   await page.route(/\/order$/, (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
@@ -165,7 +164,7 @@ test("«Купить» на витрине и в просмотре — shop_buy
     await page.getByLabel("Как тебя зовут?").fill("E2E покупатель");
     await page.getByLabel("Твоя почта").fill("secret@example.com");
     await page.getByLabel("Твой Telegram").fill("@secret_nick");
-    await consent(page).check();
+    await acceptConsents(page);
     await request.patch(`/api/products/${id}`, { ...auth(), data: { status: "sold" } });
     await submit(page).click();
     await expect(page.locator(".order-error")).toBeVisible();
@@ -266,7 +265,7 @@ test.describe("без согласия", () => {
     await page.goto("/order");
     await fillOrder(page, "E2E Секретов отказ");
     await submit(page).click();
-    await expect(page.locator(".order-consent-error")).toBeVisible();
+    await expect(page.locator(".order-consent-error")).toHaveCount(2);
     expect(await page.evaluate(() => window.__ym)).toBeUndefined();
     expect(errors).toEqual([]);
   });

@@ -4,6 +4,7 @@ import type {
   CollectionConfig,
 } from "payload";
 import { APIError } from "payload";
+import { newOrderNumber } from "../lib/orderNumber";
 import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
 import { releaseProduct, switchProductStatus } from "../lib/productStatus";
 import { isLoggedIn } from "../access";
@@ -91,6 +92,21 @@ const releaseDeletedOrderProduct: CollectionAfterDeleteHook = async ({ doc, req 
   if (productId) await releaseProduct(req, productId, doc.id);
 };
 
+/** Номер заказа случайный, а не по порядку. Id из запроса не слушаем: номер всегда выбирает сервер.
+    Одинаковые номера у двух одновременных заявок не пропустит первичный ключ */
+const setOrderNumber: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
+  if (operation !== "create") return data;
+  data.id = await newOrderNumber(async (id) => {
+    const { totalDocs } = await req.payload.count({
+      collection: "orders",
+      where: { id: { equals: id } },
+      req,
+    });
+    return totalDocs > 0;
+  });
+  return data;
+};
+
 const setClosedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   const status = data.status ?? originalDoc?.status;
   data.closedAt = closedAtFor(status, data.closedAt ?? originalDoc?.closedAt);
@@ -150,7 +166,7 @@ export const Orders: CollectionConfig = {
   },
   defaultSort: "-createdAt",
   hooks: {
-    beforeChange: [setClosedAt, syncProductWithCancel],
+    beforeChange: [setOrderNumber, setClosedAt, syncProductWithCancel],
     afterDelete: [releaseDeletedOrderProduct, deleteOrderFiles],
   },
   access: {

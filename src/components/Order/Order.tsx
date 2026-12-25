@@ -206,6 +206,30 @@ export default function Order({
       idle
     );
 
+  /** Обязательная отметка под формой. Ошибка — в просвете над галочкой: появившись, ничего не сдвигает.
+      Текстом, а не только розовой обводкой галочки: цвет различают не все */
+  const consentBox = (field: "policy" | "consent", text: ReactNode) => (
+    <div className="order-field order-consent-field">
+      {fieldErrors[field] && (
+        <span
+          id={`order-error-${field}`}
+          className="order-consent-error">
+          {fieldErrors[field]}
+        </span>
+      )}
+      <label className="order-consent">
+        <input
+          type="checkbox"
+          name={field}
+          required
+          {...errorProps(field)}
+          onChange={() => clearError(field)}
+        />
+        <span>{text}</span>
+      </label>
+    </div>
+  );
+
   /** Заголовок обложки — под то, с чем пришёл посетитель */
   const title = sent
     ? "Заявка отправлена!"
@@ -537,43 +561,30 @@ export default function Order({
               autoComplete="off"
             />
           </label>
-          <div className="order-field order-consent-field">
-            {/* Ошибка согласия — в просвете над галочкой: появившись, ничего не сдвигает.
-                Текстом, а не только розовой обводкой галочки: цвет различают не все */}
-            {fieldErrors.consent && (
-              <span
-                id="order-error-consent"
-                className="order-consent-error">
-                {fieldErrors.consent}
-              </span>
-            )}
-            <label className="order-consent">
-              <input
-                type="checkbox"
-                name="consent"
-                required
-                {...errorProps("consent")}
-                onChange={() => clearError("consent")}
-              />
-              <span>
-                Я согласен(на) на обработку персональных данных.{" "}
-                <Link
-                  href="/consent"
-                  target="_blank">
-                  Текст согласия
-                </Link>
-              </span>
-            </label>
-            {/* Вне label: политику принимать не нужно, она лишь рядом, для справки */}
-            <p className="order-consent-policy">
-              Как я обращаюсь с данными — в{" "}
+          {consentBox(
+            "policy",
+            <>
+              Я ознакомился(-ась) с настоящим согласием и Политикой обработки персональных данных,
+              размещённой по адресу{" "}
               <Link
                 href="/privacy"
                 target="_blank">
-                политике конфиденциальности
+                Политика обработки персональных данных пользователей сайта
               </Link>
-            </p>
-          </div>
+            </>,
+          )}
+          {consentBox(
+            "consent",
+            <>
+              Я даю согласие на обработку персональных данных в случаях и на условиях,
+              предусмотренных{" "}
+              <Link
+                href="/consent"
+                target="_blank">
+                Согласием на обработку персональных данных
+              </Link>
+            </>,
+          )}
           <div className="order-submit">
             <Button
               color="ink"

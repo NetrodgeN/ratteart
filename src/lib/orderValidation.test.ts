@@ -13,6 +13,7 @@ const valid = {
   telegram: "@anya_cases",
   phoneModel: "iPhone 16",
   idea: "Котик на луне",
+  policy: "on",
   consent: "on",
 };
 
@@ -33,6 +34,7 @@ describe("validateOrder", () => {
       telegram: "Оставь ник в Telegram",
       phoneModel: "Напиши модель телефона",
       idea: "Расскажи пару слов об идее",
+      policy: "Отметь, что прочитал(а) документы",
       consent: "Поставь галочку согласия",
     });
   });
@@ -93,6 +95,15 @@ describe("validateOrder", () => {
     "почта %j принимается",
     (email) => {
       expect(validateOrder(form({ ...valid, email })).email).toBeUndefined();
+    },
+  );
+
+  it.each(["", "off", "true", "1", "ON"])(
+    "отметка %j о политике не принимается — только «on»",
+    (policy) => {
+      expect(validateOrder(form({ ...valid, policy })).policy).toBe(
+        "Отметь, что прочитал(а) документы",
+      );
     },
   );
 

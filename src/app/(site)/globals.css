@@ -75,6 +75,10 @@ html {
 }
 
 body {
+  /* Колонка не ниже экрана: .page-layout занимает всё место над плашкой согласия, подвал — у низа */
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   margin: 0;
   background: var(--wall);
   color: var(--text);
