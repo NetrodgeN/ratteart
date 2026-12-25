@@ -175,8 +175,7 @@
 
 .order > div:first-child > p a,
 .order-hint a,
-.order-consent a,
-.order-consent-policy a {
+.order-consent a {
   color: var(--text);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -201,17 +200,15 @@
   accent-color: var(--text);
 }
 
-/* Под текстом согласия на обработку: отступ — ширина чекбокса и зазор */
-.order-consent-policy {
-  margin: 6px 0 0 32px;
-  color: var(--muted);
-  font: 500 13.5px / 1.4 var(--body);
-}
-
 /* Ошибка согласия лежит в просвете между полями (gap формы — 24px) над галочкой:
    вне потока, поэтому ничего не сдвигает. Одной строкой, как ошибки на рамках полей */
 .order-consent-field {
   position: relative;
+}
+
+/* Чтобы ошибка второй отметки не касалась текста первой */
+.order-consent-field + .order-consent-field {
+  margin-top: 8px;
 }
 
 .order-consent-error {

@@ -88,3 +88,9 @@ export const test = base.extend<{ analyticsAnswer: ConsentAnswer | null }>({
     await provide(context);
   },
 });
+
+/** Обе обязательные отметки под формой заказа */
+export async function acceptConsents(page: Page) {
+  await page.getByLabel(/Я ознакомился\(-ась\)/).check();
+  await page.getByLabel(/Я даю согласие на обработку/).check();
+}
