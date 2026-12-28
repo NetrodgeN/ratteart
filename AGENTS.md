@@ -66,7 +66,7 @@ Details live in comments at the top of each module: read them before changing it
 ## Git
 
 - Branch off `dev` and open PRs into `dev`. Only the owner merges `dev` → `master`, and that merge is a production release. PRs are merged with a merge commit.
-- Commits and PR titles follow Conventional Commits (`feat(shop): …`). Header and body lines are at most 100 characters; the body is a list of short points.
+- Before writing a commit message or PR title, read `docs/commits.md`. In short: Conventional Commits in English, lines up to 100 characters, no `Co-Authored-By` for AI assistants.
 - Hooks format, lint and test: fix what they report instead of using `--no-verify`.
 - CI job names are required checks in `.github/rulesets/`: rename both together. Pin Actions to commit SHAs. CI logs are public: keep the deploy webhook URL and token out of them.
 

@@ -81,6 +81,7 @@ docs/                план и заметки по реализации
 - [`docs/pages.md`](docs/pages.md) — публичные страницы, SEO и Live Preview
 - [`docs/roadmap.md`](docs/roadmap.md) — план
 - [`docs/deploy.md`](docs/deploy.md) — деплой
+- [`docs/commits.md`](docs/commits.md) — сообщения коммитов
 
 ## Если что-то не работает
 
