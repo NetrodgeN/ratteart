@@ -1,4 +1,11 @@
-import { type APIRequestContext, expect, type Page, test, prepareAnalytics } from "./fixtures";
+import {
+  acceptConsents,
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+  prepareAnalytics,
+} from "./fixtures";
 
 // 1×1 красный пиксель — картинка «клиента» в макете
 const PIXEL =
@@ -62,7 +69,7 @@ test("заявка с макетом из конструктора попада�
   await expect(page.getByText("Макет из конструктора")).toBeVisible();
 
   await fillForm(page, name);
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
@@ -112,7 +119,8 @@ test("без согласия заявка не отправляется", async
   const name = `E2E no-consent ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
-  const consent = page.getByLabel(/Я согласен\(на\) на обработку/);
+  const consent = page.getByLabel(/Я даю согласие на обработку/);
+  await page.getByLabel(/Я ознакомился\(-ась\)/).check();
   // До отправки поле не объявляется неверным, хотя оно required и пустое
   await expect(consent).toHaveAttribute("aria-invalid", "false");
   await page.getByRole("button", { name: "Отправить Соне" }).click();
@@ -132,7 +140,7 @@ test("заявка с опечаткой в почте не отправляет
   await fillForm(page, name);
   const email = page.getByLabel("Твоя почта");
   await email.fill("e2e@example");
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
   await expect(page.getByText("Похоже, в почте опечатка")).toBeVisible();
@@ -177,7 +185,7 @@ const storedReferences = (page: Page) =>
   );
 
 async function submit(page: Page) {
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 }
@@ -288,7 +296,7 @@ test("одновременные заявки: каждая сохраняетс
       await attach(client, `public/portfolio/${source}.jpg`);
       await expect(references(client).getByRole("listitem")).toHaveCount(1);
       await fillForm(client, name);
-      await client.getByLabel(/Я согласен\(на\) на обработку/).check();
+      await acceptConsents(client);
       return { context, page: client, name, sent: await storedReference(client) };
     }),
   );
@@ -441,14 +449,14 @@ test("текст формы и референсы переживают пере�
     await page.goto("/order");
     await fillForm(page, name);
     await attach(page, WORKS.slice(0, 2));
-    await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+    await acceptConsents(page);
     await expectDraft();
     await expect.poll(() => storedReferences(page)).toBe(2);
 
     await page.reload();
     await expectDraft();
     // Согласие дают заново при каждой отправке
-    await expect(page.getByLabel(/Я согласен\(на\) на обработку/)).not.toBeChecked();
+    await expect(page.getByLabel(/Я даю согласие на обработку/)).not.toBeChecked();
 
     // «Примерить»: в конструкторе одна картинка — первый референс, приветствия нет; она остаётся и после обновления
     await references(page).getByRole("button", { name: "примерить в конструкторе" }).click();

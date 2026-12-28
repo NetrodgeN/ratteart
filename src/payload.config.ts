@@ -2,7 +2,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { ru } from "@payloadcms/translations/languages/ru";
 import path from "path";
-import { buildConfig } from "payload";
+import { buildConfig, type CollectionBeforeValidateHook, type CollectionConfig } from "payload";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { FaqTopics } from "./collections/FaqTopics";
@@ -23,6 +23,23 @@ import { migrations } from "./migrations";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// allowIDOnCreate действует на весь адаптер. У остальных коллекций id выдаёт счётчик БД.
+const discardCreateID: CollectionBeforeValidateHook = ({ data, operation }) => {
+  if (operation === "create" && data) delete data.id;
+  return data;
+};
+
+function useDatabaseID(collection: CollectionConfig): CollectionConfig {
+  if (collection.slug === Orders.slug) return collection;
+  return {
+    ...collection,
+    hooks: {
+      ...collection.hooks,
+      beforeValidate: [discardCreateID, ...(collection.hooks?.beforeValidate ?? [])],
+    },
+  };
+}
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -40,7 +57,9 @@ export default buildConfig({
     supportedLanguages: { ru },
     fallbackLanguage: "ru",
   },
-  collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users],
+  collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users].map(
+    useDatabaseID,
+  ),
   globals: [Home, PortfolioPage, Prices, Operator, Seo],
   // Страницы, сохранённые до включения черновиков, иначе пропали бы из публичного API
   onInit: publishPagesFromBeforeDrafts,
@@ -56,6 +75,8 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
     // В production недостающие миграции применяются при запуске (src/instrumentation.ts)
     prodMigrations: migrations,
+    // Заказам номер выбирает хук в Orders.ts; без этой настройки Payload молча берёт id из счётчика
+    allowIDOnCreate: true,
     pool: {
       connectionString: process.env.DATABASE_URL || "",
       // База принимает соединения, но молчит: запрос получает ошибку, а не ждёт вечно.

@@ -1,4 +1,8 @@
+/* На короткой странице подвал стоит у низа экрана: sticky с отступом в целый экран опускает его
+   до конца .page-layout. Так раскладка страниц не меняется (flex отключил бы схлопывание отступов секций) */
 .site-footer {
+  position: sticky;
+  top: 100vh;
   margin-top: var(--space-section);
   padding: 28px 0 40px;
   color: var(--muted);

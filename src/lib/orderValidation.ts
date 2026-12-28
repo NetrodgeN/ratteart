@@ -4,7 +4,15 @@
  */
 
 /** Поля формы, у которых показывается своя ошибка — в порядке на листе */
-export const ORDER_FIELDS = ["name", "email", "telegram", "phoneModel", "idea", "consent"] as const;
+export const ORDER_FIELDS = [
+  "name",
+  "email",
+  "telegram",
+  "phoneModel",
+  "idea",
+  "policy",
+  "consent",
+] as const;
 export type OrderField = (typeof ORDER_FIELDS)[number];
 export type OrderFieldErrors = Partial<Record<OrderField, string>>;
 
@@ -44,6 +52,7 @@ export function validateOrder(formData: FormData): OrderFieldErrors {
   if (!value("product") && !value("phoneModel")) errors.phoneModel = "Напиши модель телефона";
   if (!value("idea"))
     errors.idea = value("product") ? "Напиши пару слов к покупке" : "Расскажи пару слов об идее";
+  if (formData.get("policy") !== "on") errors.policy = "Отметь, что прочитал(а) документы";
   if (formData.get("consent") !== "on") errors.consent = "Поставь галочку согласия";
   return errors;
 }

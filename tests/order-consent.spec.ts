@@ -1,4 +1,4 @@
-import { auth, expect, test, type APIRequestContext, type Page } from "./fixtures";
+import { acceptConsents, auth, expect, test, type APIRequestContext, type Page } from "./fixtures";
 
 /* Согласие на обработку в заказе: страница с текстом, галочка под формой и отметка в самом заказе */
 
@@ -48,25 +48,26 @@ async function fillForm(page: Page, name: string) {
   await page.getByLabel("Твой Telegram").fill("@e2e_client");
   await page.getByLabel("Модель телефона").fill("iPhone 16");
   await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
 }
 
 const send = (page: Page) => page.getByRole("button", { name: "Отправить Соне" }).click();
 
-test("под формой одна обязательная галочка, ссылки на согласие и политику", async ({ page }) => {
+test("под формой две обязательные галочки со ссылками на политику и согласие", async ({ page }) => {
   await page.goto("/order");
   const form = page.locator(".order form");
 
-  await expect(form.getByRole("checkbox")).toHaveCount(1);
-  await expect(form.getByRole("checkbox")).toHaveAttribute("required", "");
-  await expect(form.getByRole("link", { name: "Текст согласия" })).toHaveAttribute(
-    "href",
-    "/consent",
-  );
-  await expect(form.getByRole("link", { name: "политике конфиденциальности" })).toHaveAttribute(
-    "href",
-    "/privacy",
-  );
+  await expect(form.getByRole("checkbox")).toHaveCount(2);
+  for (const checkbox of await form.getByRole("checkbox").all()) {
+    await expect(checkbox).toHaveAttribute("required", "");
+    await expect(checkbox).not.toBeChecked();
+  }
+  await expect(
+    form.getByRole("link", { name: "Согласием на обработку персональных данных" }),
+  ).toHaveAttribute("href", "/consent");
+  await expect(
+    form.getByRole("link", { name: "Политика обработки персональных данных" }),
+  ).toHaveAttribute("href", "/privacy");
 });
 
 test("в заказе — дата согласия и редакция, которые подставил сервер", async ({
@@ -96,34 +97,39 @@ test("в заказе — дата согласия и редакция, кот�
   }
 });
 
-test("без согласия заявку не принимает и сервер: запрос в обход проверки формы", async ({
-  page,
-  request,
-}, testInfo) => {
-  const name = `E2E bypass ${testInfo.project.name} ${Date.now()}`;
-  try {
-    let stripped = false;
-    // Форма отправляется как обычно, а по дороге из запроса пропадает поле согласия
-    await page.route("**/order", async (route) => {
-      const body = route.request().postDataBuffer();
-      if (route.request().method() !== "POST" || !body) return route.continue();
-      const text = body.toString("latin1");
-      const boundary = text.slice(0, text.indexOf("\r\n"));
-      const parts = text.split(boundary);
-      const rest = parts.filter((part) => !/name="[\d_]*consent"/.test(part));
-      stripped = rest.length === parts.length - 1;
-      await route.continue({ postData: Buffer.from(rest.join(boundary), "latin1") });
-    });
-    await fillForm(page, name);
-    await send(page);
+for (const [field, message] of [
+  ["consent", "Поставь галочку согласия"],
+  ["policy", "Отметь, что прочитал(а) документы"],
+]) {
+  test(`без отметки ${field} заявку не принимает и сервер: запрос в обход проверки формы`, async ({
+    page,
+    request,
+  }, testInfo) => {
+    const name = `E2E bypass ${testInfo.project.name} ${Date.now()}`;
+    try {
+      let stripped = false;
+      // Форма отправляется как обычно, а по дороге из запроса пропадает поле согласия
+      await page.route("**/order", async (route) => {
+        const body = route.request().postDataBuffer();
+        if (route.request().method() !== "POST" || !body) return route.continue();
+        const text = body.toString("latin1");
+        const boundary = text.slice(0, text.indexOf("\r\n"));
+        const parts = text.split(boundary);
+        const rest = parts.filter((part) => !new RegExp(`name="[\\d_]*${field}"`).test(part));
+        stripped = rest.length === parts.length - 1;
+        await route.continue({ postData: Buffer.from(rest.join(boundary), "latin1") });
+      });
+      await fillForm(page, name);
+      await send(page);
 
-    await expect(page.getByText("Поставь галочку согласия")).toBeVisible();
-    expect(stripped).toBe(true);
-    expect(await findOrder(request, name)).toBeUndefined();
-  } finally {
-    await removeOrder(request, name);
-  }
-});
+      await expect(page.getByText(message)).toBeVisible();
+      expect(stripped).toBe(true);
+      expect(await findOrder(request, name)).toBeUndefined();
+    } finally {
+      await removeOrder(request, name);
+    }
+  });
+}
 
 test.describe("отметка о согласии в заказе", () => {
   // REST и админка — в мобильном проекте прогонять то же самое незачем
