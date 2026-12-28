@@ -2,14 +2,14 @@ import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import { sql } from "@payloadcms/db-postgres/drizzle";
 import type { PayloadRequest } from "payload";
 import type { Product } from "@/payload-types";
+import { requestTransaction } from "./requestTransaction";
 
 type ProductStatus = Product["status"];
 
 /** drizzle текущей транзакции запроса, иначе общий */
 async function database(req: PayloadRequest) {
   const adapter = req.payload.db as unknown as PostgresAdapter;
-  const transactionID = req.transactionID ? await req.transactionID : undefined;
-  return (transactionID !== undefined && adapter.sessions[transactionID]?.db) || adapter.drizzle;
+  return (await requestTransaction(req)) ?? adapter.drizzle;
 }
 
 /**

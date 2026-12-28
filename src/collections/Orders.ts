@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import type {
   CollectionAfterDeleteHook,
   CollectionBeforeChangeHook,
@@ -5,6 +6,7 @@ import type {
 } from "payload";
 import { APIError } from "payload";
 import { newOrderNumber } from "../lib/orderNumber";
+import { requestTransaction } from "../lib/requestTransaction";
 import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
 import { releaseProduct, switchProductStatus } from "../lib/productStatus";
 import { isLoggedIn } from "../access";
@@ -92,11 +94,18 @@ const releaseDeletedOrderProduct: CollectionAfterDeleteHook = async ({ doc, req 
   if (productId) await releaseProduct(req, productId, doc.id);
 };
 
-/** Номер заказа случайный, а не по порядку. Id из запроса не слушаем: номер всегда выбирает сервер.
-    Одинаковые номера у двух одновременных заявок не пропустит первичный ключ */
+/** Номер всегда выбирает сервер. Блокировка действует до фиксации или отката вставки. */
 const setOrderNumber: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
   if (operation !== "create") return data;
+  const tx = await requestTransaction(req);
+  if (!tx) throw new Error("Для выдачи номера заказа нужна транзакция");
   data.id = await newOrderNumber(async (id) => {
+    // Если номер уже выбирает другая заявка, сразу пробуем следующий.
+    const lock = await tx.execute(sql`
+      SELECT pg_try_advisory_xact_lock('orders'::regclass::int, ${id}) AS acquired
+    `);
+    if (!lock.rows[0].acquired) return true;
+    // Отдельный запрос видит заказ, зафиксированный до получения блокировки.
     const { totalDocs } = await req.payload.count({
       collection: "orders",
       where: { id: { equals: id } },
