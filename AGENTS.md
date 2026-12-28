@@ -1,79 +1,74 @@
-# custom phone case
+# RatteArt — hand-painted phone cases
 
-Next.js (App Router) + React + plain CSS + Payload CMS 3 (PostgreSQL).
+Next.js (App Router) + React + plain CSS + Payload CMS 3 (PostgreSQL). The repo is public. Domain terms are in `GLOSSARY.md`: use them in UI texts, comments and docs.
 
-## Development Server
+Details live in comments at the top of each module: read them before changing it.
 
-`pnpm dev` — port 8443 (override with `DEV_PORT` in env or `.env`, also used by Playwright). Before the first run: `docker compose up -d` (PostgreSQL on port 5433), `cp .env.example .env`, then `pnpm seed`. In dev Payload creates/updates DB tables automatically (`DB_PUSH=false` turns that off).
+## Read first
+
+- `docs/pages.md` — adding a public page; changing SEO, link previews, JSON-LD or Live Preview
+- `docs/constructor.md` — touching `/constructor`, `CaseEditor`, `CasePreview`, `CaseArt` or `src/lib/caseDesign.ts`
+- `docs/deploy.md` — production server, release («Релиз»), rollback, backups
+- `docs/roadmap.md` — the plan; tick an item when it is done
+
+## Commands
+
+- First run: `docker compose up -d` (PostgreSQL on port 5433), `cp .env.example .env`, `pnpm seed` (fills only empty collections). Then `pnpm dev`, port 8443 (`DEV_PORT` overrides it, for Playwright too).
+- After changes: `pnpm lint` (0 errors), `pnpm typecheck`, `pnpm test:unit`, and the e2e specs of the pages you touched (`pnpm test tests/prices.spec.ts`). CI runs the full e2e suite.
+- Run Playwright with `NO_PROXY=localhost,127.0.0.1,::1`. Otherwise `HTTP_PROXY` hides the running dev server and the run dies with `EADDRINUSE`.
+- Production image, after `git lfs pull`: `docker build --build-arg GIT_SHA=<sha> -t <tag> .`, then `pnpm test:image <tag> <sha>`. Run it when you change `Dockerfile`, startup code or migrations: no other check runs production code.
+
+## Map
+
+- `src/app/(site)/` — public site: pages, root layout, `globals.css` (CSS variables)
+- `src/app/(payload)/` — Payload admin and REST API, generated: `pnpm generate:importmap`
+- `src/app/global-not-found.tsx` — the only 404: site and admin have separate root layouts
+- `src/payload.config.ts`, `src/collections/`, `src/globals/`, `src/access.ts` — CMS schema and access rules
+- `src/payload-types.ts` — generated: `pnpm generate:types`
+- `src/migrations/` — generated database migrations
+- `src/instrumentation-node.ts` — production start: settings, migrations, first admin
+- `src/components/<Name>/` — component with its own CSS; `/ui-kit` shows the shared ones
+- `src/lib/` — logic without UI; `content.ts` is the server-only source of site content
+- `src/app/(site)/order/actions.ts` — `submitOrder`, the public Server Action behind `/order`
+- `tests/` — Playwright e2e; unit tests sit next to the code
+
+## Code
+
+- Components: default export, one folder each, importing their own CSS (media queries included). Buttons come from `src/components/Button/`.
+- `PageLayout` in the site layout already renders the header, `<main>` and footer: a page returns only its content.
+- CSS: win specificity by restructuring selectors, never with `!important`.
+- Browser-only values (`localStorage`, `navigator`): `createBrowserStore` + `useBrowserStore` for stored data, `useBrowserValue` for read-once primitives. They replace `useEffect` + `setState` after mount.
+- Site content is read from the database on every request (`dynamic = "force-dynamic"`) and reaches components via props. Keep `unstable_cache` out: after a restart it served stale data from `.next/cache`.
+- Fix lint and type errors in the code. Disabling a lint rule needs a comment with the reason; `typescript.ignoreBuildErrors` stays off.
+- A new file or directory the build needs goes into `.dockerignore`, which is an allowlist.
+
+## Personal data
+
+- Operator name, INN and email live only in the `operator` global: keep them out of code, tests and seed.
+- Webvisor records the screen. Anything showing what a visitor typed or uploaded (file names and attributes too) gets `ym-hide-content`; inputs also get `ym-disable-keys`.
+- Everything sent to Metrika goes through `send()` in `src/lib/analyticsCounter.ts`, which checks consent. Goals are the `goals.*` functions and take no free text.
+- When the meaning of the analytics banner or `/cookies` changes, bump `ANALYTICS_CONSENT_VERSION`. List every new browser storage key in `/cookies`, section 5.
 
 ## Database migrations
 
-- A schema change (collections, globals, fields) ships with its migration in the same PR: `pnpm payload migrate:create <name>`, review the SQL, commit all of `src/migrations/`. `src/migrations.test.ts` (CI `unit`) fails without it; CI `e2e` builds the database from migrations only.
-- Forward only: never roll a migration back or edit a released one. Removing or renaming a column takes two releases (first add the new one and stop using the old, then drop it), so the previous image still works with the new schema.
-- `pnpm payload migrate` is for a clean or migration-built database; on a push-created dev database it asks for confirmation because of possible data loss.
-
-## Project Structure
-
-Start with the task-relevant files below; inspect others only when a documented path is missing or the repo contradicts this guide.
-
-- `src/app/(site)/` - public site with its own root layout (`layout.tsx`, `globals.css` with CSS variables, shared utilities); pages: `/`, `/prices`, `/faq`, `/portfolio`, `/shop`, `/order`, `/constructor`, `/privacy`, `/consent`, `/cookies`, `/ui-kit`
-- `src/app/(payload)/` - Payload admin and REST `/api`; generated, don't edit (regenerate with `pnpm generate:importmap`)
-- `src/app/global-not-found.tsx` - 404 for the whole app (experimental `globalNotFound`, needed because site and admin have separate root layouts)
-- SEO: `src/lib/indexablePages.ts` is the one list behind sitemap and indexing (the site layout sets `noindex` by default). A new public page goes into the list and exports `generateMetadata = () => pageMetadata(path)` (`src/lib/pageMetadata.ts`: canonical, index; it makes the page render per request). Absolute URLs only via `siteUrl()` (`src/lib/siteUrl.ts`, `SITE_URL` read at runtime): nothing URL-dependent may be prerendered, the build has no `SITE_URL`
-- Link preview (Open Graph) is set in `pageMetadata` from the same snippet; one static image `public/link-preview.jpg` (1200×630). JSON-LD: only `Organization` + `WebSite` on `/` (`src/components/HomeJsonLd/`), no `Product`/FAQ/`LocalBusiness`, no operator data
-- `src/instrumentation.ts` → `src/instrumentation-node.ts` - production start only: required env (`src/lib/startupSettings.ts`; `pnpm start` needs `SITE_URL` too), `prodMigrations`, first admin from `INITIAL_ADMIN_*`; any failure exits non-zero. `GET /api/health` (`src/app/api/health/`): 200 + `GIT_SHA` if the DB answers, else 503
-- `src/app/(site)/order/actions.ts` - Server Action `submitOrder` (validation via `src/lib/orderValidation.ts`, shared with the form so errors show at the field before any upload; honeypot, rate limit in production only, creates `orders` + `order-files`: design `sources`/`preview` and up to 3 client `references`, rejected as a whole if any reference is invalid; returns `orderId` for the success screen: `src/components/OrderHandoff/` sends the client to Telegram `@Sopunka`)
-- `src/components/OrderReferences/` - reference images block on `/order` (custom design only), «примерить в конструкторе»; data in `src/lib/referencesStore.ts` (IndexedDB, compressed via `compressImage`). Order form text draft: `src/lib/orderDraft.ts` (localStorage); everything is cleared after a successful order
-- `src/lib/idb.ts` - tiny IndexedDB helper (one DB, stores `references` and `constructor-draft`), never throws; `src/lib/constructorDraftStore.ts` - constructor working design (see `docs/constructor.md`)
-- `src/collections/Orders.ts` - `beforeChange` hook returns a ready-made case to sale on «Отменён», `afterDelete` does it when an active order is deleted (atomic status switch in `src/lib/productStatus.ts`); virtual `attention` field flags «Новый» orders older than 3 days and «Пора удалить» ones; `closedAt` and the one-year retention rule live in `src/lib/orderRetention.ts`; a new order gets a random six-digit `id` in `beforeChange` (`src/lib/orderNumber.ts`, needs `allowIDOnCreate`), it is the number the client sees; deleting an order (both roles) deletes its files via `afterDelete`, nothing is deleted on a timer
-- Live Preview of page globals (`home`, `portfolio-page`, `prices`): wrap the config in `withLivePreview(path, …)` (`src/globals/livePreview.ts`: drafts, read access, Payload bug workaround); the page reads the draft only when `isPreview` (`src/lib/content.ts`) and renders `LivePreviewRefresh`
-- `src/migrations/` - generated DB migrations (see «Database migrations»)
-- `src/payload.config.ts` - Payload config; `src/collections/`, `src/globals/`, access rules in `src/access.ts`; `src/payload-types.ts` is generated by `pnpm generate:types`
-- `src/components/<Name>/<Name>.tsx` + `<Name>.css` - one folder per component, it imports its own CSS (including media queries)
-- `src/components/Button/` - UI-kit button; use it for all button-looking buttons (showcase: `/ui-kit`)
-- `src/components/PageLayout/` - site wrapper (width, `Header`, `<main>`, `Footer`), rendered once in `src/app/(site)/layout.tsx`; pages return only their content, never their own `<main>`, header or footer
-- `src/components/Constructor/`, `CaseEditor/`, `CasePreview/`, `CaseArt/`, `src/lib/caseDesign.ts` - case constructor; details in `docs/constructor.md`
-- `src/lib/content.ts` - server-only site content from Payload, read from the DB on every request (pages use `dynamic = "force-dynamic"`). Do NOT use `unstable_cache` here: a revalidated tag lives only in process memory, so after a restart stale data came back from `.next/cache`. Components get content via props
-- `src/components/LegalPage/` - layout of legal pages (texts live in page code); operator name, INN and email come from the `operator` global (`getOperator`, `OperatorContact`), never from code, tests or seed: the repo is public
-- Search snippets (title, description) of indexable pages: defaults in `src/lib/snippets.ts`, admin global `SEO` (`src/globals/Seo.ts`), resolved by `getSnippet`; a new page goes to `INDEXABLE_PAGES` + `PAGE_SNIPPETS`, calls `pageMetadata` and needs a migration
-- `src/lib/formatPrice.ts` - price formatting, safe for client components
-- Analytics: only `src/lib/analyticsCounter.ts` and `analyticsGoals.ts` know Yandex Metrika, `analyticsState.ts` holds what is allowed; without `NEXT_PUBLIC_YM_ID` (inlined at build, production only) or the visitor's «Принять» it does nothing. New kinds of data are sent by a function there, through `send()`, which checks consent. Goals are the `goals.*` functions (no free-text parameters); a Telegram link gets `data-telegram-place`. Webvisor is on: any new place showing what a visitor typed or uploaded (file names and attributes too) needs `ym-hide-content`, inputs also `ym-disable-keys` (leak scan in `tests/goals.spec.ts`). Banner `components/AnalyticsConsent`; bump `ANALYTICS_CONSENT_VERSION` (`src/lib/analyticsConsent.ts`) when the meaning of the banner or `/cookies` text changes; a new browser storage key goes into `/cookies` section 5
-- `src/seed/` - `pnpm seed`; fills only empty collections, never overwrites admin edits
-- `tests/*.spec.ts` + `playwright.config.ts` - Playwright e2e; `globalSetup` creates a test admin from `TEST_ADMIN_*` in `.env` and logs in once (`TEST_ADMIN_TOKEN`: parallel logins of one user break each other's Payload sessions); tests delete the orders they create. Name every test order and product with the `E2E ` prefix: `tests/cleanup.ts` deletes them (order files go with their order) at the start and end of each run, because a timed-out test never reaches its own `finally`
-- `docs/roadmap.md` - plan with checkboxes; tick items when done. `docs/YYYY-MM-DD-summary.md` - daily summaries
-- `.node-version` - Node for fnm; Payload 3.92 needs Node `^22.23.4 || >=24.22.1`
-
-## Styling
-
-Component styles live in plain CSS next to the component. Global CSS and variables go in `src/app/(site)/globals.css`; the base reset (ex-Tailwind preflight, in `@layer base`) is `src/app/(site)/reset.css`. Fonts (Neucha, Nunito) come from `next/font/google` as `--font-neucha` / `--font-nunito`. Never use `!important`.
-
-## Code quality
-
-- Components that use state, effects or event handlers must start with `"use client";`.
-- Use double quotes for strings containing apostrophes, or escape them: an unescaped apostrophe in a single-quoted string breaks the build.
-- Export components as default exports.
-- `pnpm lint` — oxlint with type-aware rules (`.oxlintrc.json`); must stay at 0 errors. Fix the code; disable a rule only with a comment explaining why.
-- Browser-only values (`localStorage`, `navigator`): no `useEffect` + `setState` after mount. For stored data create a store with `createBrowserStore` (`src/lib/browserStore.ts`) and read it with `useBrowserStore` (`src/lib/useBrowserStore.ts`); for read-once primitives use `useBrowserValue` (`src/lib/useBrowserValue.ts`).
-
-## Git workflow
-
-- `dev` is the integration branch, `master` is release. Branch off `dev`, open PRs into `dev`; never into `master` (the owner merges `dev` → `master`). Dependabot PRs also target `dev`.
-- No direct pushes to `master`, only PRs, merged with a merge commit; required checks live in `.github/rulesets/` (applied in GitHub settings). `.githooks/pre-push` runs the linter (`pnpm lint`) and the unit tests affected by the branch (`pnpm test:unit:changed`) before every branch push; don't bypass with `--no-verify`.
-- Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `feat(shop): …`, `fix: …`; Checked by commitlint in `.githooks/commit-msg` and CI.
-- Header and every body line: at most 100 characters (commitlint rejects longer ones). Write the body as a list of short points.
-- CI (`.github/workflows/ci.yml`) runs on PRs into `dev` and `master`: `typecheck-build` (`pnpm lint` + `pnpm typecheck` + `pnpm build`; never set `typescript.ignoreBuildErrors`), `commitlint`, `unit` (all Vitest) and `e2e` (all Playwright specs on a fresh Postgres service) and `image` (builds the production image and runs its smoke test, see below). The PR title is checked by `pr-title.yml`, rerun on title edits.
-- `image` job: `docker build --build-arg GIT_SHA=<sha> -t <tag> .`, then `pnpm test:image <tag> <sha>` (`scripts/smoke.js`, needs only Node and Docker; the same two commands locally, after `git lfs pull`). The smoke test is the only place where production code runs before a release: empty database, migrations, first admin, every page of `INDEXABLE_PAGES` on that empty database (200, no `undefined`/`NaN`, empty headings or broken images; server HTML only, so hide an unfilled block or give it a placeholder and check browser errors by hand), the runtime `SITE_URL` (canonical, sitemap, robots, HSTS), `/api/health` (SHA, 503 without the database), refusal to start without settings, uploads surviving a container re-create, image contents. `Dockerfile` builds the Next standalone server; `.dockerignore` is an allowlist, so add a new build input there. The Node version in `Dockerfile` must match `.node-version` (the smoke test checks it).
-- Release = merge into `master`: the same CI run, then `deploy` (needs all checks) pushes the smoke-tested image (passed as an artifact, never rebuilt) as `ghcr.io/netrodgen/ratteart:sha-<commit>` and `:latest`, calls the Coolify webhook and waits for its SHA on `SITE_URL/api/health` (`scripts/wait-release.js`, logic in `src/lib/waitForRelease.ts`). Only `deploy` has `packages: write` and the `production` Environment; `NEXT_PUBLIC_YM_ID` is a repository variable used only by the push build. Never print the webhook URL or token. PRs into `master` touching `src/migrations` get a backup warning (`backup-reminder`). Details, secrets, rollback: `docs/deploy.md` «Релиз».
-- Dependabot (`.github/dependabot.yml`) only proposes versions released at least 30 days ago; Actions are pinned to commit SHAs.
+- A schema change (collection, global, field) ships with its migration in the same PR: `pnpm payload migrate:create <name>`, review the SQL, commit all of `src/migrations/`.
+- Forward only: fix a released migration with a new one. Removing or renaming a column takes two releases (add the new one and stop using the old, then drop it), because the previous image must work with the new schema.
+- Dev pushes the schema to the local database by itself (`DB_PUSH=false` turns that off). `pnpm payload migrate` is only for a clean or migration-built database: on a pushed one it risks data loss.
 
 ## Tests
 
-- After changes run the e2e specs of the pages you touched (`pnpm test tests/prices.spec.ts`); the full `pnpm test` runs in CI.
-- Unit tests: `pnpm test:unit` (Vitest) next to the code; Playwright specs stay in `tests/`. Pure logic: `src/**/*.test.ts` (node). Canvas and image encoding: `src/**/*.browser.test.ts` (Browser Mode, Chromium + WebKit; needs `pnpm exec playwright install webkit`). Playwright's WebKit on Windows encodes WebP, unlike Safari: tests emulate the no-WebP path themselves. `pnpm test:coverage`; `pnpm test:mutation` (Stryker) mutates only files listed in `mutate` in `stryker.config.mjs`. Add a module there together with its tests. Report: `reports/mutation/index.html`.
-- Specs import `test`/`expect` from `./fixtures`, not `@playwright/test`: it hides the Next dev overlay indicator, which covers the mobile constructor toolbar and intercepts clicks.
-- Fixtures answer «Отказаться» in the analytics banner and block `mc.yandex.ru`; call `prepareAnalytics(context)` for `browser.newContext()`. `playwright.config.ts` gives its dev server a fake `NEXT_PUBLIC_YM_ID`: `tests/analytics.spec.ts` fails against an already running `pnpm dev` without it.
-- Locally run with `NO_PROXY=localhost,127.0.0.1,::1` (PowerShell: `$env:NO_PROXY = "localhost,127.0.0.1,::1"; pnpm test`). Otherwise `HTTP_PROXY` makes Playwright miss the running dev server, start a second one and fail with `EADDRINUSE` on the dev port.
-- If a test fails, fix the code, not the test. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.
+- If a test fails, fix the code. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.
+- Specs import `test` and `expect` from `./fixtures`, not `@playwright/test`. A context from `browser.newContext()` needs `prepareAnalytics(context)`.
+- Name every test order and product with the `E2E ` prefix: cleanup finds leftovers by it.
+- `tests/analytics.spec.ts` needs a dev server with the fake `NEXT_PUBLIC_YM_ID` from `playwright.config.ts`. It fails against a plain running `pnpm dev`: ask the user to stop theirs, then let Playwright start its own.
+- Canvas and image encoding tests are `*.browser.test.ts` (needs `pnpm exec playwright install webkit`); other unit tests are `*.test.ts`. Add a newly tested pure module to `mutate` in `stryker.config.mjs`.
+
+## Git
+
+- Branch off `dev` and open PRs into `dev`. Only the owner merges `dev` → `master`, and that merge is a production release. PRs are merged with a merge commit.
+- Commits and PR titles follow Conventional Commits (`feat(shop): …`). Header and body lines are at most 100 characters; the body is a list of short points.
+- Hooks format, lint and test: fix what they report instead of using `--no-verify`.
+- CI job names are required checks in `.github/rulesets/`: rename both together. Pin Actions to commit SHAs. CI logs are public: keep the deploy webhook URL and token out of them.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

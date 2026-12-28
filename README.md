@@ -78,6 +78,7 @@ docs/                план и заметки по реализации
 
 - [`AGENTS.md`](AGENTS.md) — устройство проекта и правила работы с кодом
 - [`docs/constructor.md`](docs/constructor.md) — как устроен конструктор
+- [`docs/pages.md`](docs/pages.md) — публичные страницы, SEO и Live Preview
 - [`docs/roadmap.md`](docs/roadmap.md) — план
 - [`docs/deploy.md`](docs/deploy.md) — деплой
 
