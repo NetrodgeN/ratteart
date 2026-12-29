@@ -6,6 +6,23 @@ import { requestTransaction } from "./requestTransaction";
 
 type ProductStatus = Product["status"];
 
+export class ProductTakenError extends Error {}
+
+/** Только для покупки с витрины. Бронь и заказ фиксируются в одной транзакции.
+ * После ожидания конкурирующей заявки PostgreSQL проверяет условия заново. */
+export async function reserveShopProduct(req: PayloadRequest, id: number): Promise<string> {
+  const tx = await requestTransaction(req);
+  if (!tx) throw new Error("Для бронирования чехла нужна транзакция заказа");
+  const result = await tx.execute(sql`
+    UPDATE products SET status = 'reserved', updated_at = now()
+    WHERE id = ${id} AND visible = true AND status = 'available'
+    RETURNING phone_model`);
+  if (!result.rows.length) throw new ProductTakenError();
+  const model = result.rows[0].phone_model;
+  if (typeof model !== "string") throw new Error("У чехла не указана модель телефона");
+  return model;
+}
+
 /** drizzle текущей транзакции запроса, иначе общий */
 async function database(req: PayloadRequest) {
   const adapter = req.payload.db as unknown as PostgresAdapter;

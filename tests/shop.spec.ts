@@ -1,4 +1,64 @@
-import { acceptConsents, expect, test } from "./fixtures";
+import { acceptConsents, auth, expect, test, type Page } from "./fixtures";
+
+for (const scenario of ["две одновременные заявки", "ошибка создания заказа"] as const) {
+  test(`бронь готового чехла: ${scenario}`, async ({ page, context, request }, testInfo) => {
+    const name = `E2E ${scenario} ${testInfo.project.name} ${Date.now()}`;
+    const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
+    const created = await request.post("/api/products", {
+      ...auth(),
+      data: {
+        title: name,
+        phoneModel: "iPhone E2E",
+        price: 1000,
+        visible: true,
+        status: "available",
+        photo: work.photo,
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const { id } = (await created.json()).doc;
+    const orders = `/api/orders?where[product][equals]=${id}&depth=0`;
+    const product = `/api/products/${id}`;
+    const prepare = async (tab: Page, email: string) => {
+      await tab.goto(`/order?product=${id}`);
+      await tab.getByLabel("Как тебя зовут?").fill(name);
+      await tab.getByLabel("Твоя почта").fill(email);
+      await tab.getByLabel("Твой Telegram").fill("@e2e_client");
+      await acceptConsents(tab);
+    };
+    const send = (tab: Page) => tab.getByRole("button", { name: "Отправить Соне" }).click();
+    try {
+      if (scenario === "ошибка создания заказа") {
+        // Две точки пройдут проверку формы, но Payload отклонит поле после хука бронирования.
+        await prepare(page, "e2e..test@example.com");
+        await send(page);
+        await expect(page.getByText(/Не получилось отправить заявку/)).toBeVisible();
+        expect((await (await request.get(orders, auth())).json()).totalDocs).toBe(0);
+        expect((await (await request.get(product, auth())).json()).status).toBe("available");
+      } else {
+        const tabs = [page, await context.newPage()];
+        await Promise.all(tabs.map((tab) => prepare(tab, "e2e@example.com")));
+        await Promise.all(tabs.map(send));
+        const outcomes = await Promise.all(
+          tabs.map(async (tab) => {
+            const result = tab
+              .getByRole("heading", { name: "Заявка отправлена!" })
+              .or(tab.getByText(/Этот чехол уже забронировали/));
+            await expect(result).toBeVisible();
+            return result.textContent();
+          }),
+        );
+        expect(outcomes).toContainEqual(expect.stringContaining("уже забронировали"));
+        expect(outcomes).toContainEqual(expect.stringContaining("Заявка отправлена"));
+        expect((await (await request.get(orders, auth())).json()).totalDocs).toBe(1);
+        expect((await (await request.get(product, auth())).json()).status).toBe("reserved");
+      }
+    } finally {
+      await request.delete(orders, auth());
+      await request.delete(product, auth());
+    }
+  });
+}
 
 test("покупка готового чехла: заявка с чехлом, чехол забронирован", async ({
   page,

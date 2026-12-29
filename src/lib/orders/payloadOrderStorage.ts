@@ -2,6 +2,7 @@
 import config from "@payload-config";
 import { getPayload } from "payload";
 import { CONSENT_VERSION } from "../consentVersion";
+import { ProductTakenError } from "../productStatus";
 import type { OrderStorage } from "./orderStorage";
 
 const fileData = async (file: File) => ({
@@ -15,20 +16,6 @@ export const payloadOrderStorage: OrderStorage = {
   async save({ productId, phoneModel, preview, sources, references, ...fields }) {
     const payload = await getPayload({ config });
 
-    // Покупка готового чехла: он должен быть на витрине и ещё не продан
-    let product: { id: number; phoneModel: string } | undefined;
-    if (productId !== undefined) {
-      const { docs } = await payload.find({
-        collection: "products",
-        where: { and: [{ id: { equals: productId } }, { visible: { equals: true } }] },
-        limit: 1,
-        depth: 0,
-      });
-      if (docs[0]?.status !== "available") return { status: "product_taken" };
-      product = docs[0];
-    }
-
-    let orderId: number | undefined;
     // Файлы, уже сохранённые для этой заявки: если заказ так и не создан, они никому не нужны
     const savedFiles: number[] = [];
     const saveFile = async (file: File) => {
@@ -51,11 +38,13 @@ export const payloadOrderStorage: OrderStorage = {
 
       const order = await payload.create({
         collection: "orders",
+        // Хук Orders бронирует чехол и берёт модель телефона из той же строки.
+        context: { shopPurchase: productId !== undefined },
         data: {
           status: "new",
           ...fields,
-          phoneModel: product?.phoneModel ?? phoneModel,
-          product: product?.id,
+          phoneModel,
+          product: productId,
           preview: previewDoc?.id,
           sources: sourceDocs.map((doc) => doc.id),
           references: referenceDocs.map((doc) => doc.id),
@@ -63,28 +52,17 @@ export const payloadOrderStorage: OrderStorage = {
           consentVersion: CONSENT_VERSION,
         },
       });
-      orderId = order.id;
-      // Чехол один — бронируем, чтобы его не купил кто-то ещё. Художник потом ставит «Продан» или возвращает «В наличии»
-      if (product) {
-        await payload.update({
-          collection: "products",
-          id: product.id,
-          data: { status: "reserved" },
+      return { status: "created", orderId: order.id };
+    } catch (error) {
+      // Файлы записаны до транзакции заказа, поэтому их удаляем и при отказе в брони.
+      for (const id of savedFiles) {
+        await payload.delete({ collection: "order-files", id }).catch((deleteError: unknown) => {
+          payload.logger.error({ err: deleteError }, `Не удалось удалить файл заказа ${id}`);
         });
       }
-    } catch (error) {
+      if (error instanceof ProductTakenError) return { status: "product_taken" };
       payload.logger.error({ err: error }, "Не удалось сохранить заказ");
-      // Заказа нет — убираем его файлы, иначе они висят в «Файлах заказов» без хозяина.
-      // Если заказ создан (упала только бронь чехла), файлы его: не трогаем
-      if (orderId === undefined) {
-        for (const id of savedFiles) {
-          await payload.delete({ collection: "order-files", id }).catch((deleteError: unknown) => {
-            payload.logger.error({ err: deleteError }, `Не удалось удалить файл заказа ${id}`);
-          });
-        }
-      }
       return { status: "save_failed" };
     }
-    return { status: "created", orderId };
   },
 };

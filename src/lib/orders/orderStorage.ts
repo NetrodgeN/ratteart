@@ -19,8 +19,7 @@ export type SaveOrderResult =
   | { status: "product_taken" }
   | { status: "save_failed" };
 
-/** Сохраняет файлы и заказ, для готового чехла проверяет доступность и ставит бронь.
- * Если бронь не удалась, заказ и его файлы остаются даже при save_failed. */
+/** Заказ готового чехла и его бронь сохраняются вместе или откатываются вместе. */
 export interface OrderStorage {
   save(order: ValidatedOrder): Promise<SaveOrderResult>;
 }

@@ -9,7 +9,7 @@ import { orderLevels } from "../lib/orders/orderLevels";
 import { newOrderNumber } from "../lib/orderNumber";
 import { requestTransaction } from "../lib/requestTransaction";
 import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
-import { releaseProduct, switchProductStatus } from "../lib/productStatus";
+import { releaseProduct, reserveShopProduct, switchProductStatus } from "../lib/productStatus";
 import { isLoggedIn } from "../access";
 
 export const orderStatuses = [
@@ -87,6 +87,20 @@ const releaseDeletedOrderProduct: CollectionAfterDeleteHook = async ({ doc, req 
   if (doc.status === "shipped" || doc.status === "cancelled" || doc.productWarning) return;
   const productId = relationId(doc.product);
   if (productId) await releaseProduct(req, productId, doc.id);
+};
+
+/** Только заявка с витрины ставит бронь. В админке можно завести заказ на уже занятый чехол. */
+const reserveForPurchase: CollectionBeforeChangeHook = async ({
+  data,
+  operation,
+  req,
+  context,
+}) => {
+  if (operation !== "create" || !context.shopPurchase) return data;
+  const id = relationId(data.product);
+  if (id === undefined) throw new Error("В заявке с витрины не указан чехол");
+  data.phoneModel = await reserveShopProduct(req, id);
+  return data;
 };
 
 /** Номер всегда выбирает сервер. Блокировка действует до фиксации или отката вставки. */
@@ -170,7 +184,7 @@ export const Orders: CollectionConfig = {
   },
   defaultSort: "-createdAt",
   hooks: {
-    beforeChange: [setOrderNumber, setClosedAt, syncProductWithCancel],
+    beforeChange: [reserveForPurchase, setOrderNumber, setClosedAt, syncProductWithCancel],
     afterDelete: [releaseDeletedOrderProduct, deleteOrderFiles],
   },
   access: {
