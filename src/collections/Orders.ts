@@ -5,6 +5,7 @@ import type {
   CollectionConfig,
 } from "payload";
 import { APIError } from "payload";
+import { orderLevels } from "../lib/orders/orderLevels";
 import { newOrderNumber } from "../lib/orderNumber";
 import { requestTransaction } from "../lib/requestTransaction";
 import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
@@ -19,12 +20,6 @@ export const orderStatuses = [
   { label: "Готов", value: "ready" },
   { label: "Отправлен", value: "shipped" },
   { label: "Отменён", value: "cancelled" },
-];
-
-export const orderLevels = [
-  { label: "Лёгкий", value: "easy" },
-  { label: "Средний", value: "medium" },
-  { label: "Сложный", value: "hard" },
 ];
 
 /** Через сколько суток заказ в статусе «Новый» помечается «Клиент не написал?» */
