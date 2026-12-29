@@ -1,7 +1,15 @@
-import { acceptConsents, auth, expect, test, type Page } from "./fixtures";
+import {
+  acceptConsents,
+  auth,
+  expect,
+  prepareAnalytics,
+  test,
+  type Page,
+  type Route,
+} from "./fixtures";
 
 for (const scenario of ["две одновременные заявки", "ошибка создания заказа"] as const) {
-  test(`бронь готового чехла: ${scenario}`, async ({ page, context, request }, testInfo) => {
+  test(`бронь готового чехла: ${scenario}`, async ({ page, browser, request }, testInfo) => {
     const name = `E2E ${scenario} ${testInfo.project.name} ${Date.now()}`;
     const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
     const created = await request.post("/api/products", {
@@ -36,22 +44,45 @@ for (const scenario of ["две одновременные заявки", "ош�
         expect((await (await request.get(orders, auth())).json()).totalDocs).toBe(0);
         expect((await (await request.get(product, auth())).json()).status).toBe("available");
       } else {
-        const tabs = [page, await context.newPage()];
-        await Promise.all(tabs.map((tab) => prepare(tab, "e2e@example.com")));
-        await Promise.all(tabs.map(send));
-        const outcomes = await Promise.all(
-          tabs.map(async (tab) => {
-            const result = tab
-              .getByRole("heading", { name: "Заявка отправлена!" })
-              .or(tab.getByText(/Этот чехол уже забронировали/));
-            await expect(result).toBeVisible();
-            return result.textContent();
-          }),
-        );
-        expect(outcomes).toContainEqual(expect.stringContaining("уже забронировали"));
-        expect(outcomes).toContainEqual(expect.stringContaining("Заявка отправлена"));
-        expect((await (await request.get(orders, auth())).json()).totalDocs).toBe(1);
-        expect((await (await request.get(product, auth())).json()).status).toBe("reserved");
+        // У каждого покупателя свой черновик. Успех одного не очищает поля другого.
+        const second = await browser.newContext();
+        try {
+          await prepareAnalytics(second);
+          await second.route("https://t.me/**", (route) => route.abort());
+          const tabs = [page, await second.newPage()];
+          const pending = new Map<Page, Route>();
+          await Promise.all(
+            tabs.map(async (tab, index) => {
+              await prepare(tab, `e2e${index}@example.com`);
+              await tab.route(
+                (url) => url.pathname === "/order",
+                (route) => {
+                  if (route.request().method() !== "POST") return route.continue();
+                  pending.set(tab, route);
+                },
+              );
+            }),
+          );
+          await Promise.all(tabs.map(send));
+          // Пропускаем обе заявки к серверу только после отправки обеих форм.
+          await expect.poll(() => pending.size).toBe(2);
+          await Promise.all([...pending.values()].map((route) => route.continue()));
+          const outcomes = await Promise.all(
+            tabs.map(async (tab) => {
+              const result = tab
+                .getByRole("heading", { name: "Заявка отправлена!" })
+                .or(tab.getByText(/Этот чехол уже забронировали/));
+              await expect(result).toBeVisible();
+              return result.textContent();
+            }),
+          );
+          expect(outcomes).toContainEqual(expect.stringContaining("уже забронировали"));
+          expect(outcomes).toContainEqual(expect.stringContaining("Заявка отправлена"));
+          expect((await (await request.get(orders, auth())).json()).totalDocs).toBe(1);
+          expect((await (await request.get(product, auth())).json()).status).toBe("reserved");
+        } finally {
+          await second.close();
+        }
       }
     } finally {
       await request.delete(orders, auth());
