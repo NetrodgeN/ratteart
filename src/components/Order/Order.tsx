@@ -184,26 +184,23 @@ export default function Order({
 
   /** Атрибуты, которые связывают поле с его ошибкой.
       Без role="alert": при пустой отправке иначе разом зачитывались бы все ошибки — фокус на поле читает его ошибку.
-      aria-invalid="false" явно: без него Firefox и Safari объявляют пустое required-поле неверным ещё до ввода.
-      hint — id постоянной подсказки, когда ошибки нет */
-  const errorProps = (field: OrderField, hint?: string) => ({
+      aria-invalid="false" явно: без него Firefox и Safari объявляют пустое required-поле неверным ещё до ввода */
+  const errorProps = (field: OrderField) => ({
     "aria-invalid": Boolean(fieldErrors[field]),
-    "aria-describedby": fieldErrors[field] ? `order-error-${field}` : hint,
+    "aria-describedby": fieldErrors[field] ? `order-error-${field}` : undefined,
   });
 
   /** Ошибка на верхней рамке поля — поверх неё, поэтому ничего не сдвигает. Одной строкой: тексты
       в orderValidation.ts короткие, обрезка в CSS — страховка. Лежит внутри <label>, поэтому aria-hidden:
-      иначе вошла бы в имя поля; скринридер читает её через aria-describedby. idle — что на рамке без ошибки */
-  const frameTag = (field: OrderField, idle?: ReactNode) =>
-    fieldErrors[field] ? (
+      иначе вошла бы в имя поля; скринридер читает её через aria-describedby */
+  const frameTag = (field: OrderField) =>
+    fieldErrors[field] && (
       <span
         id={`order-error-${field}`}
         className="order-tag order-field-error"
         aria-hidden="true">
         {fieldErrors[field]}
       </span>
-    ) : (
-      idle
     );
 
   /** Обязательная отметка под формой. Ошибка — в просвете над галочкой: появившись, ничего не сдвигает.
@@ -241,14 +238,14 @@ export default function Order({
           ? "Хочешь этот чехол?"
           : design
             ? "Макет готов!"
-            : "Какой чехол нарисовать?";
+            : "Заполни форму для связи.";
 
   const sentName = state.status === "success" ? state.name : undefined;
   const lead = sent ? (
     <>
       Спасибо{sentName && ", "}
-      {sentName && <span className="ym-hide-content">{sentName}</span>}! Я получила{" "}
-      {product ? "твою заявку" : "твою идею"} — сейчас продолжим в Telegram.
+      {sentName && <span className="ym-hide-content">{sentName}</span>}! Я получила твою заявку.
+      Если хочешь поскорее со мной связаться, напиши в Telegram.
     </>
   ) : productGone ? (
     <>
@@ -516,32 +513,27 @@ export default function Order({
               )}
               <div className="order-field order-wide">
                 <label>
-                  Твоя идея
+                  <span>
+                    Пожелания к рисунку <span className="order-optional">- необязательно</span>
+                  </span>
                   <span className="order-control">
                     <textarea
-                      required
                       name="idea"
                       className={MASKED}
                       maxLength={IDEA_MAX}
-                      placeholder="Герой, фон, пожелания…"
+                      placeholder="Герой, ракурс, цвет телефона…"
                       value={draft.idea}
-                      {...errorProps("idea", showCounter ? "order-idea-counter" : undefined)}
-                      onChange={(event) => {
-                        updateOrderDraft({ idea: event.target.value });
-                        clearError("idea");
-                      }}
+                      aria-describedby={showCounter ? "order-idea-counter" : undefined}
+                      onChange={(event) => updateOrderDraft({ idea: event.target.value })}
                     />
-                    {/* Счётчик — на рамке там же, где ошибка: ошибка его заменяет (она пропадает при вводе) */}
-                    {frameTag(
-                      "idea",
-                      showCounter && (
-                        <span
-                          id="order-idea-counter"
-                          className="order-tag order-counter"
-                          aria-hidden="true">
-                          {draft.idea.length} из {IDEA_MAX}
-                        </span>
-                      ),
+                    {/* Счётчик — на рамке, там же, где у других полей ошибка: у этого поля ошибок нет */}
+                    {showCounter && (
+                      <span
+                        id="order-idea-counter"
+                        className="order-tag order-counter"
+                        aria-hidden="true">
+                        {draft.idea.length} из {IDEA_MAX}
+                      </span>
                     )}
                   </span>
                 </label>
@@ -564,12 +556,17 @@ export default function Order({
           {consentBox(
             "policy",
             <>
-              Я ознакомился(-ась) с настоящим согласием и Политикой обработки персональных данных,
-              размещённой по адресу{" "}
+              Я ознакомился(-ась) с настоящим{" "}
+              <Link
+                href="/consent"
+                target="_blank">
+                Согласием на обработку персональных данных
+              </Link>{" "}
+              и{" "}
               <Link
                 href="/privacy"
                 target="_blank">
-                Политика обработки персональных данных пользователей сайта
+                Политикой обработки персональных данных пользователей сайта
               </Link>
             </>,
           )}

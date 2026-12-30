@@ -284,7 +284,8 @@ export const Orders: CollectionConfig = {
       relationTo: "products",
       admin: { description: "Заполнено, если клиент покупает готовый чехол с витрины /shop" },
     },
-    { name: "idea", label: "Идея", type: "textarea", required: true },
+    // Необязательна: в заявке на свой дизайн пожелания можно не писать
+    { name: "idea", label: "Идея", type: "textarea" },
     {
       name: "preview",
       label: "Превью макета из конструктора",

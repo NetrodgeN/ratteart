@@ -46,7 +46,7 @@ async function fillForm(page: Page, name: string) {
   await page.getByLabel("Твоя почта").fill("e2e@example.com");
   await page.getByLabel("Твой Telegram").fill("@e2e_client");
   await page.getByLabel("Модель телефона").fill("iPhone 16");
-  await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
+  await page.getByLabel("Пожелания к рисунку").fill("Тестовый заказ из Playwright");
   await acceptConsents(page);
 }
 
@@ -61,12 +61,16 @@ test("под формой две обязательные галочки со с
     await expect(checkbox).toHaveAttribute("required", "");
     await expect(checkbox).not.toBeChecked();
   }
+  const consentLink = { name: "Согласием на обработку персональных данных" };
+  const policy = form.locator("label", { hasText: "Я ознакомился(-ась)" });
+  await expect(policy.getByRole("link", consentLink)).toHaveAttribute("href", "/consent");
   await expect(
-    form.getByRole("link", { name: "Согласием на обработку персональных данных" }),
-  ).toHaveAttribute("href", "/consent");
-  await expect(
-    form.getByRole("link", { name: "Политика обработки персональных данных" }),
+    policy.getByRole("link", {
+      name: "Политикой обработки персональных данных пользователей сайта",
+    }),
   ).toHaveAttribute("href", "/privacy");
+  const consent = form.locator("label", { hasText: "Я даю согласие на обработку" });
+  await expect(consent.getByRole("link", consentLink)).toHaveAttribute("href", "/consent");
 });
 
 test("в заказе — дата согласия и редакция, которые подставил сервер", async ({

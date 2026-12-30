@@ -3,6 +3,7 @@ import * as migration_20261224_130349_order_closed_at from './20261224_130349_or
 import * as migration_20261224_130853_operator from './20261224_130853_operator';
 import * as migration_20261224_132423_order_consent_version from './20261224_132423_order_consent_version';
 import * as migration_20261224_133510_seo from './20261224_133510_seo';
+import * as migration_20261230_125030_order_idea_optional from './20261230_125030_order_idea_optional';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261224_133510_seo.up,
     down: migration_20261224_133510_seo.down,
-    name: '20261224_133510_seo'
+    name: '20261224_133510_seo',
+  },
+  {
+    up: migration_20261230_125030_order_idea_optional.up,
+    down: migration_20261230_125030_order_idea_optional.down,
+    name: '20261230_125030_order_idea_optional'
   },
 ];
