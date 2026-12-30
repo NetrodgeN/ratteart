@@ -31,6 +31,21 @@ export async function releaseProduct(req: PayloadRequest, id: number, orderId: n
 }
 
 /**
+ * Бронирует чехол для покупки с витрины, только если он виден и «В наличии», и возвращает его модель телефона.
+ * undefined — чехол скрыт, занят или его нет. Условный UPDATE держит строку до конца транзакции `req`:
+ * второй покупатель ждёт, а потом PostgreSQL проверяет условия заново. Без транзакции бронь осталась бы и без заказа
+ */
+export async function reserveShopProduct(req: PayloadRequest, id: number) {
+  const tx = await requestTransaction(req);
+  if (!tx) throw new Error("Для брони чехла нужна транзакция заказа");
+  const result = await tx.execute<{ phone_model: string }>(sql`
+        UPDATE products SET status = 'reserved', updated_at = now()
+        WHERE id = ${id} AND visible = true AND status = 'available'
+        RETURNING phone_model`);
+  return result.rows[0]?.phone_model;
+}
+
+/**
  * Меняет статус готового чехла, только если он сейчас равен `from`. Один условный UPDATE, а не
  * «найти, потом обновить» (так делает payload.update с where), чтобы две операции не забрали один чехол.
  * Идёт в транзакции запроса `req`. Хуки коллекции products при этом не вызываются.
