@@ -2,7 +2,7 @@
 
 import config from "@payload-config";
 import { headers } from "next/headers";
-import { getPayload } from "payload";
+import { getPayload, type Payload } from "payload";
 import { formText, type OrderError, parseOrderRequest, PRODUCT_TAKEN } from "@/lib/orderRequest";
 import { placeOrder } from "@/lib/placeOrder";
 import { rateLimit } from "@/lib/rateLimit";
@@ -40,7 +40,16 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   const parsed = parseOrderRequest(formData);
   if (!parsed.ok) return { status: "error", ...parsed.error };
 
-  const placed = await placeOrder(await getPayload({ config }), parsed.value);
+  let payload: Payload;
+  try {
+    payload = await getPayload({ config });
+  } catch (error) {
+    // Без ответа форма решила бы, что пропал интернет. Логгера Payload здесь ещё нет
+    console.error("Не удалось подключиться к базе для заказа", error);
+    return { status: "error", ...SAVE_FAILED };
+  }
+
+  const placed = await placeOrder(payload, parsed.value);
   if (placed.ok) return { status: "success", orderId: placed.orderId };
   return {
     status: "error",

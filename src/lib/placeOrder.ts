@@ -8,7 +8,7 @@ import {
 } from "payload";
 import { CONSENT_VERSION } from "./consentVersion";
 import type { OrderRequest } from "./orderRequest";
-import { switchProductStatus } from "./productStatus";
+import { reserveShopProduct } from "./productStatus";
 
 /**
  * Сохраняет заявку: файлы, бронь готового чехла и заказ. Либо есть и заказ, и бронь, либо нет ни того, ни другого:
@@ -88,18 +88,7 @@ export async function placeOrder(payload: Payload, request: OrderRequest): Promi
   }
 }
 
-/**
- * Бронирует чехол для заказа. Условный UPDATE держит строку до конца транзакции: второй покупатель ждёт
- * и видит уже забронированный чехол. undefined — чехол скрыт, занят или его нет
- */
 async function reserveProduct(req: PayloadRequest, id: number) {
-  const { docs } = await req.payload.find({
-    collection: "products",
-    where: { and: [{ id: { equals: id } }, { visible: { equals: true } }] },
-    limit: 1,
-    depth: 0,
-    req,
-  });
-  if (!docs[0] || !(await switchProductStatus(req, id, "available", "reserved"))) return undefined;
-  return { product: id, phoneModel: docs[0].phoneModel };
+  const phoneModel = await reserveShopProduct(req, id);
+  return phoneModel === undefined ? undefined : { product: id, phoneModel };
 }
