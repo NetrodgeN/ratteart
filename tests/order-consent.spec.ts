@@ -1,4 +1,6 @@
 import { acceptConsents, auth, expect, test, type APIRequestContext, type Page } from "./fixtures";
+import { CONSENT_VERSION } from "../src/lib/consentVersion";
+import { formatLegalDate } from "../src/lib/formatLegalDate";
 
 /* Согласие на обработку в заказе: страница с текстом, галочка под формой и отметка в самом заказе */
 
@@ -6,7 +8,7 @@ test("страница согласия называет редакцию и в�
   await page.goto("/consent");
   const consent = page.locator("article");
 
-  await expect(consent).toContainText("Редакция от 24 декабря 2026 года");
+  await expect(consent).toContainText(`Редакция от ${formatLegalDate(CONSENT_VERSION)}`);
   await expect(consent.getByRole("link", { name: /\/privacy$/ })).toHaveAttribute(
     "href",
     "/privacy",
@@ -24,9 +26,6 @@ test("политика ведёт на согласие", async ({ page }) => {
 });
 
 /** Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов */
-/** Редакция, действующая сейчас: записана здесь отдельно от кода, чтобы тест мог с ним разойтись */
-const VERSION = "2026-12-24";
-
 type Order = { id: number; consentAt: string; consentVersion?: string | null; status: string };
 
 const findOrder = async (request: APIRequestContext, name: string): Promise<Order | undefined> =>
@@ -94,7 +93,7 @@ test("в заказе — дата согласия и редакция, кот�
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
     const order = await findOrder(request, name);
-    expect(order?.consentVersion).toBe(VERSION);
+    expect(order?.consentVersion).toBe(CONSENT_VERSION);
     expect(Date.parse(order!.consentAt)).toBeGreaterThanOrEqual(before - 1000);
   } finally {
     await removeOrder(request, name);
@@ -180,12 +179,12 @@ test.describe("отметка о согласии в заказе", () => {
       });
       expect(response.ok()).toBe(true);
       const saved = await findOrder(request, name);
-      expect(saved?.consentVersion).toBe(VERSION);
+      expect(saved?.consentVersion).toBe(CONSENT_VERSION);
       expect(saved?.consentAt).toBe(order.consentAt);
 
       await openInAdmin(page, baseURL!, order.id);
       const version = page.getByLabel("Редакция согласия");
-      await expect(version).toHaveValue(VERSION);
+      await expect(version).toHaveValue(CONSENT_VERSION);
       await expect(version).not.toBeEditable();
       // Подпись даты у Payload не связана с полем ввода — ищем по id поля
       const date = page.locator("#field-consentAt input");
