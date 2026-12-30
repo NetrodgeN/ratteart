@@ -1,4 +1,6 @@
 import { acceptConsents, auth, expect, test, type APIRequestContext, type Page } from "./fixtures";
+import { CONSENT_VERSION } from "../src/lib/consentVersion";
+import { formatLegalDate } from "../src/lib/formatLegalDate";
 
 /* Согласие на обработку в заказе: страница с текстом, галочка под формой и отметка в самом заказе */
 
@@ -6,7 +8,7 @@ test("страница согласия называет редакцию и в�
   await page.goto("/consent");
   const consent = page.locator("article");
 
-  await expect(consent).toContainText("Редакция от 24 декабря 2026 года");
+  await expect(consent).toContainText(`Редакция от ${formatLegalDate(CONSENT_VERSION)}`);
   await expect(consent.getByRole("link", { name: /\/privacy$/ })).toHaveAttribute(
     "href",
     "/privacy",
@@ -24,9 +26,6 @@ test("политика ведёт на согласие", async ({ page }) => {
 });
 
 /** Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов */
-/** Редакция, действующая сейчас: записана здесь отдельно от кода, чтобы тест мог с ним разойтись */
-const VERSION = "2026-12-24";
-
 type Order = { id: number; consentAt: string; consentVersion?: string | null; status: string };
 
 const findOrder = async (request: APIRequestContext, name: string): Promise<Order | undefined> =>
@@ -47,7 +46,7 @@ async function fillForm(page: Page, name: string) {
   await page.getByLabel("Твоя почта").fill("e2e@example.com");
   await page.getByLabel("Твой Telegram").fill("@e2e_client");
   await page.getByLabel("Модель телефона").fill("iPhone 16");
-  await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
+  await page.getByLabel("Пожелания к рисунку").fill("Тестовый заказ из Playwright");
   await acceptConsents(page);
 }
 
@@ -62,12 +61,16 @@ test("под формой две обязательные галочки со с
     await expect(checkbox).toHaveAttribute("required", "");
     await expect(checkbox).not.toBeChecked();
   }
+  const consentLink = { name: "Согласием на обработку персональных данных" };
+  const policy = form.locator("label", { hasText: "Я ознакомился(-ась)" });
+  await expect(policy.getByRole("link", consentLink)).toHaveAttribute("href", "/consent");
   await expect(
-    form.getByRole("link", { name: "Согласием на обработку персональных данных" }),
-  ).toHaveAttribute("href", "/consent");
-  await expect(
-    form.getByRole("link", { name: "Политика обработки персональных данных" }),
+    policy.getByRole("link", {
+      name: "Политикой обработки персональных данных пользователей сайта",
+    }),
   ).toHaveAttribute("href", "/privacy");
+  const consent = form.locator("label", { hasText: "Я даю согласие на обработку" });
+  await expect(consent.getByRole("link", consentLink)).toHaveAttribute("href", "/consent");
 });
 
 test("в заказе — дата согласия и редакция, которые подставил сервер", async ({
@@ -90,7 +93,7 @@ test("в заказе — дата согласия и редакция, кот�
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
     const order = await findOrder(request, name);
-    expect(order?.consentVersion).toBe(VERSION);
+    expect(order?.consentVersion).toBe(CONSENT_VERSION);
     expect(Date.parse(order!.consentAt)).toBeGreaterThanOrEqual(before - 1000);
   } finally {
     await removeOrder(request, name);
@@ -176,12 +179,12 @@ test.describe("отметка о согласии в заказе", () => {
       });
       expect(response.ok()).toBe(true);
       const saved = await findOrder(request, name);
-      expect(saved?.consentVersion).toBe(VERSION);
+      expect(saved?.consentVersion).toBe(CONSENT_VERSION);
       expect(saved?.consentAt).toBe(order.consentAt);
 
       await openInAdmin(page, baseURL!, order.id);
       const version = page.getByLabel("Редакция согласия");
-      await expect(version).toHaveValue(VERSION);
+      await expect(version).toHaveValue(CONSENT_VERSION);
       await expect(version).not.toBeEditable();
       // Подпись даты у Payload не связана с полем ввода — ищем по id поля
       const date = page.locator("#field-consentAt input");

@@ -17,7 +17,8 @@
 
 .order h1 {
   margin: 0 0 20px;
-  font-size: clamp(44px, 5.6vw, 76px);
+  /* Не больше 72px: крупнее «Заполни форму» не влезает в колонку, и заголовок ломается на три строки */
+  font-size: clamp(44px, 5.6vw, 72px);
   line-height: 1;
 }
 

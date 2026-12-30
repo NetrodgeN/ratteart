@@ -33,7 +33,6 @@ describe("validateOrder", () => {
       email: "Без почты я не смогу ответить",
       telegram: "Оставь ник в Telegram",
       phoneModel: "Напиши модель телефона",
-      idea: "Расскажи пару слов об идее",
       policy: "Отметь, что прочитал(а) документы",
       consent: "Поставь галочку согласия",
     });
@@ -41,13 +40,16 @@ describe("validateOrder", () => {
 
   it("поля из одних пробелов считаются пустыми", () => {
     const errors = validateOrder(
-      form({ ...valid, name: "   ", email: " \t ", telegram: " @ ", phoneModel: "  ", idea: "\n" }),
+      form({ ...valid, name: "   ", email: " \t ", telegram: " @ ", phoneModel: "  " }),
     );
     expect(errors.name).toBe("Напиши, как к тебе обращаться");
     expect(errors.telegram).toBe("Оставь ник в Telegram");
     expect(errors.phoneModel).toBe("Напиши модель телефона");
     expect(errors.email).toBe("Без почты я не смогу ответить");
-    expect(errors.idea).toBe("Расскажи пару слов об идее");
+  });
+
+  it.each(["", "\n"])("свой дизайн без пожеланий (%j) — без ошибок", (idea) => {
+    expect(validateOrder(form({ ...valid, idea }))).toEqual({});
   });
 
   it("пробелы вокруг почты не мешают проверке", () => {
@@ -79,16 +81,16 @@ describe("validateOrder", () => {
     );
   });
 
-  it("при покупке готового чехла своё сообщение о пустом комментарии", () => {
-    expect(validateOrder(form({ ...valid, idea: "", product: "7" })).idea).toBe(
+  it.each(["", "\n"])("при покупке готового чехла комментарий обязателен (%j)", (idea) => {
+    expect(validateOrder(form({ ...valid, idea, product: "7" })).idea).toBe(
       "Напиши пару слов к покупке",
     );
   });
 
   it("product из одних пробелов — это не покупка", () => {
-    expect(validateOrder(form({ ...valid, idea: "", product: "  " })).idea).toBe(
-      "Расскажи пару слов об идее",
-    );
+    expect(validateOrder(form({ ...valid, idea: "", phoneModel: "", product: "  " }))).toEqual({
+      phoneModel: "Напиши модель телефона",
+    });
   });
 
   it.each(["a@b.c", "first.last@mail.example.ru", "anya+cases@yandex.ru"])(

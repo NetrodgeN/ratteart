@@ -1,3 +1,23 @@
 .portfolio-page {
   padding-top: 24px;
 }
+
+.portfolio-channel {
+  margin-top: var(--space-section);
+  text-align: center;
+}
+
+.portfolio-channel h2 {
+  max-width: 26ch;
+  margin: 0 auto 14px;
+  font: 400 clamp(34px, 4.6vw, 60px) / 1.05 var(--sketch);
+  text-wrap: balance;
+}
+
+.portfolio-channel p {
+  max-width: 52ch;
+  margin: 0 auto 32px;
+  color: var(--muted);
+  font: 500 18px / 1.6 var(--body);
+  text-wrap: pretty;
+}

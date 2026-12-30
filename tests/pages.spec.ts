@@ -1,5 +1,14 @@
 import { expect, test } from "./fixtures";
 
+test("портфолио и подвал ведут в канал мастерской", async ({ page }) => {
+  await page.goto("/portfolio");
+  for (const name of ["Открыть Telegram-канал", "Telegram-канал"]) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://t.me/RatteArtCases");
+  }
+});
+
 const pages: { path: string; title?: string }[] = [
   { path: "/", title: "Приветствую тебя в мастерской шуршуна-рисовальщика!" },
   { path: "/portfolio", title: "Портфолио" },
