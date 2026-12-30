@@ -1,4 +1,11 @@
-import { type APIRequestContext, expect, type Page, test, prepareAnalytics } from "./fixtures";
+import {
+  acceptConsents,
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+  prepareAnalytics,
+} from "./fixtures";
 
 // 1×1 красный пиксель — картинка «клиента» в макете
 const PIXEL =
@@ -43,7 +50,7 @@ async function fillForm(page: Page, name: string) {
   await page.getByLabel("Твой Telegram").fill("@e2e_client");
   await page.getByLabel("Модель телефона").fill("iPhone 16");
   await page.getByLabel("Уровень сложности").selectOption("medium");
-  await page.getByLabel("Твоя идея").fill("Тестовый заказ из Playwright");
+  await page.getByLabel("Пожелания к рисунку").fill("Тестовый заказ из Playwright");
 }
 
 test("заявка с макетом из конструктора попадает в админку", async ({
@@ -62,7 +69,7 @@ test("заявка с макетом из конструктора попада�
   await expect(page.getByText("Макет из конструктора")).toBeVisible();
 
   await fillForm(page, name);
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 
@@ -86,10 +93,6 @@ test("заявка с макетом из конструктора попада�
   const href = new URL((await telegram.getAttribute("href"))!);
   expect(href.origin + href.pathname).toBe("https://t.me/Sopunka");
   expect(href.searchParams.get("text")).toContain(`№${order.id}`);
-  // Через 2 секунды сайт сам открывает ту же личку с номером заказа
-  await expect
-    .poll(() => page.evaluate(() => (window as { __telegramOpened?: string }).__telegramOpened))
-    .toBe(href.toString());
   expect(order.consentAt).toBeTruthy();
   expect(order.preview?.mimeType).toBe("image/png");
   expect(order.sources).toHaveLength(1);
@@ -112,12 +115,13 @@ test("без согласия заявка не отправляется", async
   const name = `E2E no-consent ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/order");
   await fillForm(page, name);
-  const consent = page.getByLabel(/Я согласен\(на\) на обработку/);
+  const consent = page.getByLabel(/Я даю согласие на обработку/);
+  await page.getByLabel(/Я ознакомился\(-ась\)/).check();
   // До отправки поле не объявляется неверным, хотя оно required и пустое
   await expect(consent).toHaveAttribute("aria-invalid", "false");
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
-  await expect(page.getByRole("heading", { name: "Какой чехол нарисовать?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Заполни форму для связи." })).toBeVisible();
   // Ошибка видна текстом, а не только цветом обводки
   await expect(page.getByText("Поставь галочку согласия")).toBeVisible();
   await expect(consent).toHaveAttribute("aria-invalid", "true");
@@ -132,7 +136,7 @@ test("заявка с опечаткой в почте не отправляет
   await fillForm(page, name);
   const email = page.getByLabel("Твоя почта");
   await email.fill("e2e@example");
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
 
   await expect(page.getByText("Похоже, в почте опечатка")).toBeVisible();
@@ -177,7 +181,7 @@ const storedReferences = (page: Page) =>
   );
 
 async function submit(page: Page) {
-  await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+  await acceptConsents(page);
   await page.getByRole("button", { name: "Отправить Соне" }).click();
   await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 }
@@ -280,15 +284,13 @@ test("одновременные заявки: каждая сохраняетс
     sources.map(async (source) => {
       const context = await browser.newContext();
       await prepareAnalytics(context);
-      // После заявки сайт открывает Telegram — в тесте туда не ходим
-      await context.route("https://t.me/**", (route) => route.abort());
       const client = await context.newPage();
       const name = `E2E parallel ${testInfo.project.name} ${source} ${stamp}`;
       await client.goto("/order");
       await attach(client, `public/portfolio/${source}.jpg`);
       await expect(references(client).getByRole("listitem")).toHaveCount(1);
       await fillForm(client, name);
-      await client.getByLabel(/Я согласен\(на\) на обработку/).check();
+      await acceptConsents(client);
       return { context, page: client, name, sent: await storedReference(client) };
     }),
   );
@@ -434,21 +436,23 @@ test("текст формы и референсы переживают пере�
     await expect(page.getByLabel("Твоя почта")).toHaveValue("e2e@example.com");
     await expect(page.getByLabel("Модель телефона")).toHaveValue("iPhone 16");
     await expect(page.getByLabel("Уровень сложности")).toHaveValue("medium");
-    await expect(page.getByLabel("Твоя идея")).toHaveValue("Тестовый заказ из Playwright");
+    await expect(page.getByLabel("Пожелания к рисунку")).toHaveValue(
+      "Тестовый заказ из Playwright",
+    );
     await expect(references(page).getByRole("listitem")).toHaveCount(2);
   };
   try {
     await page.goto("/order");
     await fillForm(page, name);
     await attach(page, WORKS.slice(0, 2));
-    await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+    await acceptConsents(page);
     await expectDraft();
     await expect.poll(() => storedReferences(page)).toBe(2);
 
     await page.reload();
     await expectDraft();
     // Согласие дают заново при каждой отправке
-    await expect(page.getByLabel(/Я согласен\(на\) на обработку/)).not.toBeChecked();
+    await expect(page.getByLabel(/Я даю согласие на обработку/)).not.toBeChecked();
 
     // «Примерить»: в конструкторе одна картинка — первый референс, приветствия нет; она остаётся и после обновления
     await references(page).getByRole("button", { name: "примерить в конструкторе" }).click();
@@ -468,7 +472,7 @@ test("текст формы и референсы переживают пере�
     // Новая заявка после обновления страницы — пустая форма, а конструктор — пустой
     await page.reload();
     await expect(page.getByLabel("Как тебя зовут?")).toHaveValue("");
-    await expect(page.getByLabel("Твоя идея")).toHaveValue("");
+    await expect(page.getByLabel("Пожелания к рисунку")).toHaveValue("");
     await expect(references(page).getByRole("listitem")).toHaveCount(0);
     await page.goto("/constructor");
     await expect(page.locator(".constructor-preview input[type=file]")).toBeAttached();

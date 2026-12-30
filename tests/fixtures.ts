@@ -63,19 +63,6 @@ export const test = base.extend<{ analyticsAnswer: ConsentAnswer | null }>({
   // provide, а не привычное use: иначе линтер принимает его за React-хук (rules-of-hooks)
   context: async ({ context, analyticsAnswer }, provide) => {
     await prepareAnalytics(context, analyticsAnswer);
-    /* После заявки сайт сам открывает Telegram в новой вкладке (OrderHandoff). Перехватываем: лишних вкладок
-       и запросов к t.me нет, а ссылку можно проверить в window.__telegramOpened. Возвращаем подобие вкладки —
-       иначе сайт решит, что браузер её заблокировал */
-    await context.addInitScript(() => {
-      const open = window.open.bind(window);
-      window.open = (url, ...rest) => {
-        if (String(url).startsWith("https://t.me/")) {
-          Object.assign(window, { __telegramOpened: String(url) });
-          return { opener: null } as unknown as Window;
-        }
-        return open(url, ...rest);
-      };
-    });
     await context.addInitScript(() => {
       const hide = () => {
         const style = document.createElement("style");
@@ -88,3 +75,9 @@ export const test = base.extend<{ analyticsAnswer: ConsentAnswer | null }>({
     await provide(context);
   },
 });
+
+/** Обе обязательные отметки под формой заказа */
+export async function acceptConsents(page: Page) {
+  await page.getByLabel(/Я ознакомился\(-ась\)/).check();
+  await page.getByLabel(/Я даю согласие на обработку/).check();
+}

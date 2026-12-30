@@ -2,14 +2,14 @@ import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import { sql } from "@payloadcms/db-postgres/drizzle";
 import type { PayloadRequest } from "payload";
 import type { Product } from "@/payload-types";
+import { requestTransaction } from "./requestTransaction";
 
 type ProductStatus = Product["status"];
 
 /** drizzle текущей транзакции запроса, иначе общий */
 async function database(req: PayloadRequest) {
   const adapter = req.payload.db as unknown as PostgresAdapter;
-  const transactionID = req.transactionID ? await req.transactionID : undefined;
-  return (transactionID !== undefined && adapter.sessions[transactionID]?.db) || adapter.drizzle;
+  return (await requestTransaction(req)) ?? adapter.drizzle;
 }
 
 /**
@@ -28,6 +28,21 @@ export async function releaseProduct(req: PayloadRequest, id: number, orderId: n
             WHERE orders.product_id = ${id} AND orders.id <> ${orderId} AND orders.status <> 'cancelled')
         RETURNING id`);
   return result.rows.length > 0;
+}
+
+/**
+ * Бронирует чехол для покупки с витрины, только если он виден и «В наличии», и возвращает его модель телефона.
+ * undefined — чехол скрыт, занят или его нет. Условный UPDATE держит строку до конца транзакции `req`:
+ * второй покупатель ждёт, а потом PostgreSQL проверяет условия заново. Без транзакции бронь осталась бы и без заказа
+ */
+export async function reserveShopProduct(req: PayloadRequest, id: number) {
+  const tx = await requestTransaction(req);
+  if (!tx) throw new Error("Для брони чехла нужна транзакция заказа");
+  const result = await tx.execute<{ phone_model: string }>(sql`
+        UPDATE products SET status = 'reserved', updated_at = now()
+        WHERE id = ${id} AND visible = true AND status = 'available'
+        RETURNING phone_model`);
+  return result.rows[0]?.phone_model;
 }
 
 /**

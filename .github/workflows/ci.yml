@@ -147,6 +147,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # DATABASE_URL и TEST_ADMIN_* для локальной базы подходят и для базы сервиса
       - run: cp .env.example .env
+      # Своя база «chehole_test» на том же сервере (vitest.integration.config.ts), e2e она не мешает
+      - run: pnpm test:integration
       # Проекты desktop и mobile в playwright.config.ts — оба на Chromium
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm payload migrate

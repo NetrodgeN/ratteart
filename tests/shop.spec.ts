@@ -1,4 +1,86 @@
-import { expect, test } from "./fixtures";
+import {
+  acceptConsents,
+  auth as adminAuth,
+  expect,
+  type Page,
+  prepareAnalytics,
+  type Route,
+  test,
+} from "./fixtures";
+
+test("два покупателя одновременно заказывают один чехол: заказ получает только один", async ({
+  page,
+  browser,
+  request,
+}, testInfo) => {
+  const name = `E2E два покупателя ${testInfo.project.name} ${Date.now()}`;
+  const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
+  const created = await request.post("/api/products", {
+    ...adminAuth(),
+    data: {
+      title: name,
+      phoneModel: "iPhone E2E",
+      price: 1000,
+      visible: true,
+      status: "available",
+      photo: work.photo,
+    },
+  });
+  expect(created.ok()).toBe(true);
+  const { id } = (await created.json()).doc;
+  const orders = `/api/orders?where[product][equals]=${id}&depth=0`;
+  const product = `/api/products/${id}`;
+  // У каждого покупателя свой черновик: успех одного не очищает поля другого
+  const second = await browser.newContext();
+
+  try {
+    await prepareAnalytics(second);
+    await second.route("https://t.me/**", (route) => route.abort());
+    const tabs = [page, await second.newPage()];
+    const pending = new Map<Page, Route>();
+    await Promise.all(
+      tabs.map(async (tab, index) => {
+        await tab.goto(`/order?product=${id}`);
+        await tab.getByLabel("Как тебя зовут?").fill(name);
+        await tab.getByLabel("Твоя почта").fill(`e2e${index}@example.com`);
+        await tab.getByLabel("Твой Telegram").fill("@e2e_client");
+        await acceptConsents(tab);
+        await tab.route(
+          (url) => url.pathname === "/order",
+          (route) => {
+            if (route.request().method() !== "POST") return route.continue();
+            pending.set(tab, route);
+          },
+        );
+      }),
+    );
+    await Promise.all(
+      tabs.map((tab) => tab.getByRole("button", { name: "Отправить Соне" }).click()),
+    );
+    // Пропускаем заявки к серверу, только когда отправлены обе формы. Саму блокировку в базе
+    // проверяет placeOrder.integration.test.ts: здесь сервер может выполнить заявки и по очереди
+    await expect.poll(() => pending.size).toBe(2);
+    await Promise.all([...pending.values()].map((route) => route.continue()));
+
+    const outcomes = await Promise.all(
+      tabs.map(async (tab) => {
+        const result = tab
+          .getByRole("heading", { name: "Заявка отправлена!" })
+          .or(tab.getByText(/Этот чехол уже забронировали/));
+        await expect(result).toBeVisible();
+        return result.textContent();
+      }),
+    );
+    expect(outcomes).toContainEqual(expect.stringContaining("Заявка отправлена"));
+    expect(outcomes).toContainEqual(expect.stringContaining("уже забронировали"));
+    expect((await (await request.get(orders, adminAuth())).json()).totalDocs).toBe(1);
+    expect((await (await request.get(product, adminAuth())).json()).status).toBe("reserved");
+  } finally {
+    await second.close();
+    await request.delete(orders, adminAuth());
+    await request.delete(product, adminAuth());
+  }
+});
 
 test("покупка готового чехла: заявка с чехлом, чехол забронирован", async ({
   page,
@@ -54,7 +136,7 @@ test("покупка готового чехла: заявка с чехлом, 
     await page.getByLabel("Как тебя зовут?").fill(name);
     await page.getByLabel("Твоя почта").fill("e2e@example.com");
     await page.getByLabel("Твой Telegram").fill("@e2e_client");
-    await page.getByLabel(/Я согласен\(на\) на обработку/).check();
+    await acceptConsents(page);
     await page.getByRole("button", { name: "Отправить Соне" }).click();
     await expect(page.getByRole("heading", { name: "Заявка отправлена!" })).toBeVisible();
 

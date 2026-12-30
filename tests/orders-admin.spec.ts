@@ -54,6 +54,27 @@ async function createProduct(request: APIRequestContext, status: string) {
 const productStatus = async (request: APIRequestContext, id: number) =>
   (await (await request.get(`/api/products/${id}?depth=0`, auth())).json()).status as string;
 
+test("REST игнорирует переданный id заказа и отзыва", async ({ request }) => {
+  const id = 1_000_000_000;
+  const order = await createOrder(request, { id });
+  try {
+    expect(String(order.id)).toMatch(/^[1-9]\d{5}$/);
+    const response = await request.post("/api/reviews", {
+      ...auth(),
+      data: { id, name: "E2E отзыв", text: "тест", score: 5, published: false },
+    });
+    expect(response.ok()).toBe(true);
+    const review = (await response.json()).doc;
+    try {
+      expect(review.id).not.toBe(id);
+    } finally {
+      await request.delete(`/api/reviews/${review.id}`, auth());
+    }
+  } finally {
+    await request.delete(`/api/orders/${order.id}`, auth());
+  }
+});
+
 test("подсказка «Клиент не написал?» только у нового заказа старше трёх суток", async ({
   request,
 }) => {

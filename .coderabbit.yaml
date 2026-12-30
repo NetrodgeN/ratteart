@@ -2,6 +2,12 @@
 language: ru-RU
 reviews:
   profile: chill
+  pre_merge_checks:
+    # Заголовок проверяет .github/workflows/pr-title.yml
+    title:
+      mode: "off"
+    description:
+      mode: "off"
   auto_review:
     enabled: true
     base_branches:

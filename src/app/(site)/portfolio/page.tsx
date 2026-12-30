@@ -1,6 +1,8 @@
+import Button from "@/components/Button/Button";
 import Hero from "@/components/Hero/Hero";
 import LivePreviewRefresh from "@/components/LivePreviewRefresh/LivePreviewRefresh";
 import PortfolioMosaic from "@/components/PortfolioMosaic/PortfolioMosaic";
+import { TELEGRAM_CHANNEL_URL } from "@/lib/contacts";
 import { getPortfolio, getPortfolioPages, isPreview } from "@/lib/content";
 import pageMetadata from "@/lib/pageMetadata";
 import "./portfolio.css";
@@ -32,6 +34,19 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/portfo
           />
         </section>
       )}
+      <section className="portfolio-channel">
+        <h2>Хочешь заглянуть за кулисы мастерской?</h2>
+        <p>
+          В Telegram я показываю, как расписываю чехлы, делюсь новыми работами и рассказываю
+          о&nbsp;жизни шуршуна-рисовальщика :)
+        </p>
+        <Button
+          size="lg"
+          href={TELEGRAM_CHANNEL_URL}
+          target="_blank">
+          Открыть Telegram-канал
+        </Button>
+      </section>
     </>
   );
 }
