@@ -2,7 +2,7 @@
 # Проверяет его scripts/smoke.js. Картинки в public/ лежат в Git LFS: перед сборкой нужен git lfs pull.
 # Секреты и настройки в образ не входят: DATABASE_URL, PAYLOAD_SECRET, SITE_URL задаются при запуске.
 # Версия Node — из .node-version (расхождение ловит smoke-тест)
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=24.24.0
 
 FROM node:${NODE_VERSION}-alpine AS build
 WORKDIR /app
