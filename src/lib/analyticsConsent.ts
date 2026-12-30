@@ -3,9 +3,9 @@
 
 /** Версия текста баннера и /cookies, с которым согласился посетитель. Поменялся смысл текста
     (что собираем, кто обрабатывает, зачем) — увеличь: у всех спросим заново */
-export const ANALYTICS_CONSENT_VERSION = 1;
+export const ANALYTICS_CONSENT_VERSION = 2;
 /** Дата редакции /cookies. Меняешь текст — меняй и дату */
-export const COOKIES_DATE = "2026-12-24";
+export const COOKIES_DATE = "2026-12-30";
 
 export type ConsentAnswer = "accepted" | "declined";
 export type Consent = { answer: ConsentAnswer; date: string; version: number };
