@@ -29,7 +29,7 @@ Details live in comments at the top of each module: read them before changing it
 - `src/instrumentation-node.ts` — production start: settings, migrations, first admin
 - `src/components/<Name>/` — component with its own CSS; `/ui-kit` shows the shared ones
 - `src/lib/` — logic without UI; `content.ts` is the server-only source of site content
-- `src/app/(site)/order/actions.ts` — `submitOrder`, the public Server Action behind `/order`
+- `src/app/(site)/order/actions.ts` — `submitOrder`, the public Server Action behind `/order`: `src/lib/orderRequest.ts` parses the form, `src/lib/placeOrder.ts` saves the order
 - `tests/` — Playwright e2e; unit tests sit next to the code
 
 ## Code
@@ -61,6 +61,7 @@ Details live in comments at the top of each module: read them before changing it
 - Specs import `test` and `expect` from `./fixtures`, not `@playwright/test`. A context from `browser.newContext()` needs `prepareAnalytics(context)`.
 - Name every test order and product with the `E2E ` prefix: cleanup finds leftovers by it.
 - `tests/analytics.spec.ts` needs a dev server with the fake `NEXT_PUBLIC_YM_ID` from `playwright.config.ts`. It fails against a plain running `pnpm dev`: ask the user to stop theirs, then let Playwright start its own.
+- Code whose point is the database (transactions, locks) is tested in `*.integration.test.ts`: `pnpm test:integration` runs them against PostgreSQL in a separate `<database>_test`, which it wipes first.
 - Canvas and image encoding tests are `*.browser.test.ts` (needs `pnpm exec playwright install webkit`); other unit tests are `*.test.ts`. Add a newly tested pure module to `mutate` in `stryker.config.mjs`.
 
 ## Git
