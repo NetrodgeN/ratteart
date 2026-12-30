@@ -171,7 +171,7 @@ export interface Order {
    * Заполнено, если клиент покупает готовый чехол с витрины /shop
    */
   product?: (number | null) | Product;
-  idea: string;
+  idea?: string | null;
   preview?: (number | null) | OrderFile;
   sources?: (number | OrderFile)[] | null;
   references?: (number | OrderFile)[] | null;

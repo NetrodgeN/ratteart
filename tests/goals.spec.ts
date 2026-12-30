@@ -59,7 +59,7 @@ async function fillOrder(page: Page, name: string) {
   await page.getByLabel("Твоя почта").fill("secret@example.com");
   await page.getByLabel("Твой Telegram").fill("@secret_nick");
   await page.getByLabel("Модель телефона").fill("Секретфон 16");
-  await page.getByLabel("Твоя идея").fill("Секретидея для росписи");
+  await page.getByLabel("Пожелания к рисунку").fill("Секретидея для росписи");
 }
 
 const submit = (page: Page) => page.getByRole("button", { name: "Отправить Соне" });
@@ -102,12 +102,10 @@ test("заказ: начало один раз, ошибка с кодом пр�
   // Имя в «Спасибо, …!» берётся из формы
   expect(await leaks(page, ["E2E", "Секрет"])).toEqual([]);
 
-  // Сайт сам открывает Telegram — это тоже переход
-  await expect
-    .poll(async () => (await goals(page)).slice(3), { timeout: 10_000 })
-    .toEqual([["telegram_click", { place: "handoff" }]]);
   await page.getByRole("link", { name: "Написать мне в Telegram" }).click();
-  await expect.poll(async () => (await goals(page)).slice(3)).toHaveLength(2);
+  await expect
+    .poll(async () => (await goals(page)).slice(3))
+    .toEqual([["telegram_click", { place: "handoff" }]]);
 
   expect(JSON.stringify(await page.evaluate(() => window.__ym))).not.toMatch(/secret|Секрет/);
 });
