@@ -170,8 +170,8 @@ test.each([
 
 test("заказ не сохранился — бронь снята", async () => {
   const product = await createProduct();
-  // Пустую идею коллекция не примет: ошибка возникает уже после брони
-  expect(await placeOrder(payload, { ...ready(product), idea: "" })).toEqual({
+  // Пустое имя коллекция не примет: ошибка возникает уже после брони
+  expect(await placeOrder(payload, { ...ready(product), name: "" })).toEqual({
     ok: false,
     reason: "save_failed",
   });
@@ -199,7 +199,7 @@ test("свой дизайн: макет, картинки и референсы 
 });
 
 test("заказ не сохранился — его файлов нет ни в базе, ни на диске", async () => {
-  expect(await placeOrder(payload, { ...custom(), idea: "" })).toEqual({
+  expect(await placeOrder(payload, { ...custom(), name: "" })).toEqual({
     ok: false,
     reason: "save_failed",
   });
