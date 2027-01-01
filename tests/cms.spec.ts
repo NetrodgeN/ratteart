@@ -458,3 +458,21 @@ test("работа для отзыва выбирается по фото и н�
     await request.delete(`/api/portfolio/${work}`, auth());
   }
 });
+
+test("«Стартовые лайки» не показаны при создании работы, но есть при правке", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
+  await page
+    .context()
+    .addCookies([{ name: "payload-token", value: process.env.TEST_ADMIN_TOKEN!, url: baseURL! }]);
+  await page.goto(`/admin/collections/portfolio/${work}`);
+  await expect(page.getByLabel("Стартовые лайки")).toBeVisible();
+  await page.goto("/admin/collections/portfolio/create");
+  await expect(page.getByLabel("Название")).toBeVisible();
+  await expect(page.getByLabel("Стартовые лайки")).toHaveCount(0);
+});

@@ -43,6 +43,8 @@ export const Portfolio: CollectionConfig = {
       defaultValue: 0,
       min: 0,
       admin: {
+        // У новой работы лайков нет (defaultValue), поле нужно только для правки готовой
+        condition: (_data, _siblingData, { operation }) => operation !== "create",
         description: "Пока нет общего счётчика, сайт показывает это число плюс лайк посетителя",
       },
     },
