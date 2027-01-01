@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { PortfolioItem } from "@/lib/content";
 import { asset } from "@/lib/asset";
+import { type Crop, cropStyle } from "@/lib/crop";
 import "./PortfolioPhoto.css";
 
 /** Фото работы. Заполняет родителя целиком — размер и пропорции задаёт контейнер.
@@ -8,11 +9,14 @@ import "./PortfolioPhoto.css";
     элемент экрана (LCP). priority — одному фото на страницу, иначе приоритет теряет смысл */
 export default function PortfolioPhoto({
   item,
+  crop,
   sizes,
   eager = false,
   priority = false,
 }: {
   item: PortfolioItem;
+  /** Кадр из админки; без него фото обрезано по центру */
+  crop?: Crop;
   sizes: string;
   eager?: boolean;
   priority?: boolean;
@@ -26,6 +30,7 @@ export default function PortfolioPhoto({
       loading={eager || priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       className="portfolio-photo"
+      style={crop && cropStyle(crop)}
     />
   );
 }

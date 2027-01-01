@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, test } from "./fixtures";
+import { type APIRequestContext, type Page, expect, test } from "./fixtures";
 
 // Тесты меняют одни и те же globals: параллельно черновик одного попадал бы в публикацию другого.
 // Временные работы портфолио — тоже здесь: без страниц мозаики они видны на /portfolio и сбили бы счёт карточек
@@ -269,6 +269,147 @@ for (const { slug, path, cards, draft } of mosaicPages) {
     }
   });
 }
+
+/* Блоки мозаики. Черновик собирает тест, после него публикуем исходные данные — это убирает черновик */
+const withPortfolioDraft = async (
+  { page, request, baseURL }: { page: Page; request: APIRequestContext; baseURL?: string },
+  draft: (works: number[]) => unknown[],
+  check: () => Promise<void>,
+) => {
+  const url = "/api/globals/portfolio-page";
+  const original = (await (await request.get(`${url}?depth=0`, auth())).json()) as Record<
+    string,
+    unknown
+  >;
+  const { docs } = (await (await request.get("/api/portfolio?limit=5&depth=0")).json()) as {
+    docs: { id: number }[];
+  };
+  try {
+    const saved = await request.post(`${url}?draft=true`, {
+      ...auth(),
+      data: { pages: draft(docs.map((work) => work.id)) },
+    });
+    expect(saved.ok()).toBe(true);
+    await page
+      .context()
+      .addCookies([
+        { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: baseURL! },
+      ]);
+    await check();
+  } finally {
+    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
+    await request.post(url, { ...auth(), data });
+  }
+};
+
+test("блоки портфолио: пропорции ячеек, отражение и кадр на сайте", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  // Оба прогона сразу затирали бы черновики друг друга
+  test.skip(isMobile, "достаточно одного прогона");
+  await withPortfolioDraft(
+    { page, request, baseURL },
+    ([a, b, c, d]) => [
+      {
+        blocks: [
+          { tiles: { layout: "squares", slot1: a, crop1: { x: 10, y: 20, zoom: 2 }, slot2: b } },
+          { tiles: { layout: "landscape-portrait", mirrored: true, slot1: c, slot2: d } },
+        ],
+      },
+    ],
+    async () => {
+      await page.goto("/portfolio?preview");
+      const tiles = page.locator(".portfolio-page .portfolio-card");
+      await expect(tiles).toHaveCount(4);
+      const box = async (index: number) => (await tiles.nth(index).boundingBox())!;
+      const [square, , landscape, portrait] = [await box(0), 0, await box(2), await box(3)];
+      expect(square.width / square.height).toBeCloseTo(1, 1);
+      expect(landscape.width / landscape.height).toBeCloseTo(4 / 3, 1);
+      expect(portrait.width / portrait.height).toBeCloseTo(2 / 3, 1);
+      // Отражён: горизонтальная ячейка справа
+      expect(landscape.x).toBeGreaterThan(portrait.x);
+
+      await expect(tiles.nth(0).locator("img")).toHaveCSS("object-position", "10% 20%");
+      await expect(tiles.nth(0).locator("img")).toHaveCSS("scale", "2");
+      await expect(tiles.nth(1).locator("img")).toHaveCSS("object-position", "50% 50%");
+    },
+  );
+});
+
+test("админка: раскладка, кадр, перестановка и запрет повторов в портфолио", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  await withPortfolioDraft(
+    { page, request, baseURL },
+    ([a, b, c]) => [
+      { blocks: [{ tiles: { layout: "squares", slot1: a, slot2: b, slot3: c } }] },
+      { blocks: [{ tiles: { layout: "wide" } }] },
+    ],
+    async () => {
+      await page.goto("/admin/globals/portfolio-page");
+      const blocks = page.locator(".mosaic-field");
+      const first = blocks.nth(0);
+      const cell = (number: number) =>
+        first.getByRole("button", { name: new RegExp(`^Ячейка ${number}: `) });
+      await expect(first.locator("img")).toHaveCount(3);
+      const name = async (number: number) => (await cell(number).getAttribute("aria-label"))!;
+      const title = async (number: number) => (await name(number)).replace(/^Ячейка \d: /, "");
+      const [one, two] = [await title(1), await title(2)];
+
+      // Работы меняются местами перетаскиванием
+      await cell(1).dragTo(cell(2));
+      await expect(cell(1)).toHaveAccessibleName(`Ячейка 1: ${two}`);
+      await expect(cell(2)).toHaveAccessibleName(`Ячейка 2: ${one}`);
+
+      // Кадр: сдвиг и масштаб попадают в превью ячейки
+      await first.getByRole("button", { name: "Кадр ячейки 1" }).click();
+      const editor = page.locator(".crop-editor");
+      await editor.getByRole("slider").fill("2");
+      const frame = (await editor.locator(".crop-editor-frame").boundingBox())!;
+      await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + frame.width / 2 + 2000, frame.y + frame.height / 2);
+      await page.mouse.up();
+      await editor.getByRole("button", { name: "Готово" }).click();
+      await expect(editor).toHaveCount(0);
+      await expect(first.locator("img").first()).toHaveCSS("scale", "2");
+      await expect(first.locator("img").first()).toHaveCSS("object-position", /^0% /);
+
+      // Занятая работа недоступна на другой странице, свободная выбирается
+      await blocks.nth(1).getByRole("button", { name: "Ячейка 1: выбрать работу" }).click();
+      const options = page.locator(".work-picker-option");
+      await expect(options.filter({ hasText: "Уже на странице 1" })).toHaveCount(3);
+      await expect(options.filter({ hasText: "Уже на странице 1" }).first()).toBeDisabled();
+      await page.locator(".work-picker-option:enabled").first().click();
+      await expect(blocks.nth(1).locator("img")).toHaveCount(1);
+
+      // Меньше ячеек, чем работ: сначала вопрос
+      await first.getByRole("radio", { name: "Две горизонтальные" }).click();
+      await page.getByRole("button", { name: "Сменить", exact: true }).click();
+      await expect(first.locator("img")).toHaveCount(2);
+      await expect(first.getByRole("radio", { name: "Две горизонтальные" })).toBeChecked();
+
+      // Автосохранение донесло блоки до черновика
+      await expect
+        .poll(async () => {
+          const response = await request.get(
+            "/api/globals/portfolio-page?draft=true&depth=0",
+            auth(),
+          );
+          const { pages } = await response.json();
+          return [pages[0].blocks[0].tiles.layout, typeof pages[1].blocks[0].tiles.slot1];
+        })
+        .toEqual(["landscapes", "number"]);
+    },
+  );
+});
 
 test("Live Preview в админке: правка «Цен» и откат к опубликованному", async ({
   page,

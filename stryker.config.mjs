@@ -22,6 +22,8 @@ export default {
     "src/lib/formatPrice.ts",
     "src/lib/zoomView.ts",
     "src/lib/mosaic.ts",
+    "src/lib/mosaicBlocks.ts",
+    "src/lib/crop.ts",
     "src/lib/swipe.ts",
     "src/lib/flash.ts",
     "src/lib/productOrder.ts",

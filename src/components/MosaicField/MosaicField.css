@@ -1,18 +1,21 @@
-/* Поле-мозаика в админке: блоки как на сайте (раскладки — MOSAIC_LAYOUTS в src/lib/mosaic.ts,
-   сетка — как в WorksMosaic.css) */
+/* Поле-мозаика в админке: сетка — из blockGrid (src/lib/mosaicBlocks.ts), как на сайте */
 .mosaic-field-grid {
   display: grid;
-  grid-template-columns: 6fr 6fr 5fr;
-  grid-template-rows: 4fr 1fr 0 5fr;
   gap: 8px;
   max-width: 600px;
-  aspect-ratio: 17 / 15;
+  margin-top: 12px;
+}
+.mosaic-field .layout-picker {
   margin-top: 12px;
 }
 .mosaic-field-slot {
   position: relative;
   min-width: 0;
   min-height: 0;
+}
+.mosaic-field-slot--over {
+  outline: 3px solid var(--theme-success-500);
+  outline-offset: 2px;
 }
 .mosaic-field-cell {
   position: relative;
@@ -68,21 +71,43 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.mosaic-field-crop,
 .mosaic-field-clear {
   position: absolute;
   top: 6px;
-  right: 6px;
-  width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
+.mosaic-field-clear {
+  right: 6px;
+  width: 24px;
+  font-size: 16px;
+}
+/* Иконка, а не слово: в узкой ячейке слово закрыло бы номер или середину, по которой меняют работу */
+.mosaic-field-crop {
+  right: 34px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+}
+.mosaic-field-crop:hover,
 .mosaic-field-clear:hover {
   background: rgba(0, 0, 0, 0.85);
+}
+.mosaic-field-repeated {
+  position: absolute;
+  top: 36px;
+  left: 6px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--theme-error-500);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
 }

@@ -1,6 +1,6 @@
-/* Мозаика работ: блоки по 5 ячеек на сетке 3×4 (колонки 6fr 6fr 5fr, ряды 4fr 1fr 0 5fr),
-   у каждой ячейки своя grid-area. Общая для сайта (WorksMosaic) и админки (MosaicField),
-   чтобы раскладка совпадала. Без зависимостей от Payload — модуль попадает и в клиентский код */
+/* Раскладка «Мозаика»: блок из 5 ячеек на сетке 3×4 (колонки 6fr 6fr 5fr, ряды 4fr 1fr 0 5fr),
+   у каждой ячейки своя grid-area. Остальные раскладки и сборка блоков — src/lib/mosaicBlocks.ts.
+   Без зависимостей от Payload — модуль попадает и в клиентский код */
 
 /** Раскладки блока: слева сверху широкая 2:1, под ней две вертикальные 2:3,
     справа узкая колонка из двух вертикальных 2:3 */
@@ -10,20 +10,18 @@ export const MOSAIC_LAYOUTS = {
 
 export type MosaicLayout = keyof typeof MOSAIC_LAYOUTS;
 
-/** Колонки сетки в fr — те же, что grid-template-columns в WorksMosaic.css */
-const MOSAIC_COLUMNS = [6, 6, 5];
-const MOSAIC_COLUMNS_TOTAL = MOSAIC_COLUMNS.reduce((sum, fr) => sum + fr, 0);
+/** Колонки «Мозаики» в fr */
+export const MOSAIC_COLUMNS: readonly number[] = [6, 6, 5];
 /** Ширина мозаики: 100vw минус поля страницы, на широком экране — не больше 1120px */
 const MOSAIC_MAX_WIDTH = 1120;
 
 /** sizes для фото в ячейке: её доля ширины мозаики (по колонкам из grid-area «ряд / колонка / ряд / колонка»).
     Иначе браузер качает каждое фото под самую широкую ячейку — на телефоне в 3–8 раз больше нужного.
-    Округление вверх: не меньше настоящей ширины */
-export function mosaicTileSizes(area: string): string {
+    zoom — масштаб кадра: увеличенному фото нужен файл крупнее. Округление вверх: не меньше настоящей ширины */
+export function mosaicTileSizes(area: string, columns = MOSAIC_COLUMNS, zoom = 1): string {
+  const sum = (widths: readonly number[]) => widths.reduce((total, fr) => total + fr, 0);
   const [, columnStart, , columnEnd] = area.split("/").map(Number);
-  const share =
-    MOSAIC_COLUMNS.slice(columnStart - 1, columnEnd - 1).reduce((sum, fr) => sum + fr, 0)
-    / MOSAIC_COLUMNS_TOTAL;
+  const share = (sum(columns.slice(columnStart - 1, columnEnd - 1)) / sum(columns)) * zoom;
   return `(max-width: 1180px) ${Math.ceil(share * 100)}vw, ${Math.ceil(share * MOSAIC_MAX_WIDTH)}px`;
 }
 
@@ -33,7 +31,7 @@ export const MOSAIC_BLOCK_SIZE = 5;
 /** Главная: один блок */
 export const HOME_MOSAIC: MosaicLayout[] = ["a"];
 
-/** Страница портфолио: два блока один под другим — 10 работ */
+/** Страница портфолио до блоков: 10 ячеек скрытого поля works (src/globals/PortfolioPage.ts) */
 export const PORTFOLIO_MOSAIC: MosaicLayout[] = ["a", "a"];
 
 /** Имена полей ячеек в Payload: slot1 … slotN */

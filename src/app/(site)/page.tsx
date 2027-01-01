@@ -12,7 +12,7 @@ import Reviews from "@/components/Reviews/Reviews";
 import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import { TELEGRAM_USERNAME } from "@/lib/contacts";
 import { getFaq, getPortfolio, getPrices, getReviews, getShowcase, isPreview } from "@/lib/content";
-import { HOME_MOSAIC, numberCells } from "@/lib/mosaic";
+import { numberBlocks } from "@/lib/mosaicBlocks";
 import pageMetadata from "@/lib/pageMetadata";
 import "./home.css";
 
@@ -84,14 +84,14 @@ const WAYS = [
 export default async function Home({ searchParams }: PageProps<"/">) {
   // Превью из админки показывает черновик «Главной»; цены и остальное — опубликованные
   const preview = await isPreview(searchParams);
-  const [portfolio, showcaseSlots, reviews, { levels }, faq] = await Promise.all([
+  const [portfolio, showcaseBlocks, reviews, { levels }, faq] = await Promise.all([
     getPortfolio(1),
     getShowcase(preview),
     getReviews(),
     getPrices(),
     getFaq(),
   ]);
-  const showcase = numberCells(showcaseSlots);
+  const showcase = numberBlocks(showcaseBlocks);
   return (
     <>
       {preview && <LivePreviewRefresh />}
@@ -156,10 +156,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </Link>
               </div>
               <PortfolioViewer items={showcase.items}>
-                <WorksMosaic
-                  cells={showcase.cells}
-                  layouts={HOME_MOSAIC}
-                />
+                <WorksMosaic blocks={showcase.blocks} />
               </PortfolioViewer>
             </section>
           )}
