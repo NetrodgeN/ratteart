@@ -4,30 +4,34 @@ import { useState } from "react";
 import PortfolioViewer from "@/components/PortfolioViewer/PortfolioViewer";
 import WorksMosaic from "@/components/WorksMosaic/WorksMosaic";
 import type { PortfolioItem } from "@/lib/content";
-import { PORTFOLIO_MOSAIC, mosaicSlots, numberCells } from "@/lib/mosaic";
+import { type MosaicBlock, numberBlocks } from "@/lib/mosaicBlocks";
 import "./PortfolioMosaic.css";
-
-/** Ячеек на одной странице */
-const PAGE_SIZE = mosaicSlots(PORTFOLIO_MOSAIC).length;
 
 /** Портфолио: страницы мозаики из админки, листаются точками. Просмотр листает работы всех страниц */
 export default function PortfolioMosaic({
   pages,
   openWork,
 }: {
-  pages: (PortfolioItem | null)[][];
+  pages: MosaicBlock<PortfolioItem>[][];
   /** Работа из ссылки /portfolio?work=<id> — открыть сразу. Если её нет в мозаике, она всё равно
       откроется в просмотре */
   openWork?: PortfolioItem;
 }) {
-  // Ячейки всех страниц подряд: номера в просмотре сквозные
-  const { cells, items } = numberCells(pages.flatMap((page) => fillPage(page)));
+  // Блоки всех страниц подряд: номера в просмотре сквозные
+  const { blocks, items } = numberBlocks(pages.flat());
+  /** Номер первого блока каждой страницы */
+  const starts = pages.map((_, index) => pages.slice(0, index).flat().length);
   const foundAt = openWork ? items.findIndex((item) => item.id === openWork.id) : -1;
   const viewerItems = openWork && foundAt < 0 ? [...items, openWork] : items;
   const initialOpen = !openWork ? undefined : foundAt >= 0 ? foundAt : items.length;
-  const initialCell = foundAt >= 0 ? cells.findIndex((cell) => cell?.index === foundAt) : -1;
+  const initialBlock = blocks.findIndex(({ cells }) =>
+    cells.some((cell) => cell?.index === foundAt),
+  );
 
-  const [selected, setPage] = useState(initialCell >= 0 ? Math.floor(initialCell / PAGE_SIZE) : 0);
+  // Последняя страница, которая начинается не позже этого блока; блока нет (−1) — первая
+  const initialPage = starts.filter((start) => start <= initialBlock).length - 1;
+
+  const [selected, setPage] = useState(Math.max(initialPage, 0));
   // Страниц могло стать меньше: превью из админки перечитывает страницу (router.refresh), а выбор
   // остаётся прежним. Тогда показываем последнюю; если страница на месте, выбор сохраняется
   const page = Math.min(selected, Math.max(pages.length - 1, 0));
@@ -37,8 +41,7 @@ export default function PortfolioMosaic({
       items={viewerItems}
       initialOpen={initialOpen}>
       <WorksMosaic
-        cells={cells.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)}
-        layouts={PORTFOLIO_MOSAIC}
+        blocks={blocks.slice(starts[page], starts[page + 1])}
         eager={page === 0}
       />
 
@@ -63,7 +66,3 @@ export default function PortfolioMosaic({
     </PortfolioViewer>
   );
 }
-
-/** Страница ровно из PAGE_SIZE ячеек: последняя страница из портфолио по порядку бывает короче */
-const fillPage = (page: (PortfolioItem | null)[]) =>
-  Array.from({ length: PAGE_SIZE }, (_, index) => page[index] ?? null);

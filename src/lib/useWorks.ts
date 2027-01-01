@@ -6,14 +6,24 @@ import { asset } from "@/lib/asset";
 import type { Media, Portfolio } from "@/payload-types";
 
 /** Работа портфолио в виде, нужном выбору работы в админке */
-export type Work = { id: number; title: string; src: string };
+export type Work = {
+  id: number;
+  title: string;
+  src: string;
+  /** Пропорции фото (ширина / высота) */
+  ratio: number;
+};
 
-const toWork = (doc: Portfolio): Work => ({
-  id: doc.id,
-  title: doc.title,
+const toWork = (doc: Portfolio): Work => {
   // Фото могли удалить из медиафайлов — тогда photo: null
-  src: doc.photo && typeof doc.photo === "object" ? ((doc.photo as Media).url ?? "") : "",
-});
+  const photo = doc.photo && typeof doc.photo === "object" ? (doc.photo as Media) : null;
+  return {
+    id: doc.id,
+    title: doc.title,
+    src: photo?.url ?? "",
+    ratio: photo?.width && photo.height ? photo.width / photo.height : 4 / 5,
+  };
+};
 
 /** Работы портфолио из REST API админки, в порядке из админки. works: null — ещё грузятся;
     failed — запрос не удался (например, истекла сессия), это не то же, что пустое портфолио */

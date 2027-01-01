@@ -1,0 +1,62 @@
+/* Выбор раскладки блока в админке */
+.layout-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.layout-picker legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.layout-picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.layout-picker-option {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 76px;
+  min-height: 72px;
+  padding: 6px;
+  border: 2px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  cursor: pointer;
+}
+.layout-picker-option:hover {
+  border-color: var(--theme-elevation-400);
+}
+.layout-picker-option:has(:checked) {
+  border-color: var(--theme-success-500);
+}
+.layout-picker-option:has(:focus-visible) {
+  outline: 2px solid var(--theme-elevation-800);
+  outline-offset: 2px;
+}
+/* Переключатель поверх схемы: невидим, но доступен с клавиатуры */
+.layout-picker-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.layout-picker-scheme {
+  display: grid;
+  gap: 2px;
+}
+.layout-picker-scheme span {
+  min-width: 0;
+  min-height: 0;
+  background: var(--theme-elevation-400);
+}
+.layout-picker-mirror {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  cursor: pointer;
+}
