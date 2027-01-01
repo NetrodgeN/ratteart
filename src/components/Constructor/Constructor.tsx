@@ -432,8 +432,9 @@ export default function Constructor({
     }
   };
 
-  const cameraLock = (
+  const cameraLock = (inSheet: boolean) => (
     <CameraLock
+      inSheet={inSheet}
       locked={cameraLocked}
       onChange={toggleCameraLock}
     />
@@ -454,8 +455,9 @@ export default function Constructor({
       onChange={changeCamera}
     />
   );
-  const flashToggle = (
+  const flashToggle = (inSheet: boolean) => (
     <FlashToggle
+      inSheet={inSheet}
       on={Boolean(flash)}
       disabled={cameraLocked}
       onChange={toggleFlash}
@@ -741,8 +743,10 @@ export default function Constructor({
             summary={cameraSummary}>
             {cameraShapePicker}
             <div className="constructor-ranges">{cameraSizeFields}</div>
-            {cameraLock}
-            {flashToggle}
+            <div className="constructor-toggles">
+              {flashToggle(false)}
+              {cameraLock(false)}
+            </div>
             {flashSizeField && <div className="constructor-ranges">{flashSizeField}</div>}
           </PanelSection>
 
@@ -790,9 +794,9 @@ export default function Constructor({
               {flashSizeField}
             </>
           }>
-          {cameraLock}
+          {cameraLock(true)}
           {cameraShapePicker}
-          {flashToggle}
+          {flashToggle(true)}
         </BottomSheet>
         <BottomSheet
           title="Масштаб"

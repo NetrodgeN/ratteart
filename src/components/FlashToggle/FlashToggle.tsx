@@ -1,33 +1,42 @@
 "use client";
 
-import Button from "@/components/Button/Button";
-import Icon from "@/components/Icon/Icon";
+import HintToggle from "@/components/HintToggle/HintToggle";
 import "./FlashToggle.css";
+
+const LOCKED_HINT = "Сначала открепи вырез";
+const popupHints = {
+  on: "Убрать вырез под вспышку",
+  off: "Добавить вырез, если вспышка отдельно от камеры",
+};
+const sheetHints = {
+  on: "Перетащи её на чехле, куда нужно",
+  off: "Если вспышка у телефона отдельно от камеры",
+};
 
 /** Переключатель выреза под вспышку: есть или нет. disabled — вырезы закреплены булавкой */
 export default function FlashToggle({
   on,
   disabled = false,
+  inSheet = false,
   onChange,
 }: {
   on: boolean;
   disabled?: boolean;
+  /** Шторка на телефоне: текст стоит рядом с кнопкой и поясняет состояние.
+      Без него — всплывающая подсказка: что сделает нажатие */
+  inSheet?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
     <div className="flash-toggle">
-      <Button
-        color={on ? "ink" : "line"}
-        size="sm"
-        iconStart={<Icon name="flash" />}
-        aria-pressed={on}
+      <HintToggle
+        icon="flash"
+        label="Вспышка"
+        hint={disabled ? LOCKED_HINT : (inSheet ? sheetHints : popupHints)[on ? "on" : "off"]}
+        pressed={on}
         disabled={disabled}
-        onClick={() => onChange(!on)}>
-        Вспышка
-      </Button>
-      <span className="flash-toggle-hint">
-        {on ? "Перетащи её на чехле, куда нужно" : "Если вспышка у телефона отдельно от камеры"}
-      </span>
+        onChange={onChange}
+      />
     </div>
   );
 }
