@@ -47,7 +47,10 @@ export const Reviews: CollectionConfig = {
       label: "Работа из портфолио",
       type: "relationship",
       relationTo: "portfolio",
-      admin: { description: "Её фото показывается рядом с отзывом" },
+      admin: {
+        description: "Её фото показывается рядом с отзывом",
+        components: { Field: "/components/WorkField/WorkField" },
+      },
     },
     {
       /* Стартовые отзывы из сида — заглушки. Выдавать их за настоящие нельзя (PRODUCT.md),
