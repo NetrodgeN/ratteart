@@ -163,10 +163,15 @@ export function cameraPreset(shape: CameraShape, phone: PhoneSize): Camera {
   }
 }
 
-/** Пределы размеров выреза: ширина — до ширины телефона, высота — до половины его высоты */
-export const cameraLimits = (phone: PhoneSize) => ({
+/** Отступ выреза от края чехла, мм: рамка и бортик выреза. Плато прилегает к рамке вплотную,
+    его бортик лежит на ней */
+const cameraInset = (shape: CameraShape, phone: PhoneSize) =>
+  frameOf(phone) + (shape === "plateau" ? 0 : CUTOUT_RIM);
+
+/** Пределы размеров выреза: ширина — между боковыми рамками, высота — до половины высоты телефона */
+export const cameraLimits = (phone: PhoneSize, shape: CameraShape) => ({
   min: 5,
-  maxWidth: phone.width,
+  maxWidth: phone.width - cameraInset(shape, phone) * 2,
   maxHeight: phone.height / 2,
 });
 
@@ -183,19 +188,35 @@ export function resizeCamera(camera: Camera, size: { width?: number; height?: nu
   };
 }
 
-/** Не даём вырезу выйти за пределы чехла и допустимых размеров */
+/** Не даём вырезу выйти за допустимые размеры и на рамку чехла: он остаётся внутри скруглённого
+    внутреннего контура рамки (как вспышка в clampFlash), в том числе в углах */
 export function clampCamera(camera: Camera, phone: PhoneSize): Camera {
-  const limits = cameraLimits(phone);
+  const limits = cameraLimits(phone, camera.shape);
+  const inset = cameraInset(camera.shape, phone);
   const width = Math.min(Math.max(camera.width, limits.min), limits.maxWidth);
   const height = Math.min(Math.max(camera.height, limits.min), limits.maxHeight);
-  return {
-    ...camera,
-    width,
-    height,
-    x: Math.min(Math.max(camera.x, 0), phone.width - width),
-    y: Math.min(Math.max(camera.y, 0), phone.height - height),
-    radius: Math.min(Math.max(camera.radius, 0), Math.min(width, height) / 2),
-  };
+  const radius = Math.min(Math.max(camera.radius, 0), Math.min(width, height) / 2);
+  let x = Math.min(Math.max(camera.x, inset), phone.width - inset - width);
+  let y = Math.min(Math.max(camera.y, inset), phone.height - inset - height);
+
+  // Угол выреза острее угла контура — торчал бы за дугу. Центр скругления выреза должен быть
+  // не дальше reach от центра дуги контура. Проверяем один угол — ближайший к углу чехла
+  const reach = phone.radius - inset - radius;
+  const fromAxisX = x + width / 2 - phone.width / 2;
+  const fromAxisY = y + height / 2 - phone.height / 2;
+  // Насколько центр скругления выреза зашёл за центр дуги в сторону угла чехла
+  const dx = Math.abs(fromAxisX) + width / 2 - phone.width / 2 + inset + reach;
+  const dy = Math.abs(fromAxisY) + height / 2 - phone.height / 2 + inset + reach;
+  const distance = Math.hypot(dx, dy);
+  if (reach > 0 && dx > 0 && dy > 0 && distance > reach) {
+    // По горизонтали — не дальше оси чехла: широкому вырезу там мешает уже соседний угол,
+    // остаток добираем по вертикали
+    const shiftX = Math.min(dx * (1 - reach / distance), Math.abs(fromAxisX));
+    const shiftY = dy - Math.sqrt(Math.max(reach ** 2 - (dx - shiftX) ** 2, 0));
+    x -= Math.sign(fromAxisX) * shiftX;
+    y -= Math.sign(fromAxisY) * shiftY;
+  }
+  return { ...camera, width, height, x, y, radius };
 }
 
 /** Картинка, заполняющая чехол целиком (как object-fit: cover), по центру и без поворота */

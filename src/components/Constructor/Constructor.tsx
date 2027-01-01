@@ -196,7 +196,7 @@ export default function Constructor({
   /* --- Шаг 1: вырез под камеру --- */
 
   const chooseCameraShape = (shape: CameraShape) => {
-    commit({ ...design, camera: cameraPreset(shape, phone) });
+    commit({ ...design, camera: clampCamera(cameraPreset(shape, phone), phone) });
   };
 
   /** Живое изменение с ползунка; шаг для «Отменить» запоминает onStart */
