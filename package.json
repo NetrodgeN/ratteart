@@ -41,12 +41,12 @@
     "payload": "3.94.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@playwright/test": "1.65.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "1.65.2",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^26.6.11",
@@ -55,9 +55,9 @@
     "@vitest/browser-playwright": "5.0.5",
     "@vitest/coverage-v8": "5.0.5",
     "oxfmt": "^0.81.0",
-    "oxlint": "^1.94.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "typescript": "^7.0.2",
     "vitest": "5.0.5"
   }
