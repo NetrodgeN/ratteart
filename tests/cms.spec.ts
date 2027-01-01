@@ -328,6 +328,21 @@ test("контент недоступен для изменения без вх�
   expect((await request.post("/api/portfolio", { data: { title: "взлом" } })).status()).toBe(403);
 });
 
+/** Отдельный пользователь с ролью «Художник»: у тестового админа прав больше */
+async function createArtist(request: APIRequestContext) {
+  const email = `e2e-artist-${Date.now()}-${test.info().workerIndex}@chehole.test`;
+  const password = `E2e-${Date.now()}-artist`;
+  const created = await request.post("/api/users", {
+    ...auth(),
+    data: { email, password, role: "artist" },
+  });
+  expect(created.ok()).toBe(true);
+  const id = (await created.json()).doc.id as number;
+  const login = await request.post("/api/users/login", { data: { email, password } });
+  expect(login.ok()).toBe(true);
+  return { id, token: (await login.json()).token as string };
+}
+
 async function createWork(request: APIRequestContext, title: string) {
   const sample = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
   const response = await request.post("/api/portfolio", {
@@ -338,6 +353,54 @@ async function createWork(request: APIRequestContext, title: string) {
   expect(response.ok()).toBe(true);
   return (await response.json()).doc.id as number;
 }
+
+test("художник удаляет несколько работ из списка, отзыв остаётся без работы", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const mark = `E2E удаление ${Date.now()}`;
+  const artist = await createArtist(request);
+  const ids: number[] = [];
+  let review: number | undefined;
+  try {
+    for (const n of [1, 2]) ids.push(await createWork(request, `${mark} ${n}`));
+    const created = await request.post("/api/reviews", {
+      ...auth(),
+      data: { name: mark, text: "тест", score: 5, published: false, work: ids[0] },
+    });
+    expect(created.ok()).toBe(true);
+    review = (await created.json()).doc.id as number;
+
+    await page
+      .context()
+      .addCookies([{ name: "payload-token", value: artist.token, url: baseURL! }]);
+    await page.goto(`/admin/collections/portfolio?search=${encodeURIComponent(mark)}`);
+    const rows = page.getByRole("row", { name: new RegExp(mark) });
+    await expect(rows).toHaveCount(2);
+    // До гидрации админки клик может не сработать — повторяем
+    const remove = page.getByRole("button", { name: "Удалить", exact: true });
+    await expect(async () => {
+      for (const row of await rows.all()) await row.getByRole("checkbox").check({ timeout: 1000 });
+      await expect(remove).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await remove.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();
+    await expect(rows).toHaveCount(0);
+
+    for (const id of ids) {
+      expect((await request.get(`/api/portfolio/${id}`, auth())).status()).toBe(404);
+    }
+    const left = await request.get(`/api/reviews/${review}?depth=0`, auth());
+    expect((await left.json()).work ?? null).toBeNull();
+  } finally {
+    if (review) await request.delete(`/api/reviews/${review}`, auth());
+    for (const id of ids) await request.delete(`/api/portfolio/${id}`, auth());
+    await request.delete(`/api/users/${artist.id}`, auth());
+  }
+});
 
 test("работа для отзыва выбирается по фото и названию", async ({
   page,
