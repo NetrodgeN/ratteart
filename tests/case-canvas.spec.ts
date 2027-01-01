@@ -316,7 +316,7 @@ test.describe("холст чехла мышью", () => {
     expect(snapped).toBeGreaterThan(90);
   });
 
-  test("вырез под камеру перетаскивается и не выходит за край чехла", async ({ page }) => {
+  test("вырез под камеру перетаскивается и не заходит на рамку чехла", async ({ page }) => {
     await openWithDesign(page, small);
     const { pxPerMm } = await screen(page);
     const hit = page.locator(".camera-hit");
@@ -339,10 +339,11 @@ test.describe("холст чехла мышью", () => {
 
     const now = await center(page, ".camera-hit");
     await drag(page, now, { x: now.x - 400, y: now.y - 400 });
-    // Вырез упирается в край: область захвата шире выреза на бортик
+    // Вырез упирается в рамку: до края чехла остаются рамка 3 мм и бортик выреза 1.2 мм
+    const inset = phone.frame + 1.2;
     const clamped = await readCamera();
-    expect(clamped.x).toBeCloseTo(before.x - camera.x, 1);
-    expect(clamped.y).toBeCloseTo(before.y - camera.y, 1);
+    expect(clamped.x).toBeCloseTo(before.x - camera.x + inset, 1);
+    expect(clamped.y).toBeCloseTo(before.y - camera.y + inset, 1);
   });
 
   test("вспышка, удалённая клавишей Delete посреди перетаскивания, не возвращается", async ({

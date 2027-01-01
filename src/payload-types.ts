@@ -255,7 +255,7 @@ export interface OrderFile {
   focalY?: number | null;
 }
 /**
- * Порядок работ на сайте такой же, как здесь: перетащите строку, чтобы поменять.
+ * Порядок работ на сайте такой же, как здесь: перетащите строку, чтобы поменять. Чтобы удалить работы, отметьте их галочками и нажмите «Удалить»: они пропадут и из мозаик, и из отзывов.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "portfolio".
@@ -635,14 +635,59 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Home {
   id: number;
   /**
-   * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте останется пустой.
+   * Нажмите на ячейку и выберите работу из портфолио. Чтобы поменять работы местами, перетащите одну на другую. Кнопка «Кадр» (рамка в углу ячейки) двигает и увеличивает фото. Пустая ячейка на сайте останется пустой.
    */
   showcase?: {
     slot1?: (number | null) | Portfolio;
+    crop1?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     slot2?: (number | null) | Portfolio;
+    crop2?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     slot3?: (number | null) | Portfolio;
+    crop3?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     slot4?: (number | null) | Portfolio;
+    crop4?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
     slot5?: (number | null) | Portfolio;
+    crop5?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
   };
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -655,13 +700,70 @@ export interface Home {
 export interface PortfolioPage {
   id: number;
   /**
-   * Каждая страница — мозаика из 10 работ. Порядок страниц меняется перетаскиванием. Пока страниц нет, на сайте все работы портфолио по порядку.
+   * Страница собирается из блоков с разными раскладками. Порядок страниц и блоков меняется перетаскиванием. Работа, которая уже стоит на одной из страниц, второй раз не выбирается. Пока страниц нет, на сайте все работы портфолио по порядку.
    */
   pages?:
     | {
         /**
-         * Нажмите на ячейку и выберите работу из портфолио. Пустая ячейка на сайте останется пустой.
+         * Нажмите на ячейку и выберите работу из портфолио. Чтобы поменять работы местами, перетащите одну на другую. Кнопка «Кадр» (рамка в углу ячейки) двигает и увеличивает фото. Пустая ячейка на сайте останется пустой.
          */
+        blocks: {
+          tiles: {
+            layout: 'mosaic' | 'squares' | 'big-square' | 'landscapes' | 'landscape-portrait' | 'portraits' | 'wide';
+            mirrored?: boolean | null;
+            slot1?: (number | null) | Portfolio;
+            crop1?:
+              | {
+                  [k: string]: unknown;
+                }
+              | unknown[]
+              | string
+              | number
+              | boolean
+              | null;
+            slot2?: (number | null) | Portfolio;
+            crop2?:
+              | {
+                  [k: string]: unknown;
+                }
+              | unknown[]
+              | string
+              | number
+              | boolean
+              | null;
+            slot3?: (number | null) | Portfolio;
+            crop3?:
+              | {
+                  [k: string]: unknown;
+                }
+              | unknown[]
+              | string
+              | number
+              | boolean
+              | null;
+            slot4?: (number | null) | Portfolio;
+            crop4?:
+              | {
+                  [k: string]: unknown;
+                }
+              | unknown[]
+              | string
+              | number
+              | boolean
+              | null;
+            slot5?: (number | null) | Portfolio;
+            crop5?:
+              | {
+                  [k: string]: unknown;
+                }
+              | unknown[]
+              | string
+              | number
+              | boolean
+              | null;
+          };
+          id?: string | null;
+        }[];
         works?: {
           slot1?: (number | null) | Portfolio;
           slot2?: (number | null) | Portfolio;
@@ -831,10 +933,15 @@ export interface HomeSelect<T extends boolean = true> {
     | T
     | {
         slot1?: T;
+        crop1?: T;
         slot2?: T;
+        crop2?: T;
         slot3?: T;
+        crop3?: T;
         slot4?: T;
+        crop4?: T;
         slot5?: T;
+        crop5?: T;
       };
   _status?: T;
   updatedAt?: T;
@@ -849,6 +956,27 @@ export interface PortfolioPageSelect<T extends boolean = true> {
   pages?:
     | T
     | {
+        blocks?:
+          | T
+          | {
+              tiles?:
+                | T
+                | {
+                    layout?: T;
+                    mirrored?: T;
+                    slot1?: T;
+                    crop1?: T;
+                    slot2?: T;
+                    crop2?: T;
+                    slot3?: T;
+                    crop3?: T;
+                    slot4?: T;
+                    crop4?: T;
+                    slot5?: T;
+                    crop5?: T;
+                  };
+              id?: T;
+            };
         works?:
           | T
           | {

@@ -1,11 +1,6 @@
 .camera-lock {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-bottom: 12px;
-}
-
-.camera-lock-hint {
-  color: var(--muted);
-  font: 500 13px / 1.3 var(--body);
+  /* Кнопка у правого края панели: подсказка выровнена по нему же */
+  --hint-left: auto;
+  --hint-right: 0;
 }

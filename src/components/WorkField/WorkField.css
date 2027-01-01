@@ -1,0 +1,59 @@
+/* Поле админки «Работа из портфолио»: фото и название выбранной работы */
+.work-field-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.work-field-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  width: min(100%, 420px);
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.work-field-current:hover:enabled,
+.work-field-current:focus-visible {
+  border-color: var(--theme-elevation-800);
+}
+.work-field-current:disabled {
+  cursor: default;
+}
+.work-field-thumb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-100);
+  font-size: 24px;
+}
+.work-field-thumb img {
+  object-fit: cover;
+}
+.work-field-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.work-field-clear {
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-800);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

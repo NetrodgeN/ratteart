@@ -2,52 +2,49 @@ import type { CSSProperties } from "react";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
 import type { PortfolioItem } from "@/lib/content";
-import {
-  MOSAIC_BLOCK_SIZE,
-  MOSAIC_LAYOUTS,
-  type MosaicCell,
-  type MosaicLayout,
-  mosaicTileSizes,
-} from "@/lib/mosaic";
+import { mosaicTileSizes } from "@/lib/mosaic";
+import { blockGrid, type NumberedBlock } from "@/lib/mosaicBlocks";
 import "./WorksMosaic.css";
 
-/** Мозаика работ: блоки по 5 ячеек в раскладках layouts (как в админке). Пустая ячейка остаётся
-    прозрачной, блок без единой работы не выводится. Клик открывает работу в ближайшем
-    <PortfolioViewer> — его ставит страница, cells нумерует numberCells */
+/** Мозаика работ: блоки один под другим, раскладки — как в админке (src/lib/mosaicBlocks.ts). Пустая
+    ячейка остаётся прозрачной, блоки совсем без работ отсеивает content.ts. Клик открывает работу
+    в ближайшем <PortfolioViewer> — его ставит страница, ячейки нумерует numberBlocks */
 export default function WorksMosaic({
-  cells,
-  layouts,
+  blocks,
   eager = false,
 }: {
-  cells: MosaicCell<PortfolioItem>[];
-  layouts: readonly MosaicLayout[];
+  blocks: NumberedBlock<PortfolioItem>[];
   /** Грузить фото сразу: мозаика в первом экране страницы */
   eager?: boolean;
 }) {
-  return layouts.map((layout, block) => {
-    const blockCells = cells.slice(block * MOSAIC_BLOCK_SIZE, (block + 1) * MOSAIC_BLOCK_SIZE);
-    if (!blockCells.some(Boolean)) return null;
+  return blocks.map(({ layout, mirrored, cells }, block) => {
+    const grid = blockGrid(layout, mirrored);
     return (
       <div
         key={block}
-        className="works-mosaic">
-        {MOSAIC_LAYOUTS[layout].map((area, position) => {
-          const cell = blockCells[position];
-          const style = { "--area": area } as CSSProperties;
+        className="works-mosaic"
+        style={grid.style}>
+        {grid.tiles.map(({ area, ratio }, position) => {
+          const cell = cells[position];
+          const style: CSSProperties = {
+            gridArea: area,
+            aspectRatio: grid.fixedRows ? undefined : ratio,
+          };
           // Ключ — место в сетке: одна работа может стоять в двух ячейках
           return cell ? (
             <PortfolioViewerOpen
               key={position}
               index={cell.index}
               className="works-mosaic-tile portfolio-card"
-              aria-label={`Открыть «${cell.item.title}»`}
+              aria-label={`Открыть «${cell.item.work.title}»`}
               style={style}>
               <PortfolioPhoto
-                item={cell.item}
+                item={cell.item.work}
+                crop={cell.item.crop}
                 eager={eager}
-                // Широкая ячейка первого блока — самое крупное фото первого экрана (LCP)
+                // Первая ячейка первого блока — самое крупное фото первого экрана (LCP)
                 priority={eager && block === 0 && position === 0}
-                sizes={mosaicTileSizes(area)}
+                sizes={mosaicTileSizes(area, grid.columns, cell.item.crop.zoom)}
               />
             </PortfolioViewerOpen>
           ) : (

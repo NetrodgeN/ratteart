@@ -156,6 +156,51 @@ test("вырез под камеру откреплён по умолчанию,
   await expect(controls.locator("input[type=range]").first()).toBeDisabled();
 });
 
+test("кнопки «Закрепить» и «Вспышка» одного размера в обоих состояниях, подсказка — при наведении", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "на телефоне подсказка всегда рядом с кнопкой");
+  await page.addInitScript(() => localStorage.setItem("constructor-welcome-seen", "1"));
+  await page.goto("/constructor");
+  const controls = page.locator(".constructor-panel");
+  await controls.getByRole("button", { name: "Вырез под камеру" }).click();
+  const pin = controls.getByRole("button", { name: /^Закреп/ });
+  const flash = controls.getByRole("button", { name: "Вспышка", exact: true });
+  const size = async (button: typeof pin) => {
+    const box = await button.boundingBox();
+    return { width: box?.width, height: box?.height };
+  };
+  const initial = await size(pin);
+  expect(await size(flash)).toEqual(initial);
+  // В ряд: вспышка слева, булавка справа
+  const [flashBox, pinBox] = [await flash.boundingBox(), await pin.boundingBox()];
+  expect(flashBox!.y).toBe(pinBox!.y);
+  expect(flashBox!.x + flashBox!.width).toBeLessThan(pinBox!.x);
+
+  const hint = controls.getByText("Добавить вырез, если вспышка отдельно от камеры");
+  await expect(hint).toBeHidden();
+  await flash.hover();
+  await expect(hint).toBeVisible();
+
+  await flash.click();
+  await expect(flash).toHaveAttribute("aria-pressed", "true");
+  // Подсказка говорит, что сделает нажатие
+  await expect(controls.getByText("Убрать вырез под вспышку")).toBeVisible();
+  await pin.hover();
+  await expect(controls.getByText("Зафиксировать вырез и вспышку")).toBeVisible();
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(controls.getByText("Открепить, чтобы снова двигать")).toBeVisible();
+  // Закреплено: кнопка вспышки выключена, подсказка объясняет почему
+  const box = (await flash.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(controls.getByText("Сначала открепи вырез")).toBeVisible();
+  // Нажатая кнопка сдвигается, размер от этого не меняется
+  expect(await size(pin)).toEqual(initial);
+  expect(await size(flash)).toEqual(initial);
+});
+
 test("вспышка: добавляется рядом с вырезом, убирается Delete, возвращается отменой, закрепляется булавкой", async ({
   page,
   isMobile,
@@ -194,6 +239,7 @@ test("вспышка: добавляется рядом с вырезом, уб�
   await controls.getByRole("button", { name: "Закрепить" }).click();
   await expect(page.locator(".flash-hit")).toHaveCount(0);
   await expect(toggle).toBeDisabled();
+  if (isMobile) await expect(controls.getByText("Сначала открепи вырез")).toBeVisible();
 });
 
 test("на чехол можно положить только одну картинку", async ({ page }) => {

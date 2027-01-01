@@ -1,0 +1,49 @@
+/* Выбор работы в выезжающей панели */
+.work-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  padding-bottom: 40px;
+}
+.work-picker-option {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--style-radius-s);
+  background: none;
+  color: var(--theme-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.work-picker-option:disabled {
+  cursor: not-allowed;
+}
+.work-picker-option:disabled .work-picker-thumb {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.work-picker-option:hover:enabled {
+  border-color: var(--theme-elevation-300);
+}
+.work-picker-option--current {
+  border-color: var(--theme-success-500);
+}
+.work-picker-thumb {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--style-radius-s);
+}
+.work-picker-thumb img {
+  object-fit: cover;
+}
+.work-picker-title,
+.work-picker-reason {
+  font-size: 13px;
+}
+.work-picker-reason {
+  color: var(--theme-elevation-600);
+}

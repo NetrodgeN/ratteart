@@ -4,7 +4,14 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { getPayload } from "payload";
 import type { IconName } from "@/components/Icon/Icon";
-import { HOME_MOSAIC, type MosaicLayout, PORTFOLIO_MOSAIC, mosaicSlots } from "@/lib/mosaic";
+import { NO_CROP, parseCrop } from "@/lib/crop";
+import {
+  BLOCK_LAYOUTS,
+  DEFAULT_LAYOUT,
+  MAX_TILES,
+  type MosaicBlock,
+  toLayout,
+} from "@/lib/mosaicBlocks";
 import type { IndexablePage } from "@/lib/indexablePages";
 import { byShopStatus } from "@/lib/productOrder";
 import { resolveSnippet } from "@/lib/snippets";
@@ -120,43 +127,66 @@ export const getPortfolio = cache(async (limit = 500): Promise<PortfolioItem[]> 
   return docs.map(toPortfolioItem);
 });
 
-/** Ячейки мозаики (mosaicField) в порядке slot1…slotN: работа или null, если ячейка пустая.
-    Пустую ячейку ничем не заполняем — на сайте она остаётся прозрачной */
-const readMosaic = (
-  group: Record<string, number | Portfolio | null | undefined> | null | undefined,
-  layouts: readonly MosaicLayout[],
-): (PortfolioItem | null)[] =>
-  mosaicSlots(layouts).map((slot) => {
-    const work = group?.[slot];
-    return work && typeof work === "object" ? toPortfolioItem(work) : null;
-  });
+/** Блок мозаики из админки (mosaicField). Пустую ячейку ничем не заполняем — на сайте она прозрачная */
+const readBlock = (
+  group: Record<string, unknown> | null | undefined,
+): MosaicBlock<PortfolioItem> => {
+  const layout = toLayout(group?.layout);
+  return {
+    layout,
+    mirrored: group?.mirrored === true,
+    tiles: BLOCK_LAYOUTS[layout].tiles.map((_, index) => {
+      const work = group?.[`slot${index + 1}`] as Portfolio | number | null | undefined;
+      return work && typeof work === "object"
+        ? { work: toPortfolioItem(work), crop: parseCrop(group?.[`crop${index + 1}`]) }
+        : null;
+    }),
+  };
+};
 
-/** Ячейки мозаики на главной из админки («Главная»). draft — черновик для превью (isPreview) */
-export const getShowcase = cache(async (draft = false): Promise<(PortfolioItem | null)[]> => {
+const hasWorks = (block: MosaicBlock<PortfolioItem>) => block.tiles.some(Boolean);
+
+/** Мозаика на главной из админки («Главная»): один блок или ни одного, если работ в нём нет.
+    draft — черновик для превью (isPreview) */
+export const getShowcase = cache(async (draft = false): Promise<MosaicBlock<PortfolioItem>[]> => {
   // depth 2: работа из связи и фото внутри неё
   const home = await (await payload()).findGlobal({ slug: "home", depth: 2, draft });
-  return readMosaic(home.showcase, HOME_MOSAIC);
+  return [readBlock(home.showcase)].filter(hasWorks);
 });
 
-/** Страницы мозаики портфолио из админки («Страницы → Портфолио»), ячейки — mosaicSlots(PORTFOLIO_MOSAIC).
-    Страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку.
-    draft — черновик для превью (isPreview) */
+/** Страницы портфолио из админки («Страницы → Портфолио»), каждая — блоки мозаики.
+    Блоки и страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку,
+    по два блока «Мозаика» на страницу. draft — черновик для превью (isPreview) */
 export const getPortfolioPages = cache(
-  async (draft = false): Promise<(PortfolioItem | null)[][]> => {
+  async (draft = false): Promise<MosaicBlock<PortfolioItem>[][]> => {
     const settings = await (
       await payload()
-    ).findGlobal({ slug: "portfolio-page", depth: 2, draft });
+    ).findGlobal({
+      slug: "portfolio-page",
+      depth: 2,
+      draft,
+      // Без скрытого поля works: его 10 работ на страницу читались бы зря
+      select: { pages: { blocks: true } },
+    });
     const pages = (settings.pages ?? [])
-      .map((page) => readMosaic(page.works, PORTFOLIO_MOSAIC))
-      .filter((cells) => cells.some(Boolean));
+      .map((page) => (page.blocks ?? []).map((block) => readBlock(block.tiles)).filter(hasWorks))
+      .filter((blocks) => blocks.length > 0);
     if (pages.length > 0) return pages;
-    const perPage = mosaicSlots(PORTFOLIO_MOSAIC).length;
-    const portfolio = await getPortfolio();
-    return Array.from({ length: Math.ceil(portfolio.length / perPage) }, (_, page) =>
-      portfolio.slice(page * perPage, (page + 1) * perPage),
-    );
+
+    const tiles = (await getPortfolio()).map((work) => ({ work, crop: NO_CROP }));
+    const blocks = chunk(tiles, MAX_TILES).map((part) => ({
+      layout: DEFAULT_LAYOUT,
+      mirrored: false,
+      tiles: Array.from({ length: MAX_TILES }, (_, index) => part[index] ?? null),
+    }));
+    return chunk(blocks, 2);
   },
 );
+
+const chunk = <T>(items: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
 
 export const getReviews = cache(async (): Promise<Review[]> => {
   const { docs } = await (

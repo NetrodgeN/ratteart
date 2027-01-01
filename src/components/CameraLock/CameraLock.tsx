@@ -1,30 +1,36 @@
-import Button from "@/components/Button/Button";
-import Icon from "@/components/Icon/Icon";
+import HintToggle from "@/components/HintToggle/HintToggle";
 import "./CameraLock.css";
+
+const popupHints = {
+  locked: "Открепить, чтобы снова двигать и менять вырез и вспышку",
+  unlocked: "Зафиксировать вырез и вспышку, чтобы случайно не сдвинуть",
+};
+const sheetHints = {
+  locked: "Открепи, чтобы изменить вырез и вспышку",
+  unlocked: "Вырез и вспышку можно двигать и менять",
+};
 
 /** Кнопка-булавка: закреплённые вырезы под камеру и вспышку нельзя двигать и менять, пока их не открепят */
 export default function CameraLock({
   locked,
+  inSheet = false,
   onChange,
 }: {
   locked: boolean;
+  /** Шторка на телефоне: текст стоит рядом с кнопкой и поясняет состояние.
+      Без него — всплывающая подсказка: что сделает нажатие */
+  inSheet?: boolean;
   onChange: (locked: boolean) => void;
 }) {
   return (
     <div className="camera-lock">
-      <Button
-        color={locked ? "ink" : "line"}
-        size="sm"
-        iconStart={<Icon name="pin" />}
-        aria-pressed={locked}
-        onClick={() => onChange(!locked)}>
-        {locked ? "Закреплён" : "Закрепить"}
-      </Button>
-      <span className="camera-lock-hint">
-        {locked
-          ? "Открепи, чтобы изменить вырез и вспышку"
-          : "Вырез и вспышку можно двигать и менять"}
-      </span>
+      <HintToggle
+        icon="pin"
+        label={locked ? "Закреплён" : "Закрепить"}
+        hint={(inSheet ? sheetHints : popupHints)[locked ? "locked" : "unlocked"]}
+        pressed={locked}
+        onChange={onChange}
+      />
     </div>
   );
 }

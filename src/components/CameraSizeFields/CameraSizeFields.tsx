@@ -18,7 +18,7 @@ export default function CameraSizeFields({
   onStart: () => void;
   onChange: (camera: Camera) => void;
 }) {
-  const limits = cameraLimits(phone);
+  const limits = cameraLimits(phone, camera.shape);
   return (
     <div>
       <RangeField
