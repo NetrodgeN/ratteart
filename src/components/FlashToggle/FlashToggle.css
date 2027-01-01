@@ -1,11 +1,7 @@
 .flash-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-top: 14px;
-}
-
-.flash-toggle-hint {
-  color: var(--muted);
-  font: 500 13px / 1.3 var(--body);
+  /* Молния раскручивается на три оборота и медленно останавливается; при выключении — обратно */
+  --hint-icon-off: 0deg;
+  --hint-icon-on: 1080deg;
+  --hint-icon-time: 2s;
 }

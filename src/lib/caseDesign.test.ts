@@ -134,8 +134,15 @@ describe("cameraPreset", () => {
 });
 
 describe("cameraLimits", () => {
-  it("ширина — до ширины телефона, высота — до половины высоты, минимум 5 мм", () => {
-    expect(cameraLimits(phone)).toEqual({ min: 5, maxWidth: 78, maxHeight: 81.7 });
+  it("ширина — между рамками с бортиком, высота — до половины высоты, минимум 5 мм", () => {
+    const limits = cameraLimits(phone, "square");
+    expect(limits).toMatchObject({ min: 5, maxHeight: 81.7 });
+    // 78 − 2 × (рамка 3 + бортик 1.2)
+    expect(limits.maxWidth).toBeCloseTo(69.6);
+  });
+
+  it("плато — во всю ширину между рамками", () => {
+    expect(cameraLimits(phone, "plateau").maxWidth).toBe(72);
   });
 });
 
@@ -169,26 +176,29 @@ describe("clampCamera", () => {
       height: 5,
     });
     expect(clampCamera(camera({ width: 200, height: 200, x: 0, y: 0 }), phone)).toMatchObject({
-      width: 78,
+      width: expect.closeTo(69.6),
       height: 81.7,
     });
   });
 
   it("не выходит за левый и верхний край", () => {
-    expect(clampCamera(camera({ x: -4, y: -7 }), phone)).toMatchObject({ x: 0, y: 0 });
+    expect(clampCamera(camera({ x: -4, y: -7 }), phone)).toMatchObject({
+      x: expect.closeTo(4.2),
+      y: expect.closeTo(4.2),
+    });
   });
 
   it("не выходит за правый и нижний край", () => {
     expect(clampCamera(camera({ x: 70, y: 160 }), phone)).toMatchObject({
-      x: 48,
-      y: expect.closeTo(133.4),
+      x: expect.closeTo(43.8),
+      y: expect.closeTo(129.2),
     });
   });
 
-  it("прижатый к краю вырез остаётся у края", () => {
-    expect(clampCamera(camera({ x: 48, y: 133.4 }), phone)).toMatchObject({
-      x: 48,
-      y: expect.closeTo(133.4),
+  it("прижатый к рамке вырез остаётся у рамки", () => {
+    expect(clampCamera(camera({ x: 43.8, y: 129.2 }), phone)).toMatchObject({
+      x: expect.closeTo(43.8),
+      y: expect.closeTo(129.2),
     });
   });
 
@@ -200,6 +210,48 @@ describe("clampCamera", () => {
 
   it("крошечный вырез, растянутый до 5 мм, скруглён не больше чем наполовину", () => {
     expect(clampCamera(camera({ width: 2, height: 2, radius: 4 }), phone).radius).toBe(2.5);
+  });
+
+  it("не заходит на рамку: до края остаются рамка и бортик выреза", () => {
+    // рамка 3 + бортик 1.2
+    const topLeft = clampCamera(camera({ x: -50, y: -50 }), phone);
+    expect(topLeft.x).toBeCloseTo(4.2);
+    expect(topLeft.y).toBeCloseTo(4.2);
+    const bottomRight = clampCamera(camera({ x: 500, y: 500 }), phone);
+    expect(bottomRight.x + 30).toBeCloseTo(78 - 4.2);
+    expect(bottomRight.y + 30).toBeCloseTo(163.4 - 4.2);
+  });
+
+  it.each([
+    [-50, -50],
+    [500, -50],
+    [-50, 500],
+    [500, 500],
+  ])("острый угол не выходит за скругление рамки (%i, %i)", (x, y) => {
+    const cam = clampCamera(camera({ x, y, radius: 0 }), phone);
+    // Центр дуги рамки в 11 мм от краёв, её радиус за вычетом бортика 11 − 3 − 1.2 = 6.8
+    const fromLeft = x < 0 ? cam.x : 78 - cam.x - 30;
+    const fromTop = y < 0 ? cam.y : 163.4 - cam.y - 30;
+    expect(fromLeft).toBeCloseTo(11 - 6.8 / Math.SQRT2);
+    expect(fromTop).toBeCloseTo(11 - 6.8 / Math.SQRT2);
+  });
+
+  it("у прямой стороны острые углы не мешают прижать вырез к рамке", () => {
+    const cam = clampCamera(camera({ x: -50, y: 60, radius: 0 }), phone);
+    expect(cam.x).toBeCloseTo(4.2);
+    expect(cam.y).toBe(60);
+  });
+
+  it("широкий вырез с острыми углами остаётся по центру и опускается ниже скругления", () => {
+    const cam = clampCamera(camera({ x: 0, y: 0, width: 78, radius: 0 }), phone);
+    expect(cam.width).toBeCloseTo(69.6);
+    expect(cam.x).toBeCloseTo(4.2);
+    expect(cam.y).toBeCloseTo(11);
+  });
+
+  it.each(cameraShapes)("$label: новый вырез уже внутри рамки", ({ shape }) => {
+    const preset = cameraPreset(shape, phone);
+    expect(clampCamera(preset, phone)).toEqual(preset);
   });
 
   it("форма выреза сохраняется", () => {

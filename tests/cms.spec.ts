@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from "./fixtures";
 
-// Тесты меняют одни и те же globals: параллельно черновик одного попадал бы в публикацию другого
+// Тесты меняют одни и те же globals: параллельно черновик одного попадал бы в публикацию другого.
+// Временные работы портфолио — тоже здесь: без страниц мозаики они видны на /portfolio и сбили бы счёт карточек
 test.describe.configure({ mode: "serial" });
 
 // Токен из tests/global-setup.ts — свой вход здесь сбивал бы сессии параллельных тестов
@@ -325,4 +326,153 @@ test("контент недоступен для изменения без вх�
     (await request.post("/api/globals/prices", { data: { caseNote: "взлом" } })).status(),
   ).toBe(403);
   expect((await request.post("/api/portfolio", { data: { title: "взлом" } })).status()).toBe(403);
+});
+
+/** Отдельный пользователь с ролью «Художник»: у тестового админа прав больше */
+async function createArtist(request: APIRequestContext) {
+  const email = `e2e-artist-${Date.now()}-${test.info().workerIndex}@chehole.test`;
+  const password = `E2e-${Date.now()}-artist`;
+  const created = await request.post("/api/users", {
+    ...auth(),
+    data: { email, password, role: "artist" },
+  });
+  expect(created.ok()).toBe(true);
+  const id = (await created.json()).doc.id as number;
+  const login = await request.post("/api/users/login", { data: { email, password } });
+  expect(login.ok()).toBe(true);
+  return { id, token: (await login.json()).token as string };
+}
+
+async function createWork(request: APIRequestContext, title: string) {
+  const sample = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
+  const response = await request.post("/api/portfolio", {
+    ...auth(),
+    // Дата в прошлом: параллельные тесты берут последнюю созданную работу (?limit=1), а эту мы удалим
+    data: { title, type: "другое", photo: sample.photo, createdAt: "2000-01-01T00:00:00.000Z" },
+  });
+  expect(response.ok()).toBe(true);
+  return (await response.json()).doc.id as number;
+}
+
+test("художник удаляет несколько работ из списка, отзыв остаётся без работы", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const mark = `E2E удаление ${Date.now()}`;
+  const artist = await createArtist(request);
+  const ids: number[] = [];
+  let review: number | undefined;
+  try {
+    for (const n of [1, 2]) ids.push(await createWork(request, `${mark} ${n}`));
+    const created = await request.post("/api/reviews", {
+      ...auth(),
+      data: { name: mark, text: "тест", score: 5, published: false, work: ids[0] },
+    });
+    expect(created.ok()).toBe(true);
+    review = (await created.json()).doc.id as number;
+
+    await page
+      .context()
+      .addCookies([{ name: "payload-token", value: artist.token, url: baseURL! }]);
+    await page.goto(`/admin/collections/portfolio?search=${encodeURIComponent(mark)}`);
+    const rows = page.getByRole("row", { name: new RegExp(mark) });
+    await expect(rows).toHaveCount(2);
+    // До гидрации админки клик может не сработать — повторяем
+    const remove = page.getByRole("button", { name: "Удалить", exact: true });
+    await expect(async () => {
+      for (const row of await rows.all()) await row.getByRole("checkbox").check({ timeout: 1000 });
+      await expect(remove).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await remove.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();
+    await expect(rows).toHaveCount(0);
+
+    for (const id of ids) {
+      expect((await request.get(`/api/portfolio/${id}`, auth())).status()).toBe(404);
+    }
+    const left = await request.get(`/api/reviews/${review}?depth=0`, auth());
+    expect((await left.json()).work ?? null).toBeNull();
+  } finally {
+    if (review) await request.delete(`/api/reviews/${review}`, auth());
+    for (const id of ids) await request.delete(`/api/portfolio/${id}`, auth());
+    await request.delete(`/api/users/${artist.id}`, auth());
+  }
+});
+
+test("работа для отзыва выбирается по фото и названию", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const title = `E2E работа ${Date.now()}`;
+  const name = `E2E отзыв ${Date.now()}`;
+  const work = await createWork(request, title);
+  try {
+    await page
+      .context()
+      .addCookies([{ name: "payload-token", value: process.env.TEST_ADMIN_TOKEN!, url: baseURL! }]);
+    await page.goto("/admin/collections/reviews/create");
+    const option = page.getByRole("dialog").getByRole("button", { name: title });
+    await expect(async () => {
+      await page.getByRole("button", { name: "Выбрать работу" }).click({ timeout: 1000 });
+      await expect(option).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await expect(option.locator("img")).toBeVisible();
+    await option.click();
+
+    const current = page.getByRole("button", { name: `${title}. Заменить работу` });
+    await expect(current).toContainText(title);
+    await expect(current.locator("img")).toBeVisible();
+
+    await page.getByLabel("Имя клиента").fill(name);
+    await page.getByLabel("Текст отзыва").fill("тест");
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect(page).toHaveURL(/\/reviews\/\d+/);
+    const id = page.url().match(/reviews\/(\d+)/)![1];
+    const saved = async () =>
+      (await (await request.get(`/api/reviews/${id}?depth=0`, auth())).json()).work ?? null;
+    expect(await saved()).toBe(work);
+
+    // Работа видна и после перезагрузки, и её можно убрать
+    await page.reload();
+    await expect(current.locator("img")).toBeVisible();
+    await expect(async () => {
+      await page.getByRole("button", { name: "Убрать" }).click({ timeout: 1000 });
+      await expect(current).toHaveCount(0, { timeout: 1000 });
+    }).toPass();
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+    await expect.poll(saved).toBeNull();
+  } finally {
+    const found = await request.get(
+      `/api/reviews?where[name][equals]=${encodeURIComponent(name)}&depth=0`,
+      auth(),
+    );
+    for (const { id } of (await found.json()).docs) {
+      await request.delete(`/api/reviews/${id}`, auth());
+    }
+    await request.delete(`/api/portfolio/${work}`, auth());
+  }
+});
+
+test("«Стартовые лайки» не показаны при создании работы, но есть при правке", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
+  await page
+    .context()
+    .addCookies([{ name: "payload-token", value: process.env.TEST_ADMIN_TOKEN!, url: baseURL! }]);
+  await page.goto(`/admin/collections/portfolio/${work}`);
+  await expect(page.getByLabel("Стартовые лайки")).toBeVisible();
+  await page.goto("/admin/collections/portfolio/create");
+  await expect(page.getByLabel("Название")).toBeVisible();
+  await expect(page.getByLabel("Стартовые лайки")).toHaveCount(0);
 });
