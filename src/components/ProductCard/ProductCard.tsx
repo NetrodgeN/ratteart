@@ -1,20 +1,12 @@
 "use client";
 
-import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
+import ProductBuy from "@/components/ProductBuy/ProductBuy";
 import SkeletonImage from "@/components/SkeletonImage/SkeletonImage";
-import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
-import type { Product, ProductStatus } from "@/lib/content";
-import { formatPrice } from "@/lib/formatPrice";
+import type { Product } from "@/lib/content";
 import { coverScale } from "@/lib/mosaic";
 import "./ProductCard.css";
-
-const statusLabels: Record<ProductStatus, string> = {
-  available: "В наличии",
-  reserved: "Забронирован",
-  sold: "Продан",
-};
 
 /** Рамка вдвое выше своей ширины, и фото заполняет её по высоте (object-fit: cover): бока обрезаны, а само фото
     шире рамки. По ширине рамки Next выбрал бы файл мельче нужного, и фото растягивалось бы */
@@ -24,17 +16,19 @@ function photoSizes(ratio: number) {
 }
 
 /** Карточка готового чехла на витрине. «Купить» ведёт в форму заказа с этим чехлом,
-    клик по фото открывает предпросмотр (onPreview) */
+    клик по фото открывает предпросмотр (onPreview). На телефоне вместо описания — кнопка,
+    которая его открывает (onDescription) */
 export default function ProductCard({
   product,
   eager = false,
   onPreview,
+  onDescription,
 }: {
   product: Product;
   eager?: boolean;
   onPreview?: () => void;
+  onDescription: () => void;
 }) {
-  const available = product.status === "available";
   return (
     <article className={`product-card product-card--${product.status}`}>
       {/* Паспарту с фото */}
@@ -60,20 +54,19 @@ export default function ProductCard({
           <Icon name="phone" />
           {product.phoneModel}
         </p>
-        {product.description && <p className="product-card-text">{product.description}</p>}
-        <div className="product-card-buy">
-          <b>{formatPrice(product.price)}</b>
-          {available ? (
-            <Button
-              size="sm"
-              href={`/order?product=${product.id}`}
-              onClick={goals.shopBuy}>
-              Купить
-            </Button>
-          ) : (
-            <span className="product-card-status">{statusLabels[product.status]}</span>
-          )}
-        </div>
+        {product.description && (
+          <>
+            <p className="product-card-text">{product.description}</p>
+            <button
+              type="button"
+              className="product-card-more"
+              aria-label={`Описание чехла «${product.title}»`}
+              onClick={onDescription}>
+              Описание
+            </button>
+          </>
+        )}
+        <ProductBuy product={product} />
       </div>
     </article>
   );

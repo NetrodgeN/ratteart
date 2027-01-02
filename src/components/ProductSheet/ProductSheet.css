@@ -1,0 +1,24 @@
+.product-sheet {
+  display: none;
+}
+
+.product-sheet-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font: 500 13.5px / 1.45 var(--body);
+}
+
+.product-sheet-text {
+  margin: 10px 0 0;
+  font: 500 15px / 1.5 var(--body);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .product-sheet {
+    display: block;
+  }
+}
