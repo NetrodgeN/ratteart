@@ -17,7 +17,10 @@ export const Media: CollectionConfig = {
   hooks: {
     // До того, как Payload измерит файл: в базу попадут размеры уже повёрнутого фото
     beforeOperation: [
-      async ({ operation, req }) => {
+      async ({ operation, overrideAccess, req }) => {
+        // Payload проверяет права только после этого хука, а распаковка чужого огромного фото съела бы память
+        // сервера. Условие повторяет права на запись по умолчанию: появятся свои create и update — обновить и его
+        if (!overrideAccess && !req.user) return;
         if ((operation === "create" || operation === "update") && req.file)
           await makeUpright(req.file);
       },

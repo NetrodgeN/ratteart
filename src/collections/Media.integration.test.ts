@@ -37,15 +37,31 @@ afterAll(async () => {
   rmSync(uploads, { recursive: true, force: true });
 });
 
+const photo = (name: string) => ({
+  data: rotated,
+  mimetype: "image/jpeg",
+  name,
+  size: rotated.length,
+});
+
 const upload = (name: string) =>
-  payload.create({
-    collection: "media",
-    data: { alt: "E2E фото" },
-    file: { data: rotated, mimetype: "image/jpeg", name, size: rotated.length },
-  });
+  payload.create({ collection: "media", data: { alt: "E2E фото" }, file: photo(name) });
 
 test("у загруженного фото в базе размеры с учётом поворота", async () => {
   expect(await upload("new.jpg")).toMatchObject({ width: 20, height: 40 });
+});
+
+test("фото от невошедшего отклоняется без обработки", async () => {
+  const file = photo("stranger.jpg");
+  const request = payload.create({
+    collection: "media",
+    data: { alt: "E2E фото" },
+    file,
+    overrideAccess: false,
+  });
+  await expect(request).rejects.toMatchObject({ status: 403 });
+  // Обработка заменила бы data
+  expect(file.data).toBe(rotated);
 });
 
 test("миграция исправляет раньше загруженные фото и переживает потерянный файл", async () => {
