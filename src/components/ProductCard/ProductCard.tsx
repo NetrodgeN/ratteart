@@ -7,6 +7,7 @@ import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { Product, ProductStatus } from "@/lib/content";
 import { formatPrice } from "@/lib/formatPrice";
+import { coverScale } from "@/lib/mosaic";
 import "./ProductCard.css";
 
 const statusLabels: Record<ProductStatus, string> = {
@@ -18,7 +19,7 @@ const statusLabels: Record<ProductStatus, string> = {
 /** Рамка вдвое выше своей ширины, и фото заполняет её по высоте (object-fit: cover): бока обрезаны, а само фото
     шире рамки. По ширине рамки Next выбрал бы файл мельче нужного, и фото растягивалось бы */
 function photoSizes(ratio: number) {
-  const scale = Math.max(1, 2 * ratio);
+  const scale = coverScale(ratio, 1 / 2);
   return `(max-width: 900px) ${Math.round(50 * scale)}vw, ${Math.round(340 * scale)}px`;
 }
 

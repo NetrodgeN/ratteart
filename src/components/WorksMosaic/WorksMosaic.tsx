@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import PortfolioPhoto from "@/components/PortfolioPhoto/PortfolioPhoto";
 import PortfolioViewerOpen from "@/components/PortfolioViewer/PortfolioViewerOpen";
 import type { PortfolioItem } from "@/lib/content";
-import { mosaicTileSizes } from "@/lib/mosaic";
+import { coverScale, mosaicTileSizes } from "@/lib/mosaic";
 import { blockGrid, type NumberedBlock } from "@/lib/mosaicBlocks";
 import "./WorksMosaic.css";
 
@@ -44,7 +44,11 @@ export default function WorksMosaic({
                 eager={eager}
                 // Первая ячейка первого блока — самое крупное фото первого экрана (LCP)
                 priority={eager && block === 0 && position === 0}
-                sizes={mosaicTileSizes(area, grid.columns, cell.item.crop.zoom)}
+                sizes={mosaicTileSizes(
+                  area,
+                  grid.columns,
+                  cell.item.crop.zoom * coverScale(cell.item.work.ratio, ratio),
+                )}
               />
             </PortfolioViewerOpen>
           ) : (

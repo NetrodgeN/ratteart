@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOSAIC_LAYOUTS, mosaicSlots, mosaicTileSizes, numberCells } from "./mosaic";
+import { coverScale, MOSAIC_LAYOUTS, mosaicSlots, mosaicTileSizes, numberCells } from "./mosaic";
 
 describe("numberCells", () => {
   it("нумерует только заполненные ячейки, пустые остаются null", () => {
@@ -54,13 +54,21 @@ describe("MOSAIC_LAYOUTS", () => {
 
 describe("mosaicTileSizes", () => {
   it("широкая ячейка на две колонки — 12/17 ширины мозаики", () => {
-    expect(mosaicTileSizes("1 / 1 / 2 / 3")).toBe("(max-width: 1180px) 71vw, 791px");
+    expect(mosaicTileSizes("1 / 1 / 2 / 3")).toBe(
+      "(max-width: 1168px) calc((100vw - 48px) * 0.706), 791px",
+    );
   });
 
   it("ячейки первых двух колонок — 6/17, третьей — 5/17", () => {
-    expect(mosaicTileSizes("2 / 1 / 5 / 2")).toBe("(max-width: 1180px) 36vw, 396px");
-    expect(mosaicTileSizes("2 / 2 / 5 / 3")).toBe("(max-width: 1180px) 36vw, 396px");
-    expect(mosaicTileSizes("1 / 3 / 3 / 4")).toBe("(max-width: 1180px) 30vw, 330px");
+    expect(mosaicTileSizes("2 / 1 / 5 / 2")).toBe(
+      "(max-width: 1168px) calc((100vw - 48px) * 0.353), 396px",
+    );
+    expect(mosaicTileSizes("2 / 2 / 5 / 3")).toBe(
+      "(max-width: 1168px) calc((100vw - 48px) * 0.353), 396px",
+    );
+    expect(mosaicTileSizes("1 / 3 / 3 / 4")).toBe(
+      "(max-width: 1168px) calc((100vw - 48px) * 0.295), 330px",
+    );
   });
 
   it("у каждой ячейки раскладки свой размер, не больше ширины мозаики", () => {
@@ -69,5 +77,16 @@ describe("mosaicTileSizes", () => {
       expect(px).toBeGreaterThan(0);
       expect(px).toBeLessThanOrEqual(1120);
     }
+  });
+});
+
+describe("coverScale", () => {
+  it("фото шире рамки по пропорциям обрезано по бокам: файл нужен шире рамки", () => {
+    expect(coverScale(3 / 4, 1 / 2)).toBe(1.5);
+  });
+
+  it("фото уже рамки или тех же пропорций — по ширине рамки", () => {
+    expect(coverScale(3 / 4, 2)).toBe(1);
+    expect(coverScale(2 / 3, 2 / 3)).toBe(1);
   });
 });
