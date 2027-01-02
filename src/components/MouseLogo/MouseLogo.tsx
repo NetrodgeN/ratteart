@@ -1,4 +1,5 @@
-/** Силуэт мышки — логотип в шапке и подвале */
+/** Силуэт мышки — логотип в шапке, подвале и кольце загрузки. Уши и голова — один path, а не три фигуры:
+    иначе в полупрозрачном цвете (подвал главной на телефоне) места наложения ярче */
 export default function MouseLogo({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg
@@ -8,22 +9,7 @@ export default function MouseLogo({ size = 32, className }: { size?: number; cla
       viewBox="0 0 32 32"
       fill="currentColor"
       aria-hidden="true">
-      <circle
-        cx="7.5"
-        cy="8.5"
-        r="6.5"
-      />
-      <circle
-        cx="24.5"
-        cy="8.5"
-        r="6.5"
-      />
-      <ellipse
-        cx="16"
-        cy="19"
-        rx="10.5"
-        ry="10"
-      />
+      <path d="M1 8.5a6.5 6.5 0 1 1 13 0a6.5 6.5 0 1 1-13 0zM18 8.5a6.5 6.5 0 1 1 13 0a6.5 6.5 0 1 1-13 0zM5.5 19a10.5 10 0 1 1 21 0a10.5 10 0 1 1-21 0z" />
     </svg>
   );
 }
