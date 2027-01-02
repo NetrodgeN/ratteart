@@ -5,10 +5,12 @@ import type {
   CollectionConfig,
 } from "payload";
 import { APIError } from "payload";
+import { orderLevels } from "../lib/orderLevels";
 import { newOrderNumber } from "../lib/orderNumber";
 import { requestTransaction } from "../lib/requestTransaction";
 import { closedAtFor, isDueForDeletion } from "../lib/orderRetention";
 import { releaseProduct, switchProductStatus } from "../lib/productStatus";
+import { failedDeliveries, stopDelivery } from "../lib/telegramOutbox";
 import { isLoggedIn } from "../access";
 
 export const orderStatuses = [
@@ -19,12 +21,6 @@ export const orderStatuses = [
   { label: "Готов", value: "ready" },
   { label: "Отправлен", value: "shipped" },
   { label: "Отменён", value: "cancelled" },
-];
-
-export const orderLevels = [
-  { label: "Лёгкий", value: "easy" },
-  { label: "Средний", value: "medium" },
-  { label: "Сложный", value: "hard" },
 ];
 
 /** Через сколько суток заказ в статусе «Новый» помечается «Клиент не написал?» */
@@ -177,6 +173,27 @@ export const Orders: CollectionConfig = {
   hooks: {
     beforeChange: [setOrderNumber, setClosedAt, syncProductWithCancel],
     afterDelete: [releaseDeletedOrderProduct, deleteOrderFiles],
+    afterOperation: [
+      async ({ operation, result, req }) => {
+        if (operation !== "find") return;
+        const failed = await failedDeliveries(
+          req.payload,
+          result.docs.map((doc) => Number(doc.id)),
+        );
+        for (const doc of result.docs) {
+          if (failed.has(Number(doc.id)))
+            doc.attention = [doc.attention, "Ошибка доставки в Telegram"]
+              .filter(Boolean)
+              .join(" · ");
+        }
+      },
+    ],
+    afterChange: [
+      async ({ req, doc, previousDoc }) => {
+        if (previousDoc?.status === "new" && doc.status !== "new") await stopDelivery(req, doc.id);
+        return doc;
+      },
+    ],
   },
   access: {
     create: isLoggedIn,
@@ -185,6 +202,14 @@ export const Orders: CollectionConfig = {
     delete: isLoggedIn,
   },
   fields: [
+    {
+      name: "telegramDelivery",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: { Field: "/components/TelegramField/TelegramField" },
+      },
+    },
     {
       name: "status",
       label: "Статус",

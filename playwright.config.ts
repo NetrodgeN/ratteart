@@ -38,6 +38,12 @@ export default defineConfig({
   // Если dev-сервер уже запущен (pnpm dev) — тесты используют его
   webServer: {
     command: "pnpm dev",
+    env: {
+      TELEGRAM_NOTIFICATIONS_ENABLED: "true",
+      TELEGRAM_E2E: "true",
+      TELEGRAM_BOT_TOKEN: "",
+      TELEGRAM_CHAT_ID: "",
+    },
     url: serverURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

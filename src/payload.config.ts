@@ -19,6 +19,9 @@ import { Operator } from "./globals/Operator";
 import { PortfolioPage } from "./globals/PortfolioPage";
 import { Prices } from "./globals/Prices";
 import { Seo } from "./globals/Seo";
+import { Telegram } from "./globals/Telegram";
+import { telegramEndpoints } from "./lib/telegramEndpoints";
+import { telegramTable } from "./lib/telegramSchema";
 import { migrations } from "./migrations";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,7 +68,8 @@ export default buildConfig({
   collections: [Orders, OrderFiles, Portfolio, Products, Reviews, FaqTopics, Media, Users].map(
     useDatabaseID,
   ),
-  globals: [Home, PortfolioPage, Prices, Operator, Seo],
+  endpoints: telegramEndpoints,
+  globals: [Home, PortfolioPage, Prices, Operator, Seo, Telegram],
   // Страницы, сохранённые до включения черновиков, иначе пропали бы из публичного API
   onInit: publishPagesFromBeforeDrafts,
   editor: lexicalEditor(),
@@ -74,6 +78,12 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   db: postgresAdapter({
+    afterSchemaInit: [
+      ({ schema }) => {
+        schema.tables.telegram_outbox = telegramTable(schema.tables.orders.id);
+        return schema;
+      },
+    ],
     // Локальный dev подгоняет таблицы под конфиг сам; DB_PUSH=false оставляет схему только из миграций.
     // В production push не работает никогда
     push: process.env.DB_PUSH !== "false",

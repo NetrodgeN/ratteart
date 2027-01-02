@@ -105,6 +105,7 @@ export interface Config {
     prices: Price;
     operator: Operator;
     seo: Seo;
+    telegram: Telegram;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
@@ -112,6 +113,7 @@ export interface Config {
     prices: PricesSelect<false> | PricesSelect<true>;
     operator: OperatorSelect<false> | OperatorSelect<true>;
     seo: SeoSelect<false> | SeoSelect<true>;
+    telegram: TelegramSelect<false> | TelegramSelect<true>;
   };
   locale: null;
   widgets: {
@@ -926,6 +928,19 @@ export interface Seo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram".
+ */
+export interface Telegram {
+  id: number;
+  /**
+   * При выключении новые заказы поступают без уведомлений. Очередь приостанавливается до включения.
+   */
+  enabled?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
 export interface HomeSelect<T extends boolean = true> {
@@ -1140,6 +1155,16 @@ export interface SeoSelect<T extends boolean = true> {
         title?: T;
         description?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram_select".
+ */
+export interface TelegramSelect<T extends boolean = true> {
+  enabled?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

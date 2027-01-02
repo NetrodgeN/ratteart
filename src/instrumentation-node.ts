@@ -1,3 +1,4 @@
+import { startNotifications } from "./lib/telegramWorker";
 import config from "@payload-config";
 import { getPayload } from "payload";
 import { initialAdmin, requireSettings } from "@/lib/startupSettings";
@@ -9,6 +10,7 @@ export default async function startProduction() {
   try {
     requireSettings(process.env);
     const payload = await getPayload({ config });
+    startNotifications(payload);
     const { totalDocs } = await payload.count({ collection: "users" });
     if (totalDocs > 0) return;
     await payload.create({

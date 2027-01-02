@@ -7,6 +7,8 @@ import {
   type PayloadRequest,
 } from "payload";
 import { CONSENT_VERSION } from "./consentVersion";
+import { enqueue } from "./telegramOutbox";
+import { orderMessage } from "./telegram";
 import type { OrderRequest } from "./orderRequest";
 import { reserveShopProduct } from "./productStatus";
 
@@ -55,8 +57,12 @@ export async function placeOrder(payload: Payload, request: OrderRequest): Promi
     req = await createLocalReq({}, payload);
     await initTransaction(req);
 
-    const ready = subject.kind === "ready" && (await reserveProduct(req, subject.productId));
-    const details = custom || ready;
+    const ready =
+      subject.kind === "ready" ? await reserveShopProduct(req, subject.productId) : undefined;
+    const details =
+      custom
+      || (subject.kind === "ready"
+        && ready && { product: subject.productId, phoneModel: ready.phone_model });
     if (!details) {
       await killTransaction(req);
       return { ok: false, reason: "product_taken" };
@@ -73,6 +79,7 @@ export async function placeOrder(payload: Payload, request: OrderRequest): Promi
       },
       req,
     });
+    await enqueue(req, order.id, orderMessage(order, ready));
     await commitTransaction(req);
     return { ok: true, orderId: order.id };
   } catch (error) {
@@ -86,9 +93,4 @@ export async function placeOrder(payload: Payload, request: OrderRequest): Promi
     }
     return { ok: false, reason: "save_failed" };
   }
-}
-
-async function reserveProduct(req: PayloadRequest, id: number) {
-  const phoneModel = await reserveShopProduct(req, id);
-  return phoneModel === undefined ? undefined : { product: id, phoneModel };
 }

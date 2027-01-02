@@ -228,3 +228,24 @@ test.describe("готовый чехол при удалении заказа", 
     }
   });
 });
+
+test("заказ из админки не создаёт уведомление", async ({ page, baseURL, request }) => {
+  const order = await createOrder(request);
+  try {
+    await page
+      .context()
+      .addCookies([{ name: "payload-token", value: process.env.TEST_ADMIN_TOKEN!, url: baseURL! }]);
+    await page.goto(`/admin/collections/orders/${order.id}`);
+    await expect(page.getByText("Telegram · Без уведомления")).toBeVisible();
+    expect(
+      (
+        await request.post("/api/telegram/retry", {
+          ...auth(),
+          data: { id: order.id, attempts: 0 },
+        })
+      ).ok(),
+    ).toBe(false);
+  } finally {
+    await request.delete(`/api/orders/${order.id}`, auth());
+  }
+});
