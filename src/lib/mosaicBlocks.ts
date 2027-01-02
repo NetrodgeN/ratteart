@@ -150,7 +150,7 @@ export function refitSlots(slots: readonly SlotValue[], layout: BlockLayout) {
 
 const SLOT_PATH = /^(pages\.(\d+)\.blocks\.\d+\.tiles)\.slot(\d+)$/;
 
-/** Где уже стоят работы: id → номера страниц (с единицы), по одному на каждую ячейку.
+/** Где уже стоят работы: id → номера частей ленты (с единицы), по одному на каждую ячейку.
     fields — состояние формы админки; ячейки сверх раскладки не считаем */
 export function usedWorks(
   fields: Record<string, { value?: unknown } | undefined>,

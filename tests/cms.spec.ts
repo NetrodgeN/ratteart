@@ -168,7 +168,7 @@ test("восстановить можно только опубликованн�
   }
 });
 
-test("превью портфолио после удаления страницы показывает оставшуюся", async ({
+test("превью портфолио: части идут одной лентой, после удаления второй остаётся первая", async ({
   page,
   request,
   isMobile,
@@ -193,18 +193,13 @@ test("превью портфолио после удаления страниц
       },
     ]);
     await page.goto("/portfolio?preview");
-    await page.getByRole("button", { name: "Страница 2" }).click();
-    await expect(page.getByRole("button", { name: "Страница 2" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(2);
 
-    // Соня удалила вторую страницу; админка сообщает превью об изменении формы
+    // Соня удалила вторую часть; админка сообщает превью об изменении формы
     expect((await saveDraft([{ works: { slot1: work } }])).ok()).toBe(true);
     await page.evaluate(() =>
       window.postMessage({ type: "payload-live-preview" }, window.location.origin),
     );
-    await expect(page.getByRole("button", { name: "Страница 2" })).toHaveCount(0);
     await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(1);
   } finally {
     const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
@@ -339,6 +334,42 @@ test("блоки портфолио: пропорции ячеек, отраже
   );
 });
 
+test("лента портфолио: видны все блоки, фото нижних грузятся при прокрутке", async ({
+  page,
+  request,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "достаточно одного прогона");
+  await withPortfolioDraft(
+    { page, request, baseURL },
+    // Ячейки во всю ширину: до последнего блока несколько экранов. Работы повторяются, но у первого
+    // и последнего блока они разные, иначе фото последнего взялось бы из кеша
+    ([a, b]) => [
+      { blocks: Array.from({ length: 6 }, () => ({ tiles: { layout: "wide", slot1: a } })) },
+      { blocks: [...Array(5).fill(a), b].map((slot1) => ({ tiles: { layout: "wide", slot1 } })) },
+    ],
+    async () => {
+      await page.goto("/portfolio?preview");
+      const photos = page.locator(".portfolio-page .portfolio-card img");
+      await expect(photos).toHaveCount(12);
+      const loading = await photos.evaluateAll((images) =>
+        images.map((image) => image.getAttribute("loading")),
+      );
+      expect(loading).toEqual([...Array(2).fill("eager"), ...Array(10).fill("lazy")]);
+
+      const loaded = () =>
+        photos.last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
+      await expect
+        .poll(() => photos.first().evaluate((img: HTMLImageElement) => img.complete))
+        .toBe(true);
+      expect(await loaded()).toBe(false);
+      await photos.last().scrollIntoViewIfNeeded();
+      await expect.poll(loaded).toBe(true);
+    },
+  );
+});
+
 test("админка: раскладка, кадр, перестановка и запрет повторов в портфолио", async ({
   page,
   request,
@@ -382,11 +413,11 @@ test("админка: раскладка, кадр, перестановка и 
       await expect(first.locator("img").first()).toHaveCSS("scale", "2");
       await expect(first.locator("img").first()).toHaveCSS("object-position", /^0% /);
 
-      // Занятая работа недоступна на другой странице, свободная выбирается
+      // Занятая работа недоступна в другой части ленты, свободная выбирается
       await blocks.nth(1).getByRole("button", { name: "Ячейка 1: выбрать работу" }).click();
       const options = page.locator(".work-picker-option");
-      await expect(options.filter({ hasText: "Уже на странице 1" })).toHaveCount(3);
-      await expect(options.filter({ hasText: "Уже на странице 1" }).first()).toBeDisabled();
+      await expect(options.filter({ hasText: "Уже в части 1" })).toHaveCount(3);
+      await expect(options.filter({ hasText: "Уже в части 1" }).first()).toBeDisabled();
       await page.locator(".work-picker-option:enabled").first().click();
       await expect(blocks.nth(1).locator("img")).toHaveCount(1);
 
