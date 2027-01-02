@@ -15,6 +15,13 @@ const statusLabels: Record<ProductStatus, string> = {
   sold: "Продан",
 };
 
+/** Рамка вдвое выше своей ширины, и фото заполняет её по высоте (object-fit: cover): бока обрезаны, а само фото
+    шире рамки. По ширине рамки Next выбрал бы файл мельче нужного, и фото растягивалось бы */
+function photoSizes(ratio: number) {
+  const scale = Math.max(1, 2 * ratio);
+  return `(max-width: 900px) ${Math.round(50 * scale)}vw, ${Math.round(340 * scale)}px`;
+}
+
 /** Карточка готового чехла на витрине. «Купить» ведёт в форму заказа с этим чехлом,
     клик по фото открывает предпросмотр (onPreview) */
 export default function ProductCard({
@@ -41,7 +48,7 @@ export default function ProductCard({
             src={asset(product.src)}
             alt={product.title}
             fill
-            sizes="(max-width: 680px) 50vw, 340px"
+            sizes={photoSizes(product.ratio)}
             loading={eager ? "eager" : "lazy"}
           />
         </button>
