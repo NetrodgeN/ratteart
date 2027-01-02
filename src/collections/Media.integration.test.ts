@@ -47,6 +47,16 @@ const photo = (name: string) => ({
 const upload = (name: string) =>
   payload.create({ collection: "media", data: { alt: "E2E фото" }, file: photo(name) });
 
+/** Запись, как до исправления: файл с пометкой, в базе размеры без поворота */
+async function uploadOld(name: string) {
+  const { id } = await upload(name);
+  writeFileSync(path.join(uploads, "media", name), rotated);
+  await payload.update({ collection: "media", id, data: { width: 40, height: 20 } });
+  return id;
+}
+
+const sizeOf = (id: number) => payload.findByID({ collection: "media", id });
+
 test("у загруженного фото в базе размеры с учётом поворота", async () => {
   expect(await upload("new.jpg")).toMatchObject({ width: 20, height: 40 });
 });
@@ -66,18 +76,34 @@ test("фото от невошедшего отклоняется без обр�
 
 test("миграция исправляет раньше загруженные фото и переживает потерянный файл", async () => {
   const lost = await upload("lost.jpg");
-  const old = await upload("old.jpg");
-  // Как до исправления: файл с пометкой, в базе размеры без поворота
-  const dir = path.join(uploads, "media");
-  writeFileSync(path.join(dir, "old.jpg"), rotated);
-  rmSync(path.join(dir, "lost.jpg"));
-  await payload.update({ collection: "media", id: old.id, data: { width: 40, height: 20 } });
+  rmSync(path.join(uploads, "media", "lost.jpg"));
+  const old = await uploadOld("old.jpg");
 
   const { drizzle } = payload.db as unknown as PostgresAdapter;
   const req = await createLocalReq({}, payload);
   await up({ db: drizzle as unknown as MigrateUpArgs["db"], payload, req });
 
-  const sizeOf = (id: number) => payload.findByID({ collection: "media", id });
-  expect(await sizeOf(old.id)).toMatchObject({ width: 20, height: 40 });
+  expect(await sizeOf(old)).toMatchObject({ width: 20, height: 40 });
   expect(await sizeOf(lost.id)).toMatchObject({ width: 20, height: 40 });
+});
+
+test("миграция не трогает фото, которое изменили во время неё", async () => {
+  const id = await uploadOld("cropped.jpg");
+  const { drizzle } = payload.db as unknown as PostgresAdapter;
+  let changed = false;
+  const db = {
+    execute: async (query: Parameters<typeof drizzle.execute>[0]) => {
+      const result = await drizzle.execute(query);
+      // Сразу после выборки фото обрезали в админке: имя прежнее, размеры новые
+      if (!changed) {
+        changed = true;
+        await payload.update({ collection: "media", id, data: { width: 30, height: 10 } });
+      }
+      return result;
+    },
+  };
+  const req = await createLocalReq({}, payload);
+  await up({ db: db as unknown as MigrateUpArgs["db"], payload, req });
+
+  expect(await sizeOf(id)).toMatchObject({ width: 30, height: 10 });
 });
