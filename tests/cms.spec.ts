@@ -493,6 +493,26 @@ test("Live Preview в админке: правка «Цен» и откат к �
   }
 });
 
+test("админка не обращается к чужим сервисам", async ({ page, isMobile, baseURL }) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const foreign: string[] = [];
+  page.on("request", (request) => {
+    const { protocol, origin } = new URL(request.url());
+    if (protocol.startsWith("http") && origin !== baseURL) foreign.push(request.url());
+  });
+  await page
+    .context()
+    .addCookies([
+      { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: baseURL! },
+    ]);
+  for (const path of ["/admin", "/admin/collections/portfolio", "/admin/globals/prices"]) {
+    await page.goto(path);
+    // Аватарка рисуется после входа в браузере
+    await expect(page.locator(".graphic-account, .gravatar-account").first()).toBeVisible();
+  }
+  expect(foreign).toEqual([]);
+});
+
 test("контент недоступен для изменения без входа", async ({ request }) => {
   expect(
     (await request.post("/api/globals/prices", { data: { caseNote: "взлом" } })).status(),
