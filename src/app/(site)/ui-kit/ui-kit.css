@@ -39,3 +39,9 @@
 .ui-kit-dark {
   padding: 24px 24px 8px;
 }
+
+.ui-kit-skeleton {
+  position: relative;
+  width: 160px;
+  height: 120px;
+}

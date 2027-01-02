@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Button, { buttonColors, buttonSizes } from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
+import Skeleton from "@/components/Skeleton/Skeleton";
+import Spinner from "@/components/Spinner/Spinner";
 import "./ui-kit.css";
 
 export const metadata: Metadata = {
@@ -104,6 +106,24 @@ export default function UiKit() {
               fullWidth>
               fullWidth
             </Button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Загрузка</h2>
+          <div className="ui-kit-row">
+            <Spinner label="Пример загрузки" />
+            <span className="ui-kit-note">
+              <b>Spinner</b> — одно крупное фото или действие
+            </span>
+          </div>
+          <div className="ui-kit-row">
+            <span className="ui-kit-skeleton">
+              <Skeleton />
+            </span>
+            <span className="ui-kit-note">
+              <b>Skeleton</b> — место под фото, пока оно грузится (SkeletonImage)
+            </span>
           </div>
         </section>
       </div>

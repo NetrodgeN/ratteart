@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Button from "@/components/Button/Button";
 import Icon from "@/components/Icon/Icon";
+import SkeletonImage from "@/components/SkeletonImage/SkeletonImage";
 import { goals } from "@/lib/analyticsGoals";
 import { asset } from "@/lib/asset";
 import type { Product, ProductStatus } from "@/lib/content";
@@ -45,10 +45,9 @@ export default function ProductCard({
           aria-label={`Рассмотреть «${product.title}»`}
           disabled={!onPreview}
           onClick={onPreview}>
-          <Image
+          <SkeletonImage
             src={asset(product.src)}
             alt={product.title}
-            fill
             sizes={photoSizes(product.ratio)}
             loading={eager ? "eager" : "lazy"}
           />

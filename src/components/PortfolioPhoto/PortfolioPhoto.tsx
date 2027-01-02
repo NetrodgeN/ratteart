@@ -1,6 +1,6 @@
-import Image from "next/image";
 import type { PortfolioItem } from "@/lib/content";
 import { asset } from "@/lib/asset";
+import SkeletonImage from "@/components/SkeletonImage/SkeletonImage";
 import { type Crop, cropStyle } from "@/lib/crop";
 import "./PortfolioPhoto.css";
 
@@ -22,10 +22,9 @@ export default function PortfolioPhoto({
   priority?: boolean;
 }) {
   return (
-    <Image
+    <SkeletonImage
       src={asset(item.src)}
       alt={item.title}
-      fill
       sizes={sizes}
       loading={eager || priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}

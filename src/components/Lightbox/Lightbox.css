@@ -120,6 +120,8 @@
 
 .lightbox-stage {
   width: min(100cqw, 100cqh * var(--ratio));
+  /* Паспарту видно, пока фото грузится: рамка уже на своём месте */
+  background: var(--mat);
   box-shadow: var(--shadow-hang);
 }
 
