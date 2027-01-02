@@ -164,6 +164,66 @@ test("покупка готового чехла: заявка с чехлом, 
   }
 });
 
+test("описание чехла: на телефоне в шторке, на широком экране в карточке", async ({
+  page,
+  request,
+  isMobile,
+}, testInfo) => {
+  const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0];
+  const title = `E2E описание ${testInfo.project.name} ${Date.now()}`;
+  const description = "Подробный рассказ о росписи этого чехла.";
+  const ids: number[] = [];
+
+  try {
+    for (const data of [
+      { title, description },
+      { title: `${title} пустое`, description: "" },
+    ]) {
+      const created = await request.post("/api/products", {
+        ...adminAuth(),
+        data: {
+          ...data,
+          phoneModel: "iPhone E2E",
+          price: 1234,
+          status: "available",
+          visible: true,
+          photo: work.photo,
+        },
+      });
+      expect(created.ok()).toBe(true);
+      ids.push((await created.json()).doc.id);
+    }
+
+    await page.goto("/shop");
+    const text = page
+      .locator(".product-card")
+      .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+      .getByText(description);
+    const more = page.getByRole("button", { name: `Описание чехла «${title}»`, exact: true });
+    if (!isMobile) {
+      await expect(text).toBeVisible();
+      await expect(more).toBeHidden();
+      return;
+    }
+
+    await expect(
+      page.getByRole("button", { name: `Описание чехла «${title} пустое»` }),
+    ).toHaveCount(0);
+    await more.click();
+    const sheet = page.getByRole("region", { name: title, exact: true });
+    await expect(sheet.getByText(description)).toBeVisible();
+    await expect(sheet).toContainText("1 234 ₽");
+    await sheet.getByRole("button", { name: "Закрыть" }).click();
+    await expect(sheet).toBeHidden();
+
+    await more.click();
+    await sheet.getByRole("link", { name: "Купить" }).click();
+    await expect(page).toHaveURL(new RegExp(`/order\\?product=${ids[0]}$`));
+  } finally {
+    await Promise.all(ids.map((id) => request.delete(`/api/products/${id}`, adminAuth())));
+  }
+});
+
 test("скрытый чехол не виден посетителям", async ({ request }) => {
   const { docs } = await (await request.get("/api/products?limit=200&depth=0")).json();
   expect(docs.every((doc: { visible: boolean }) => doc.visible)).toBe(true);
