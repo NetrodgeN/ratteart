@@ -1,9 +1,9 @@
 import { Fragment } from "react";
-import Image from "next/image";
 import DifficultyScale from "@/components/DifficultyScale/DifficultyScale";
 import LevelOrderLink from "@/components/LevelOrderLink/LevelOrderLink";
 import LevelPrice from "@/components/LevelPrice/LevelPrice";
 import LevelsSwitch from "@/components/LevelsSwitch/LevelsSwitch";
+import SkeletonImage from "@/components/SkeletonImage/SkeletonImage";
 import type { Level } from "@/lib/content";
 import { asset } from "@/lib/asset";
 import { POPULAR_LEVEL } from "@/lib/popularLevel";
@@ -27,10 +27,9 @@ export default function Levels({ levels }: { levels: Level[] }) {
             {/* Пример уровня — фото без рамки, кадр по форме чехла */}
             <div className="level-frame">
               <span className="level-photo">
-                <Image
+                <SkeletonImage
                   src={asset(level.photo)}
                   alt={`Пример уровня «${level.title}»`}
-                  fill
                   sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 340px"
                   // Фото популярного уровня — самое крупное в первом экране цен (LCP): грузим сразу и раньше прочих.
                   // Не первого: до 900px видна только выбранная карточка, а по умолчанию это POPULAR_LEVEL

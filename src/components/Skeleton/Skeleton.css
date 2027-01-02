@@ -1,0 +1,27 @@
+.skeleton {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* --ink, а не --text: в тёмных блоках (.on-ink) --text светлый, и заливка слилась бы с бликом */
+  background: color-mix(in oklab, var(--ink) 9%, var(--wall));
+}
+
+/* Блик двигается через transform: ячеек на странице много, перерисовывать фон каждой дорого */
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Без наклона: в высокой рамке наклонный блик обрезался бы по краю резкой линией */
+    background: linear-gradient(90deg, transparent, var(--mat), transparent);
+    opacity: 0.7;
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}

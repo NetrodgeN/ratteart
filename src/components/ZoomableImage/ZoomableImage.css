@@ -27,10 +27,27 @@
   -webkit-user-drag: none;
 }
 
+/* До загрузки картинка скрыта целиком: иначе она дорисовывалась бы полосами под кольцом */
+.zoomable.is-loading .zoomable-image {
+  opacity: 0;
+}
+
+/* По центру рамки, вне слоя: приближение его не увеличивает */
+.zoomable-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+}
+
 /* Плавно — только для кликов, кнопок и колеса; во время жеста картинка идёт за пальцем без задержки */
 @media (prefers-reduced-motion: no-preference) {
   .zoomable-layer {
     transition: transform 0.2s var(--ease-out);
+  }
+
+  .zoomable-image {
+    transition: opacity 0.25s var(--ease-out);
   }
 
   .zoomable.is-active .zoomable-layer {

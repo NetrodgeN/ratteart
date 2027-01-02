@@ -1,0 +1,45 @@
+/* Появляется с задержкой: картинка из кэша открывается сразу, без мелькания кольца.
+   position не задаём: её может задать родитель (className) */
+.spinner {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--text);
+  animation: spinner-in 0.2s 0.15s both;
+}
+
+/* Кольцо и логотип — в одной ячейке: крутится только кольцо */
+.spinner::before,
+.spinner > svg {
+  grid-area: 1 / 1;
+}
+
+.spinner::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--rule);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spinner-turn 0.9s linear infinite;
+}
+
+/* Не останавливаем, а замедляем: иначе непонятно, что загрузка идёт */
+@media (prefers-reduced-motion: reduce) {
+  .spinner::before {
+    animation-duration: 6s;
+  }
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes spinner-in {
+  from {
+    opacity: 0;
+  }
+}

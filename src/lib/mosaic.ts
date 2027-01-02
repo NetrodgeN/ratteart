@@ -12,18 +12,28 @@ export type MosaicLayout = keyof typeof MOSAIC_LAYOUTS;
 
 /** Колонки «Мозаики» в fr */
 export const MOSAIC_COLUMNS: readonly number[] = [6, 6, 5];
-/** Ширина мозаики: 100vw минус поля страницы, на широком экране — не больше 1120px */
+/** Ширина мозаики — как у страницы (--page-width и --page-gutter в globals.css): весь экран минус поля
+    с двух сторон, но не больше 1120px */
 const MOSAIC_MAX_WIDTH = 1120;
+const PAGE_GUTTERS = 2 * 24;
 
 /** sizes для фото в ячейке: её доля ширины мозаики (по колонкам из grid-area «ряд / колонка / ряд / колонка»).
     Иначе браузер качает каждое фото под самую широкую ячейку — на телефоне в 3–8 раз больше нужного.
-    zoom — масштаб кадра: увеличенному фото нужен файл крупнее. Округление вверх: не меньше настоящей ширины */
-export function mosaicTileSizes(area: string, columns = MOSAIC_COLUMNS, zoom = 1): string {
+    Поля вычитаем: с ними ячейке на телефоне чуть-чуть не хватало файла 384px, и приходил 640px.
+    scale — во сколько раз фото шире ячейки (coverScale и масштаб кадра): ему нужен файл крупнее.
+    Зазоры не вычитаем и округляем вверх: не меньше настоящей ширины */
+export function mosaicTileSizes(area: string, columns = MOSAIC_COLUMNS, scale = 1): string {
   const sum = (widths: readonly number[]) => widths.reduce((total, fr) => total + fr, 0);
   const [, columnStart, , columnEnd] = area.split("/").map(Number);
-  const share = (sum(columns.slice(columnStart - 1, columnEnd - 1)) / sum(columns)) * zoom;
-  return `(max-width: 1180px) ${Math.ceil(share * 100)}vw, ${Math.ceil(share * MOSAIC_MAX_WIDTH)}px`;
+  const share = (sum(columns.slice(columnStart - 1, columnEnd - 1)) / sum(columns)) * scale;
+  const fluid = `calc((100vw - ${PAGE_GUTTERS}px) * ${Math.ceil(share * 1000) / 1000})`;
+  return `(max-width: ${MOSAIC_MAX_WIDTH + PAGE_GUTTERS}px) ${fluid}, ${Math.ceil(share * MOSAIC_MAX_WIDTH)}px`;
 }
+
+/** Во сколько раз фото шире рамки, которую закрывает целиком (object-fit: cover): у фото шире рамки
+    по пропорциям обрезаны бока. Пропорции — ширина / высота */
+export const coverScale = (photoRatio: number, frameRatio: number) =>
+  Math.max(1, photoRatio / frameRatio);
 
 /** Ячеек в одном блоке */
 export const MOSAIC_BLOCK_SIZE = 5;
