@@ -10,6 +10,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev": "node scripts/next.js dev",
+    "dev:test": "node tests/devServer.js",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
     "start": "node scripts/next.js start",

@@ -1,11 +1,13 @@
 /* Согласие на аналитику. Счётчик — подставной (tests/fixtures.ts, fakeMetrika), в Яндекс ничего не уходит.
-   Нужен dev-сервер с NEXT_PUBLIC_YM_ID: Playwright задаёт его своему серверу сам (playwright.config.ts) */
+   Нужен dev-сервер с NEXT_PUBLIC_YM_ID: Playwright задаёт его своему серверу сам (playwright.config.ts),
+   вручную — `pnpm dev:test` */
 import type { Locator, Page } from "@playwright/test";
 import { ANALYTICS_CONSENT_VERSION } from "../src/lib/analyticsConsent";
-import { expect, fakeMetrika, test } from "./fixtures";
+import { expect, fakeMetrika, requireCounter, test } from "./fixtures";
 
 // Посетитель ещё не отвечал
 test.use({ analyticsAnswer: null });
+test.beforeAll(({ browser }) => requireCounter(browser));
 
 const COUNTER = Number(process.env.NEXT_PUBLIC_YM_ID);
 const banner = (page: Page) => page.getByRole("region", { name: "Согласие на аналитику" });
