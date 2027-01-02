@@ -28,6 +28,7 @@ export default {
     "src/lib/flash.ts",
     "src/lib/productOrder.ts",
     "src/lib/uniqueFilename.ts",
+    "src/lib/uprightPhoto.ts",
     "src/lib/waitForRelease.ts",
   ],
   coverageAnalysis: "perTest",
