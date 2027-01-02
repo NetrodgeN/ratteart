@@ -60,7 +60,9 @@ Details live in comments at the top of each module: read them before changing it
 - If a test fails, fix the code. Before changing, skipping or deleting a failing test, ask the user and wait for an explicit yes.
 - Specs import `test` and `expect` from `./fixtures`, not `@playwright/test`. A context from `browser.newContext()` needs `prepareAnalytics(context)`.
 - Name every test order and product with the `E2E ` prefix: cleanup finds leftovers by it.
-- `tests/analytics.spec.ts` needs a dev server with the fake `NEXT_PUBLIC_YM_ID` from `playwright.config.ts`. It fails against a plain running `pnpm dev`: ask the user to stop theirs, then let Playwright start its own.
+- `tests/analytics.spec.ts` and `tests/goals.spec.ts` need the fake counter: start the dev server with `pnpm dev:test`. If a plain `pnpm dev` is running, ask the user to stop it.
+- One Playwright run per database at a time: cleanup deletes every `E2E ` record, including those of another run.
+- A test that edits a global calls `await keepGlobal(slug)` first: the fixture restores it even after a timeout.
 - Code whose point is the database (transactions, locks) is tested in `*.integration.test.ts`: `pnpm test:integration` runs them against PostgreSQL in a separate `<database>_test`, which it wipes first.
 - Canvas and image encoding tests are `*.browser.test.ts` (needs `pnpm exec playwright install webkit`); other unit tests are `*.test.ts`. Add a newly tested pure module to `mutate` in `stryker.config.mjs`.
 
@@ -68,6 +70,7 @@ Details live in comments at the top of each module: read them before changing it
 
 - Branch off `dev` and open PRs into `dev`. Only the owner merges `dev` → `master`, and that merge is a production release. PRs are merged with a merge commit.
 - Before writing a commit message or PR title, read `docs/commits.md`. In short: Conventional Commits in English, lines up to 100 characters, no `Co-Authored-By` for AI assistants.
+- Write every PR body by invoking the `mattpocock-skills:pr` skill, before `gh pr create`.
 - Hooks format, lint and test: fix what they report instead of using `--no-verify`.
 - CI job names are required checks in `.github/rulesets/`: rename both together. Pin Actions to commit SHAs. CI logs are public: keep the deploy webhook URL and token out of them.
 

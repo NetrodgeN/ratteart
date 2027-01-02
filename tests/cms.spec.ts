@@ -10,106 +10,101 @@ const auth = () => ({ headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TO
 const publishedCaseNote = async (request: APIRequestContext) =>
   (await (await request.get("/api/globals/prices", auth())).json()).caseNote as string;
 
-/** Публикация, как «Опубликовать изменения» в админке: заодно убирает черновик, оставленный тестом */
+/** Публикация, как «Опубликовать изменения» в админке */
 const publishCaseNote = (request: APIRequestContext, caseNote: string) =>
   request.post("/api/globals/prices", { ...auth(), data: { caseNote, _status: "published" } });
 
-test("правка в админке сразу видна на сайте", async ({ page, request, isMobile }) => {
+test("правка в админке сразу видна на сайте", async ({ page, request, keepGlobal, isMobile }) => {
   // Меняет общие данные (global «Цены») — запускаем в одном проекте, чтобы desktop и mobile не мешали друг другу
   test.skip(isMobile, "достаточно одного прогона");
+  await keepGlobal("prices");
 
   const original = await publishedCaseNote(request);
   const changed = `Проверка CMS ${Date.now()}`;
 
-  try {
-    // Сначала страница со старым значением — проверяем, что после правки она именно обновилась
-    await page.goto("/prices");
-    await expect(page.getByText(original)).toBeVisible();
+  // Сначала страница со старым значением — проверяем, что после правки она именно обновилась
+  await page.goto("/prices");
+  await expect(page.getByText(original)).toBeVisible();
 
-    expect((await publishCaseNote(request, changed)).ok()).toBe(true);
-    await page.reload();
-    await expect(page.getByText(changed)).toBeVisible();
-  } finally {
-    await publishCaseNote(request, original);
-  }
+  expect((await publishCaseNote(request, changed)).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByText(changed)).toBeVisible();
 });
 
-test("черновик «Цен» виден только в превью админки", async ({ page, request, isMobile }) => {
+test("черновик «Цен» виден только в превью админки", async ({
+  page,
+  request,
+  keepGlobal,
+  isMobile,
+}) => {
   test.skip(isMobile, "достаточно одного прогона");
+  await keepGlobal("prices");
   const original = await publishedCaseNote(request);
   const draft = `E2E черновик ${Date.now()}`;
 
-  try {
-    const saved = await request.post("/api/globals/prices?draft=true", {
-      ...auth(),
-      data: { caseNote: draft },
-    });
-    expect(saved.ok()).toBe(true);
+  const saved = await request.post("/api/globals/prices?draft=true", {
+    ...auth(),
+    data: { caseNote: draft },
+  });
+  expect(saved.ok()).toBe(true);
 
-    // Посетитель: ни на сайте, ни через API, ни с ?preview в адресе
-    expect((await (await request.get("/api/globals/prices?draft=true")).json()).caseNote).toBe(
-      original,
-    );
-    await page.goto("/prices?preview");
-    await expect(page.getByText(original)).toBeVisible();
-    await expect(page.getByText(draft)).toHaveCount(0);
+  // Посетитель: ни на сайте, ни через API, ни с ?preview в адресе
+  expect((await (await request.get("/api/globals/prices?draft=true")).json()).caseNote).toBe(
+    original,
+  );
+  await page.goto("/prices?preview");
+  await expect(page.getByText(original)).toBeVisible();
+  await expect(page.getByText(draft)).toHaveCount(0);
 
-    // Вошедший в админку видит черновик в превью, а обычная страница остаётся опубликованной
-    await page
-      .context()
-      .addCookies([
-        { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
-      ]);
-    await page.reload();
-    await expect(page.getByText(draft)).toBeVisible();
-    await page.goto("/prices");
-    await expect(page.getByText(original)).toBeVisible();
-  } finally {
-    await publishCaseNote(request, original);
-  }
-  expect(await publishedCaseNote(request)).toBe(original);
+  // Вошедший в админку видит черновик в превью, а обычная страница остаётся опубликованной
+  await page
+    .context()
+    .addCookies([
+      { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
+    ]);
+  await page.reload();
+  await expect(page.getByText(draft)).toBeVisible();
+  await page.goto("/prices");
+  await expect(page.getByText(original)).toBeVisible();
 });
 
-test("правка без статуса не публикует чужой черновик", async ({ request, isMobile }) => {
+test("правка без статуса не публикует чужой черновик", async ({
+  request,
+  keepGlobal,
+  isMobile,
+}) => {
   test.skip(isMobile, "достаточно одного прогона");
+  await keepGlobal("prices");
   const original = await publishedCaseNote(request);
   const prices = async () => await (await request.get("/api/globals/prices?depth=0")).json();
   const before = await prices();
 
-  try {
-    // Без черновика правка через API публикуется как раньше
-    const changed = `E2E правка ${Date.now()}`;
-    const direct = await request.post("/api/globals/prices", {
-      ...auth(),
-      data: { caseNote: changed },
-    });
-    expect(direct.ok()).toBe(true);
-    expect(await publishedCaseNote(request)).toBe(changed);
+  // Без черновика правка через API публикуется как раньше
+  const changed = `E2E правка ${Date.now()}`;
+  const direct = await request.post("/api/globals/prices", {
+    ...auth(),
+    data: { caseNote: changed },
+  });
+  expect(direct.ok()).toBe(true);
+  expect(await publishedCaseNote(request)).toBe(changed);
 
-    // Соня правит другое поле, и оно висит черновиком
-    const drafted = await request.post("/api/globals/prices?draft=true", {
-      ...auth(),
-      data: { deliveryNote: `E2E черновик ${Date.now()}` },
-    });
-    expect(drafted.ok()).toBe(true);
+  // Соня правит другое поле, и оно висит черновиком
+  const drafted = await request.post("/api/globals/prices?draft=true", {
+    ...auth(),
+    data: { deliveryNote: `E2E черновик ${Date.now()}` },
+  });
+  expect(drafted.ok()).toBe(true);
 
-    const partial = await request.post("/api/globals/prices", {
-      ...auth(),
-      data: { caseNote: original },
-    });
-    expect(partial.status()).toBe(400);
-    expect(JSON.stringify(await partial.json())).toContain("неопубликованный черновик");
-    // На сайте ни черновика, ни отклонённой правки
-    const after = await prices();
-    expect(after.deliveryNote).toBe(before.deliveryNote);
-    expect(after.caseNote).toBe(changed);
-  } finally {
-    await request.post("/api/globals/prices", {
-      ...auth(),
-      data: { caseNote: original, deliveryNote: before.deliveryNote, _status: "published" },
-    });
-  }
-  expect(await prices()).toMatchObject({ caseNote: original, deliveryNote: before.deliveryNote });
+  const partial = await request.post("/api/globals/prices", {
+    ...auth(),
+    data: { caseNote: original },
+  });
+  expect(partial.status()).toBe(400);
+  expect(JSON.stringify(await partial.json())).toContain("неопубликованный черновик");
+  // На сайте ни черновика, ни отклонённой правки
+  const after = await prices();
+  expect(after.deliveryNote).toBe(before.deliveryNote);
+  expect(after.caseNote).toBe(changed);
 });
 
 test("страницу нельзя снять с публикации", async ({ request, isMobile }) => {
@@ -125,8 +120,13 @@ test("страницу нельзя снять с публикации", async (
   expect(published._status).toBe("published");
 });
 
-test("восстановить можно только опубликованную версию", async ({ request, isMobile }) => {
+test("восстановить можно только опубликованную версию", async ({
+  request,
+  keepGlobal,
+  isMobile,
+}) => {
   test.skip(isMobile, "достаточно одного прогона");
+  await keepGlobal("prices");
   const original = await publishedCaseNote(request);
   const versions = async (status: string) =>
     (
@@ -138,77 +138,62 @@ test("восстановить можно только опубликованн�
       ).json()
     ).docs[0] as { id: string };
 
-  try {
-    const saved = await request.post("/api/globals/prices?draft=true", {
-      ...auth(),
-      data: { caseNote: `E2E версия ${Date.now()}` },
-    });
-    expect(saved.ok()).toBe(true);
-    const draft = await versions("draft");
+  const saved = await request.post("/api/globals/prices?draft=true", {
+    ...auth(),
+    data: { caseNote: `E2E версия ${Date.now()}` },
+  });
+  expect(saved.ok()).toBe(true);
+  const draft = await versions("draft");
 
-    // Черновая версия записалась бы прямо в опубликованную страницу
-    for (const query of ["", "?draft=true"]) {
-      const response = await request.post(
-        `/api/globals/prices/versions/${draft.id}${query}`,
-        auth(),
-      );
-      expect(response.status()).toBe(400);
-      expect(JSON.stringify(await response.json())).toContain("только опубликованную версию");
-    }
-    expect((await (await request.get("/api/globals/prices?depth=0")).json()).caseNote).toBe(
-      original,
-    );
-
-    const published = await versions("published");
-    expect((await request.post(`/api/globals/prices/versions/${published.id}`, auth())).ok()).toBe(
-      true,
-    );
-  } finally {
-    await publishCaseNote(request, original);
+  // Черновая версия записалась бы прямо в опубликованную страницу
+  for (const query of ["", "?draft=true"]) {
+    const response = await request.post(`/api/globals/prices/versions/${draft.id}${query}`, auth());
+    expect(response.status()).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain("только опубликованную версию");
   }
+  expect((await (await request.get("/api/globals/prices?depth=0")).json()).caseNote).toBe(original);
+
+  const published = await versions("published");
+  expect((await request.post(`/api/globals/prices/versions/${published.id}`, auth())).ok()).toBe(
+    true,
+  );
 });
 
 test("превью портфолио: части идут одной лентой, после удаления второй остаётся первая", async ({
   page,
   request,
+  keepGlobal,
   isMobile,
   baseURL,
 }) => {
   test.skip(isMobile, "достаточно одного прогона");
-  const url = "/api/globals/portfolio-page?depth=0";
-  const original = (await (await request.get(url, auth())).json()) as Record<string, unknown>;
+  await keepGlobal("portfolio-page");
   const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
   const saveDraft = (pages: unknown[]) =>
     request.post("/api/globals/portfolio-page?draft=true", { ...auth(), data: { pages } });
 
-  try {
-    expect((await saveDraft([{ works: { slot1: work } }, { works: { slot1: work } }])).ok()).toBe(
-      true,
-    );
-    await page.context().addCookies([
-      {
-        name: "payload-token",
-        value: process.env.TEST_ADMIN_TOKEN ?? "",
-        url: baseURL!,
-      },
-    ]);
-    await page.goto("/portfolio?preview");
-    await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(2);
+  expect((await saveDraft([{ works: { slot1: work } }, { works: { slot1: work } }])).ok()).toBe(
+    true,
+  );
+  await page.context().addCookies([
+    {
+      name: "payload-token",
+      value: process.env.TEST_ADMIN_TOKEN ?? "",
+      url: baseURL!,
+    },
+  ]);
+  await page.goto("/portfolio?preview");
+  await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(2);
 
-    // Соня удалила вторую часть; админка сообщает превью об изменении формы
-    expect((await saveDraft([{ works: { slot1: work } }])).ok()).toBe(true);
-    await page.evaluate(() =>
-      window.postMessage({ type: "payload-live-preview" }, window.location.origin),
-    );
-    await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(1);
-  } finally {
-    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
-    await request.post("/api/globals/portfolio-page", { ...auth(), data });
-  }
+  // Соня удалила вторую часть; админка сообщает превью об изменении формы
+  expect((await saveDraft([{ works: { slot1: work } }])).ok()).toBe(true);
+  await page.evaluate(() =>
+    window.postMessage({ type: "payload-live-preview" }, window.location.origin),
+  );
+  await expect(page.locator(".portfolio-page .portfolio-card")).toHaveCount(1);
 });
 
-/* «Главная» и «Портфолио»: черновик мозаики из одной работы виден только в превью админки.
-   После теста публикуем исходные данные — это же убирает черновик */
+/* «Главная» и «Портфолио»: черновик мозаики из одной работы виден только в превью админки */
 const mosaicPages = [
   {
     slug: "home",
@@ -228,85 +213,86 @@ const mosaicPages = [
 ];
 
 for (const { slug, path, cards, draft } of mosaicPages) {
-  test(`черновик ${slug} виден только в превью админки`, async ({ page, request, isMobile }) => {
+  test(`черновик ${slug} виден только в превью админки`, async ({
+    page,
+    request,
+    keepGlobal,
+    isMobile,
+  }) => {
     test.skip(isMobile, "достаточно одного прогона");
-    const url = `/api/globals/${slug}?depth=0`;
-    const original = (await (await request.get(url, auth())).json()) as Record<string, unknown>;
+    await keepGlobal(slug);
     const work = (await (await request.get("/api/portfolio?limit=1&depth=0")).json()).docs[0].id;
 
     await page.goto(path);
     const published = await page.locator(cards).count();
     expect(published).toBeGreaterThan(1);
 
-    try {
-      const saved = await request.post(`/api/globals/${slug}?draft=true`, {
-        ...auth(),
-        data: draft(work),
-      });
-      expect(saved.ok()).toBe(true);
-
-      // Посетитель с ?preview видит опубликованное
-      await page.goto(`${path}?preview`);
-      await expect(page.locator(cards)).toHaveCount(published);
-
-      await page
-        .context()
-        .addCookies([
-          { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
-        ]);
-      await page.reload();
-      await expect(page.locator(cards)).toHaveCount(1);
-      await page.goto(path);
-      await expect(page.locator(cards)).toHaveCount(published);
-    } finally {
-      const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
-      await request.post(`/api/globals/${slug}`, { ...auth(), data });
-    }
-  });
-}
-
-/* Блоки мозаики. Черновик собирает тест, после него публикуем исходные данные — это убирает черновик */
-const withPortfolioDraft = async (
-  { page, request, baseURL }: { page: Page; request: APIRequestContext; baseURL?: string },
-  draft: (works: number[]) => unknown[],
-  check: () => Promise<void>,
-) => {
-  const url = "/api/globals/portfolio-page";
-  const original = (await (await request.get(`${url}?depth=0`, auth())).json()) as Record<
-    string,
-    unknown
-  >;
-  const { docs } = (await (await request.get("/api/portfolio?limit=5&depth=0")).json()) as {
-    docs: { id: number }[];
-  };
-  try {
-    const saved = await request.post(`${url}?draft=true`, {
+    const saved = await request.post(`/api/globals/${slug}?draft=true`, {
       ...auth(),
-      data: { pages: draft(docs.map((work) => work.id)) },
+      data: draft(work),
     });
     expect(saved.ok()).toBe(true);
+
+    // Посетитель с ?preview видит опубликованное
+    await page.goto(`${path}?preview`);
+    await expect(page.locator(cards)).toHaveCount(published);
+
     await page
       .context()
       .addCookies([
-        { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: baseURL! },
+        { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: page.url() },
       ]);
-    await check();
-  } finally {
-    const { id: _id, createdAt: _c, updatedAt: _u, globalType: _g, ...data } = original;
-    await request.post(url, { ...auth(), data });
-  }
+    await page.reload();
+    await expect(page.locator(cards)).toHaveCount(1);
+    await page.goto(path);
+    await expect(page.locator(cards)).toHaveCount(published);
+  });
+}
+
+/** Тест на черновике портфолио: draft собирает части ленты из id работ */
+const withPortfolioDraft = async (
+  {
+    page,
+    request,
+    baseURL,
+    keepGlobal,
+  }: {
+    page: Page;
+    request: APIRequestContext;
+    baseURL?: string;
+    keepGlobal: (slug: string) => Promise<void>;
+  },
+  draft: (works: number[]) => unknown[],
+  check: () => Promise<void>,
+) => {
+  await keepGlobal("portfolio-page");
+  const { docs } = (await (await request.get("/api/portfolio?limit=5&depth=0")).json()) as {
+    docs: { id: number }[];
+  };
+  const saved = await request.post("/api/globals/portfolio-page?draft=true", {
+    ...auth(),
+    data: { pages: draft(docs.map((work) => work.id)) },
+  });
+  expect(saved.ok()).toBe(true);
+  await page
+    .context()
+    .addCookies([
+      { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: baseURL! },
+    ]);
+  await check();
 };
 
 test("блоки портфолио: пропорции ячеек, отражение и кадр на сайте", async ({
   page,
   request,
+  keepGlobal,
   isMobile,
   baseURL,
 }) => {
   // Оба прогона сразу затирали бы черновики друг друга
   test.skip(isMobile, "достаточно одного прогона");
   await withPortfolioDraft(
-    { page, request, baseURL },
+    { page, request, baseURL, keepGlobal },
     ([a, b, c, d]) => [
       {
         blocks: [
@@ -337,12 +323,13 @@ test("блоки портфолио: пропорции ячеек, отраже
 test("лента портфолио: видны все блоки, фото нижних грузятся при прокрутке", async ({
   page,
   request,
+  keepGlobal,
   isMobile,
   baseURL,
 }) => {
   test.skip(isMobile, "достаточно одного прогона");
   await withPortfolioDraft(
-    { page, request, baseURL },
+    { page, request, baseURL, keepGlobal },
     // Ячейки во всю ширину: до последнего блока несколько экранов. Работы повторяются, но у первого
     // и последнего блока они разные, иначе фото последнего взялось бы из кеша
     ([a, b]) => [
@@ -373,12 +360,13 @@ test("лента портфолио: видны все блоки, фото ни
 test("админка: раскладка, кадр, перестановка и запрет повторов в портфолио", async ({
   page,
   request,
+  keepGlobal,
   isMobile,
   baseURL,
 }) => {
   test.skip(isMobile, "админка — на компьютере");
   await withPortfolioDraft(
-    { page, request, baseURL },
+    { page, request, baseURL, keepGlobal },
     ([a, b, c]) => [
       { blocks: [{ tiles: { layout: "squares", slot1: a, slot2: b, slot3: c } }] },
       { blocks: [{ tiles: { layout: "wide" } }] },
@@ -445,52 +433,70 @@ test("админка: раскладка, кадр, перестановка и 
 test("Live Preview в админке: правка «Цен» и откат к опубликованному", async ({
   page,
   request,
+  keepGlobal,
   isMobile,
   baseURL,
 }) => {
   test.skip(isMobile, "админка — на компьютере");
+  await keepGlobal("prices");
   const original = await publishedCaseNote(request);
   const draft = `E2E превью ${Date.now()}`;
 
-  try {
-    await page.context().addCookies([
-      {
-        name: "payload-token",
-        value: process.env.TEST_ADMIN_TOKEN ?? "",
-        url: baseURL!,
-      },
+  await page.context().addCookies([
+    {
+      name: "payload-token",
+      value: process.env.TEST_ADMIN_TOKEN ?? "",
+      url: baseURL!,
+    },
+  ]);
+  await page.goto("/admin/globals/prices");
+  // Payload запоминает в настройках пользователя, открыто ли превью: открываем, только если закрыто.
+  // До гидрации админки клик может не сработать — повторяем, пока превью не откроется
+  const open = page.getByRole("button", { name: "Предпросмотр", exact: true });
+  const close = page.getByRole("button", { name: "Выйти из режима прямого просмотра" });
+  await expect(async () => {
+    if (await open.isVisible()) await open.click();
+    await expect(close).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  const preview = page.frameLocator("iframe").first();
+  await expect(preview.getByText(original)).toBeVisible();
+
+  await page.getByRole("button", { name: "Цены по уровням" }).click();
+  await page.getByLabel("Чехол — текст под работами").fill(draft);
+  // Автосохранение черновика → RefreshRouteOnSave перечитывает страницу во фрейме
+  await expect(preview.getByText(draft)).toBeVisible({ timeout: 15_000 });
+  // На сайт черновик не попал
+  expect(await publishedCaseNote(request)).toBe(original);
+
+  // Черновик можно выбросить: всё возвращается к опубликованному — и поле, и превью
+  await page.reload();
+  await expect(page.locator(".status")).toContainText("Изменено");
+  await page.getByRole("button", { name: "Вернуться к опубликованному" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();
+  await page.getByRole("button", { name: "Цены по уровням" }).click();
+  await expect(page.getByLabel("Чехол — текст под работами")).toHaveValue(original);
+  await expect(preview.getByText(original)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".status")).toContainText("Опубликовано");
+});
+
+test("админка не обращается к чужим сервисам", async ({ page, isMobile, baseURL }) => {
+  test.skip(isMobile, "админка — на компьютере");
+  const foreign: string[] = [];
+  page.on("request", (request) => {
+    const { protocol, origin } = new URL(request.url());
+    if (protocol.startsWith("http") && origin !== baseURL) foreign.push(request.url());
+  });
+  await page
+    .context()
+    .addCookies([
+      { name: "payload-token", value: process.env.TEST_ADMIN_TOKEN ?? "", url: baseURL! },
     ]);
-    await page.goto("/admin/globals/prices");
-    // Payload запоминает в настройках пользователя, открыто ли превью: открываем, только если закрыто.
-    // До гидрации админки клик может не сработать — повторяем, пока превью не откроется
-    const open = page.getByRole("button", { name: "Предпросмотр", exact: true });
-    const close = page.getByRole("button", { name: "Выйти из режима прямого просмотра" });
-    await expect(async () => {
-      if (await open.isVisible()) await open.click();
-      await expect(close).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    const preview = page.frameLocator("iframe").first();
-    await expect(preview.getByText(original)).toBeVisible();
-
-    await page.getByRole("button", { name: "Цены по уровням" }).click();
-    await page.getByLabel("Чехол — текст под работами").fill(draft);
-    // Автосохранение черновика → RefreshRouteOnSave перечитывает страницу во фрейме
-    await expect(preview.getByText(draft)).toBeVisible({ timeout: 15_000 });
-    // На сайт черновик не попал
-    expect(await publishedCaseNote(request)).toBe(original);
-
-    // Черновик можно выбросить: всё возвращается к опубликованному — и поле, и превью
-    await page.reload();
-    await expect(page.locator(".status")).toContainText("Изменено");
-    await page.getByRole("button", { name: "Вернуться к опубликованному" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();
-    await page.getByRole("button", { name: "Цены по уровням" }).click();
-    await expect(page.getByLabel("Чехол — текст под работами")).toHaveValue(original);
-    await expect(preview.getByText(original)).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator(".status")).toContainText("Опубликовано");
-  } finally {
-    await publishCaseNote(request, original);
+  for (const path of ["/admin", "/admin/collections/portfolio", "/admin/globals/prices"]) {
+    await page.goto(path);
+    // Аватарка рисуется после входа в браузере
+    await expect(page.locator(".graphic-account, .gravatar-account").first()).toBeVisible();
   }
+  expect(foreign).toEqual([]);
 });
 
 test("контент недоступен для изменения без входа", async ({ request }) => {

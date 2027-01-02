@@ -1,7 +1,7 @@
 /* Цели Метрики и маскировка Вебвизора. Счётчик — подставной (tests/fixtures.ts, fakeMetrika),
    в Яндекс ничего не уходит, t.me тоже перехвачен */
 import type { APIRequestContext, Page } from "@playwright/test";
-import { acceptConsents, auth, expect, fakeMetrika, test } from "./fixtures";
+import { acceptConsents, auth, expect, fakeMetrika, requireCounter, test } from "./fixtures";
 
 test.use({ analyticsAnswer: "accepted" });
 
@@ -22,6 +22,8 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   await page.waitForFunction(() => window.__ym);
 }
+
+test.beforeAll(({ browser }) => requireCounter(browser));
 
 test.beforeEach(async ({ context, page }) => {
   await fakeMetrika(page);

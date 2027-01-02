@@ -51,7 +51,12 @@ export default buildConfig({
     },
     // Без этого даты в админке выглядят как «октября 16-е 2026, 8:14 ДП»
     dateFormat: "dd.MM.yyyy, HH:mm",
+    // По умолчанию аватарка грузится с gravatar.com: туда уходил хеш email, а когда сервис не отвечал, страница
+    // админки не догружалась
+    avatar: "default",
   },
+  // По умолчанию сервер отправляет статистику использования на telemetry.payloadcms.com
+  telemetry: false,
   // Админка только на русском — ей пользуется художник
   i18n: {
     supportedLanguages: { ru },

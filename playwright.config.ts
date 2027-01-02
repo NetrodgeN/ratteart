@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 
 // Браузер открывает localhost: dev-сервер Next отдаёт JS только своему origin, на 127.0.0.1 страница не гидрируется.
@@ -5,8 +7,8 @@ import { defineConfig, devices } from "@playwright/test";
 // TEST_ADMIN_* для проверки заказов через API Payload, DEV_PORT — порт dev-сервера (scripts/next.js)
 process.loadEnvFile(".env");
 // Выдуманный номер счётчика: проверяется согласие на аналитику, запросы к Яндексу перехватываются.
-// Уже запущенный `pnpm dev` без этой переменной tests/analytics.spec.ts не пройдёт
-process.env.NEXT_PUBLIC_YM_ID = "1234567890";
+// С уже запущенным сервером тестам счётчика нужен `pnpm dev:test` (tests/devServer.js)
+Object.assign(process.env, parseEnv(readFileSync("tests/counter.env", "utf8")));
 
 const port = process.env.DEV_PORT || "8443";
 const baseURL = `http://localhost:${port}`;
