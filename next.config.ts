@@ -42,4 +42,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPayload(nextConfig, { devBundleServerPackages: false });
+const payloadConfig: NextConfig = withPayload(nextConfig, { devBundleServerPackages: false });
+
+export default {
+  ...payloadConfig,
+  // Payload просит у браузера тему (светлая или тёмная) на всех страницах, а нужна она только админке.
+  // Из-за Critical-CH Chrome при первом визите запрашивал каждую страницу сайта дважды
+  headers: async () =>
+    ((await payloadConfig.headers?.()) ?? []).map((rule) =>
+      rule.headers.some(({ key }) => key === "Critical-CH")
+        ? { ...rule, source: "/admin/:path*" }
+        : rule,
+    ),
+} satisfies NextConfig;
