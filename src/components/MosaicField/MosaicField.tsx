@@ -48,7 +48,7 @@ export default function MosaicField({
   const [pending, setPending] = useState<BlockLayout | null>(null);
 
   const grid = blockGrid(layout, mirrored);
-  // Путь уникален и между страницами портфолио (pages.0.blocks.0.tiles), номер ячейки — нет
+  // Путь уникален и между частями портфолио (pages.0.blocks.0.tiles), номер ячейки — нет
   const slug = path.replace(/\W/g, "-");
   const pickSlug = `mosaic-pick-${slug}`;
   const cropSlug = `mosaic-crop-${slug}`;
@@ -182,9 +182,7 @@ export default function MosaicField({
 }
 
 const takenLabels = (used: Record<number, number[]>) =>
-  Object.fromEntries(
-    Object.entries(used).map(([id, pages]) => [id, `Уже на странице ${pages[0]}`]),
-  );
+  Object.fromEntries(Object.entries(used).map(([id, parts]) => [id, `Уже в части ${parts[0]}`]));
 
 /** Значения блока из формы. Селектор отдаёт строку: новый объект перерисовывал бы поле
     при каждом изменении любого поля формы */
@@ -209,7 +207,7 @@ function useBlockState(path: string): BlockState {
   }, [json]);
 }
 
-/** Работы, которые уже стоят на страницах портфолио (usedWorks) */
+/** Работы, которые уже стоят в ленте портфолио (usedWorks) */
 function useUsedWorks() {
   const json = useFormFields(([fields]) => JSON.stringify(usedWorks(fields)));
   return useMemo(() => JSON.parse(json) as Record<number, number[]>, [json]);

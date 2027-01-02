@@ -11,14 +11,15 @@ import "./WorksMosaic.css";
     в ближайшем <PortfolioViewer> — его ставит страница, ячейки нумерует numberBlocks */
 export default function WorksMosaic({
   blocks,
-  eager = false,
+  eagerBlocks = 0,
 }: {
   blocks: NumberedBlock<PortfolioItem>[];
-  /** Грузить фото сразу: мозаика в первом экране страницы */
-  eager?: boolean;
+  /** У скольких первых блоков грузить фото сразу: они в первом экране страницы */
+  eagerBlocks?: number;
 }) {
   return blocks.map(({ layout, mirrored, cells }, block) => {
     const grid = blockGrid(layout, mirrored);
+    const eager = block < eagerBlocks;
     return (
       <div
         key={block}

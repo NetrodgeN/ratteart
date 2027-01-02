@@ -154,32 +154,32 @@ export const getShowcase = cache(async (draft = false): Promise<MosaicBlock<Port
   return [readBlock(home.showcase)].filter(hasWorks);
 });
 
-/** Страницы портфолио из админки («Страницы → Портфолио»), каждая — блоки мозаики.
-    Блоки и страницы без единой работы пропускаем. Ни одной страницы — все работы портфолио по порядку,
-    по два блока «Мозаика» на страницу. draft — черновик для превью (isPreview) */
-export const getPortfolioPages = cache(
-  async (draft = false): Promise<MosaicBlock<PortfolioItem>[][]> => {
+/** Лента портфолио из админки («Страницы → Портфолио»): блоки мозаики всех частей подряд.
+    Блоки без единой работы пропускаем. Ни одного блока — все работы портфолио по порядку
+    блоками «Мозаика». draft — черновик для превью (isPreview) */
+export const getPortfolioBlocks = cache(
+  async (draft = false): Promise<MosaicBlock<PortfolioItem>[]> => {
     const settings = await (
       await payload()
     ).findGlobal({
       slug: "portfolio-page",
       depth: 2,
       draft,
-      // Без скрытого поля works: его 10 работ на страницу читались бы зря
+      // Без скрытого поля works: его 10 работ на часть читались бы зря
       select: { pages: { blocks: true } },
     });
-    const pages = (settings.pages ?? [])
-      .map((page) => (page.blocks ?? []).map((block) => readBlock(block.tiles)).filter(hasWorks))
-      .filter((blocks) => blocks.length > 0);
-    if (pages.length > 0) return pages;
+    const blocks = (settings.pages ?? [])
+      .flatMap((part) => part.blocks ?? [])
+      .map((block) => readBlock(block.tiles))
+      .filter(hasWorks);
+    if (blocks.length > 0) return blocks;
 
     const tiles = (await getPortfolio()).map((work) => ({ work, crop: NO_CROP }));
-    const blocks = chunk(tiles, MAX_TILES).map((part) => ({
+    return chunk(tiles, MAX_TILES).map((part) => ({
       layout: DEFAULT_LAYOUT,
       mirrored: false,
       tiles: Array.from({ length: MAX_TILES }, (_, index) => part[index] ?? null),
     }));
-    return chunk(blocks, 2);
   },
 );
 
