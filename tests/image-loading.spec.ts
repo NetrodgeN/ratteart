@@ -1,5 +1,5 @@
-import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import type { Locator, Page } from "@playwright/test";
+import { expect, prepareAnalytics, test } from "./fixtures";
 
 /* Пока фото грузится: скелетон в ячейках мозаики и кольцо в просмотре */
 
@@ -15,6 +15,12 @@ async function holdPhotos(page: Page, { fail = false } = {}) {
   });
   return () => release();
 }
+
+/** Скелетон и кольцо исчезают и при ошибке, поэтому загрузку самого фото проверяем отдельно */
+const expectLoaded = (image: Locator) =>
+  expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
 
 // waitUntil: событие load ждало бы сами фото
 const openPortfolio = (page: Page) => page.goto("/portfolio", { waitUntil: "domcontentloaded" });
@@ -41,17 +47,23 @@ for (const fail of [false, true]) {
     await expect(spinner).toHaveCount(0);
     await expect(dialog.locator(".zoomable-image")).toHaveCSS("opacity", "1");
     await expect(card.locator(".skeleton")).toHaveCount(0);
+    if (!fail) {
+      await expectLoaded(dialog.locator(".zoomable-image"));
+      await expectLoaded(card.locator("img"));
+    }
   });
 }
 
 test("без JavaScript фото мозаики видно поверх скелетона", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  await prepareAnalytics(context);
   const page = await context.newPage();
   await page.goto("/portfolio");
   const card = page.locator(".portfolio-card").first();
   const order = await card.evaluate((tile) => [...tile.children].map((child) => child.tagName));
   expect(order).toEqual(["SPAN", "IMG"]);
   await expect(card.locator("img")).toHaveCSS("opacity", "1");
+  await expectLoaded(card.locator("img"));
   await context.close();
 });
 
@@ -74,5 +86,6 @@ for (const { name, path, photo } of places) {
 
     release();
     await expect(place.locator(".skeleton")).toHaveCount(0);
+    await expectLoaded(place.locator("img"));
   });
 }
