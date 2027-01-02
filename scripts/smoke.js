@@ -297,9 +297,11 @@ const scenarios = {
     const variables = JSON.parse(
       await docker("image", "inspect", "-f", "{{json .Config.Env}}", image),
     );
-    const secrets = variables.filter((line) =>
-      /^(DATABASE_URL|PAYLOAD_SECRET|SITE_URL|INITIAL_ADMIN_|TEST_ADMIN_)/.test(line),
-    );
+    const secrets = variables
+      .map((line) => line.split("=", 1)[0])
+      .filter((line) =>
+        /^(DATABASE_URL|PAYLOAD_SECRET|SITE_URL|INITIAL_ADMIN_|TEST_ADMIN_|TELEGRAM_)/.test(line),
+      );
 
     // Все нарушения сразу: чинить образ по одному — это пересборка на каждое
     const problems = [
@@ -400,11 +402,38 @@ const scenarios = {
       ...env.settings,
       INITIAL_ADMIN_EMAIL: undefined,
       INITIAL_ADMIN_PASSWORD: undefined,
+      TELEGRAM_NOTIFICATIONS_ENABLED: "true",
     });
     const nextUrl = await ready(next);
     const file = await fetch(nextUrl + doc.url);
     check(file.status === 200, `После пересоздания контейнера файл отдаётся с ${file.status}`);
     check(png.equals(Buffer.from(await file.arrayBuffer())), "Файл после пересоздания изменился");
+
+    // На повторном запуске админ уже есть. Проверяем именно таймер, без запроса из формы.
+    // Без реквизитов бота сеть не используется, попытка переносится на более позднее время.
+    const query = (statement) =>
+      docker(
+        "exec",
+        env.database,
+        "psql",
+        "-U",
+        "chehole",
+        "-d",
+        "chehole",
+        "-tA",
+        "-c",
+        statement,
+      );
+    await query(`INSERT INTO orders(id,name,consent_at) VALUES (123456,'E2E Telegram',now());
+      INSERT INTO telegram_outbox(order_id,message) VALUES (123456,'E2E Telegram');`);
+    await until(
+      "обработчик Telegram после повторного запуска",
+      async () =>
+        (await query(
+          "SELECT state FROM telegram_outbox WHERE order_id=123456 AND error='settings'",
+        )) === "retry",
+      35000,
+    );
 
     await docker("stop", env.database);
     const down = await health(nextUrl);

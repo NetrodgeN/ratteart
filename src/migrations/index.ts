@@ -6,6 +6,7 @@ import * as migration_20261224_133510_seo from './20261224_133510_seo';
 import * as migration_20261230_125030_order_idea_optional from './20261230_125030_order_idea_optional';
 import * as migration_20270101_202226_portfolio_blocks from './20270101_202226_portfolio_blocks';
 import * as migration_20270102_110658_upright_media_sizes from './20270102_110658_upright_media_sizes';
+import * as migration_20270102_140332_telegram_order_notifications from './20270102_140332_telegram_order_notifications';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20270102_110658_upright_media_sizes.up,
     down: migration_20270102_110658_upright_media_sizes.down,
-    name: '20270102_110658_upright_media_sizes'
+    name: '20270102_110658_upright_media_sizes',
+  },
+  {
+    up: migration_20270102_140332_telegram_order_notifications.up,
+    down: migration_20270102_140332_telegram_order_notifications.down,
+    name: '20270102_140332_telegram_order_notifications'
   },
 ];

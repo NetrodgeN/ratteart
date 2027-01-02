@@ -13,7 +13,8 @@ import {
   type Payload,
 } from "payload";
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { deliverNext, deliveryInfo } from "./telegramOutbox";
 import { migrations } from "@/migrations";
 import { CONSENT_VERSION } from "./consentVersion";
 import type { OrderRequest } from "./orderRequest";
@@ -205,4 +206,153 @@ test("заказ не сохранился — его файлов нет ни �
   });
   expect(await countFiles()).toBe(0);
   expect(filesOnDisk()).toEqual([]);
+});
+
+test("уведомление сохраняет цену при покупке, одно на заказ и удаляется вместе с ним", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+  try {
+    const id = await createProduct();
+    const result = await placeOrder(payload, ready(id));
+    if (!result.ok) throw Error(result.reason);
+    await payload.update({
+      collection: "products",
+      id,
+      data: { price: 3000, title: "E2E другое" },
+    });
+    const send = vi.fn(async () => ({ ok: true as const }));
+    await Promise.all([deliverNext(payload, send), deliverNext(payload, send)]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      expect.stringContaining("E2E чехол\nЦена — 1 000 ₽"),
+      result.orderId,
+    );
+    expect(await deliveryInfo(payload, result.orderId)).toMatchObject({
+      state: "sent",
+      attempts: 1,
+    });
+    await payload.delete({ collection: "orders", id: result.orderId });
+    expect(await deliveryInfo(payload, result.orderId)).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+const db = () => (payload.db as unknown as PostgresAdapter).drizzle;
+async function telegramOrder() {
+  const placed = await placeOrder(payload, ready(await createProduct()));
+  if (!placed.ok) throw Error(placed.reason);
+  return placed.orderId;
+}
+test("пауза сохраняет очередь, через сутки только один ручной повтор", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+  try {
+    const id = await telegramOrder();
+    await deliverNext(payload, async () => ({ ok: false, error: "settings" }));
+    expect(await deliveryInfo(payload, id)).toMatchObject({ state: "retry", attempts: 1 });
+    await payload.updateGlobal({ slug: "telegram", data: { enabled: false } });
+    expect(await deliveryInfo(payload, await telegramOrder())).toBeNull();
+    await db().execute(
+      sql`UPDATE telegram_outbox SET created_at=now()-interval '24 hours',due_at=now()`,
+    );
+    const send = vi.fn(async () => ({ ok: true as const }));
+    await deliverNext(payload, send);
+    expect(await deliveryInfo(payload, id)).toMatchObject({ state: "retry" });
+    await payload.updateGlobal({ slug: "telegram", data: { enabled: true } });
+    await deliverNext(payload, send);
+    expect(await deliveryInfo(payload, id)).toMatchObject({ state: "failed" });
+    expect(send).not.toHaveBeenCalled();
+    await Promise.all([1, 2].map(() => deliverNext(payload, send, { id, attempts: 1 })));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await deliveryInfo(payload, id)).toMatchObject({ state: "sent", attempts: 2 });
+  } finally {
+    vi.unstubAllEnvs();
+    await payload.updateGlobal({ slug: "telegram", data: { enabled: true } });
+  }
+});
+
+test("после сбоя старый обработчик не затирает успех, возврат в Новый не возобновляет отправку", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+  try {
+    const id = await telegramOrder();
+    const send = vi.fn(async () => ({ ok: true as const }));
+    await deliverNext(payload, async () => {
+      await db().execute(sql`UPDATE telegram_outbox SET due_at=now() WHERE order_id=${id}`);
+      await deliverNext(payload, send);
+      return { ok: false, error: "network" };
+    });
+    expect(await deliveryInfo(payload, id)).toMatchObject({ state: "sent", attempts: 2 });
+    const next = await telegramOrder();
+    for (const status of ["discussion", "new"] as const)
+      await payload.update({ collection: "orders", id: next, data: { status } });
+    await deliverNext(payload, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await deliveryInfo(payload, next)).toMatchObject({ state: "stopped" });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("при выключении, ручном создании и откате нет уведомлений", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "false");
+  try {
+    expect(await deliveryInfo(payload, await telegramOrder())).toBeNull();
+    vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+    const manual = await payload.create({
+      collection: "orders",
+      data: { ...client, status: "new", consentAt: new Date().toISOString() },
+    });
+    expect(await deliveryInfo(payload, manual.id)).toBeNull();
+    const product = await createProduct();
+    await db().execute(sql`ALTER TABLE telegram_outbox ADD CONSTRAINT reject_insert CHECK(false)`);
+    try {
+      expect(await placeOrder(payload, ready(product))).toEqual({
+        ok: false,
+        reason: "save_failed",
+      });
+      expect(await statusOf(product)).toBe("available");
+    } finally {
+      await db().execute(sql`ALTER TABLE telegram_outbox DROP CONSTRAINT reject_insert`);
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("список предупреждает об ошибке, успешный повтор снимает предупреждение", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+  try {
+    const id = await telegramOrder();
+    await db().execute(
+      sql`UPDATE telegram_outbox SET created_at=now()-interval '25 hours' WHERE order_id=${id}`,
+    );
+    const send = vi.fn(async () => ({ ok: true as const }));
+    await deliverNext(payload, send);
+    const attention = async () =>
+      (await payload.find({ collection: "orders", depth: 0, where: { id: { equals: id } } }))
+        .docs[0].attention;
+    expect(await attention()).toContain("Ошибка доставки в Telegram");
+    await deliverNext(payload, send, { id, attempts: 0 });
+    expect(await attention()).toBe("");
+    expect(await deliverNext(payload, send, { id, attempts: 1 })).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("подтверждение начатой отправки сохраняется при смене статуса", async () => {
+  vi.stubEnv("TELEGRAM_NOTIFICATIONS_ENABLED", "true");
+  try {
+    const id = await telegramOrder();
+    await deliverNext(payload, async () => {
+      await payload.update({ collection: "orders", id, data: { status: "discussion" } });
+      return { ok: true };
+    });
+    expect(await deliveryInfo(payload, id)).toMatchObject({
+      state: "sent",
+      attempts: 1,
+      sent_at: expect.anything(),
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

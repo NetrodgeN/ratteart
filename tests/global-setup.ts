@@ -21,6 +21,12 @@ export default async function globalSetup(config: FullConfig) {
   if (!response.ok) throw new Error(`Не удалось войти тестовым админом: ${response.status}`);
   process.env.TEST_ADMIN_TOKEN = (await response.json()).token;
 
+  const mode = await fetch(`${baseURL}/api/telegram/mode`, {
+    headers: { Authorization: `JWT ${process.env.TEST_ADMIN_TOKEN}` },
+  });
+  if (!mode.ok || (await mode.json()).live)
+    throw Error("Для Playwright нужен сервер без реальной отправки в Telegram");
+
   // Остатки прошлого прогона, прерванного до global-teardown (например, Ctrl+C)
   await cleanupTestData(baseURL!, process.env.TEST_ADMIN_TOKEN!);
 }

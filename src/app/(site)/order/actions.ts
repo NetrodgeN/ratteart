@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getPayload, type Payload } from "payload";
 import { formText, type OrderError, parseOrderRequest, PRODUCT_TAKEN } from "@/lib/orderRequest";
 import { placeOrder } from "@/lib/placeOrder";
+import { drainNotifications } from "@/lib/telegramWorker";
 import { rateLimit } from "@/lib/rateLimit";
 
 export type OrderState =
@@ -50,7 +51,10 @@ export async function submitOrder(_prev: OrderState, formData: FormData): Promis
   }
 
   const placed = await placeOrder(payload, parsed.value);
-  if (placed.ok) return { status: "success", orderId: placed.orderId };
+  if (placed.ok) {
+    void drainNotifications(payload);
+    return { status: "success", orderId: placed.orderId };
+  }
   return {
     status: "error",
     ...(placed.reason === "product_taken" ? PRODUCT_TAKEN : SAVE_FAILED),

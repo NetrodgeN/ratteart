@@ -15,6 +15,7 @@ export default {
   ignorePatterns: ["/*", "!/src", "!/vitest.config.ts", "!/tsconfig.json", "!/package.json"],
   // Только модули, у которых есть юнит-тесты; новые добавлять сюда вместе с тестами
   mutate: [
+    "src/lib/telegram.ts",
     "src/lib/orderValidation.ts",
     "src/lib/orderRequest.ts",
     "src/lib/orderNumber.ts",
