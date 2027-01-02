@@ -17,8 +17,9 @@ const ENCODING = {
 export async function makeUpright(file: PhotoFile) {
   try {
     const image = sharp(file.data);
-    const { format, orientation = 1 } = await image.metadata();
-    if (orientation === 1 || !(format in ENCODING)) return;
+    const { format, orientation = 1, pages = 1 } = await image.metadata();
+    // Анимация: sharp повернул бы только первый кадр, а остальные пропали бы
+    if (orientation === 1 || pages > 1 || !(format in ENCODING)) return;
     const upright = format as keyof typeof ENCODING;
     const data = await image
       .autoOrient()

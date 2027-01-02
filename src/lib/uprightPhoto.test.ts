@@ -29,6 +29,24 @@ test.each([undefined, 1])("фото без поворота (%s) не переж
   expect(file.data).toBe(data);
 });
 
+test("анимация с поворотом остаётся как есть", async () => {
+  const frames = await Promise.all(
+    ["#f0a", "#0af"].map((background) =>
+      sharp({ create: { width: 40, height: 20, channels: 3, background } })
+        .png()
+        .toBuffer(),
+    ),
+  );
+  const data = await sharp(frames, { join: { animated: true } })
+    .withMetadata({ orientation: 6 })
+    .webp()
+    .toBuffer();
+  expect(await sharp(data).metadata()).toMatchObject({ pages: 2, orientation: 6 });
+  const file = { data, size: data.length };
+  await makeUpright(file);
+  expect(file.data).toBe(data);
+});
+
 test("не картинка остаётся как есть", async () => {
   const data = Buffer.from("не картинка");
   const file = { data, size: data.length };
