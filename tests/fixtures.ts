@@ -66,25 +66,28 @@ async function snapshotGlobal(baseURL: string, slug: string) {
     const {
       id: _id,
       createdAt: _c,
-      updatedAt: _u,
+      updatedAt,
       globalType: _g,
       ...data
     } = (await response.json()) as Record<string, unknown>;
-    return data;
+    return { updatedAt, data: data as { _status?: string } };
   };
-  const write = async (query: string, data: Record<string, unknown>) => {
+  const write = async (query: string, data: object) => {
     const response = await fetch(`${url}${query}`, {
       method: "POST",
       headers: { ...auth().headers, "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
-    if (!response.ok) throw new Error(`Не удалось вернуть ${slug}: ${response.status}`);
+    if (!response.ok)
+      throw new Error(`Не удалось вернуть ${slug}: ${response.status} ${await response.text()}`);
   };
   const [published, latest] = await Promise.all([read(""), read("&draft=true")]);
+  // На чистой базе (CI) записи ещё нет: статус «draft» у неё — значение по умолчанию, а updatedAt пуст
+  const hadDraft = Boolean(latest.updatedAt) && latest.data._status === "draft";
   return async () => {
-    // Публикация заодно убирает черновик теста
-    await write("", published);
-    if (latest._status === "draft") await write("?draft=true", latest);
+    // Публикация заодно убирает черновик теста. Статус — явно: без него поверх черновика Payload откажет
+    await write("", { ...published.data, _status: "published" });
+    if (hadDraft) await write("?draft=true", latest.data);
   };
 }
 
